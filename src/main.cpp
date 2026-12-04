@@ -1,10 +1,36 @@
+#include "opengl_functions.hpp"
+#include "shader.hpp"
+#include "shader_program.hpp"
+#include "text_file.hpp"
 #include "window_manager.hpp"
-
-#include <GL/gl.h>
 
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <print>
+#include <string>
+
+namespace
+{
+    // The folder of the running executable. The build copies the shaders next to it.
+    std::filesystem::path executable_directory()
+    {
+        std::wstring path(MAX_PATH, L'\0');
+
+        while (true)
+        {
+            const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+
+            if (length < path.size())
+            {
+                path.resize(length);
+                return std::filesystem::path { path }.parent_path();
+            }
+
+            path.resize(path.size() * 2);
+        }
+    }
+}
 
 int main()
 {
@@ -14,6 +40,16 @@ int main()
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+
+        const OpenGLFunctions opengl;
+
+        const std::filesystem::path shaders_directory = executable_directory() / "shaders";
+
+        const Shader vertex_shader { opengl, ShaderType::Vertex, TextFile { shaders_directory / "simple.vert" } };
+        const Shader fragment_shader { opengl, ShaderType::Fragment, TextFile { shaders_directory / "simple.frag" } };
+        const ShaderProgram shader_program { opengl, vertex_shader, fragment_shader };
+
+        std::println("Loaded shaders from {}", shaders_directory.string());
 
         window_manager.window().show();
 
@@ -27,6 +63,8 @@ int main()
 
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
+
+            shader_program.use();
 
             window_manager.context().swap_buffers();
         }
