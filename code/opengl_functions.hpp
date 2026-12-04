@@ -39,6 +39,9 @@ public:
     void   (APIENTRY *use_program)(GLuint program);
     void   (APIENTRY *delete_program)(GLuint program);
 
+    GLint  (APIENTRY *get_uniform_location)(GLuint program, const GLchar* name);
+    void   (APIENTRY *program_uniform_matrix_4fv)(GLuint program, GLint location, GLsizei count, GLboolean transpose, const GLfloat* values);
+
     void   (APIENTRY *create_buffers)(GLsizei count, GLuint* buffers);
     void   (APIENTRY *named_buffer_storage)(GLuint buffer, GLsizeiptr size, const void* data, GLbitfield flags);
     void   (APIENTRY *delete_buffers)(GLsizei count, const GLuint* buffers);

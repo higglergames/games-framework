@@ -1,3 +1,4 @@
+#include "camera.hpp"
 #include "commands.hpp"
 #include "geometry.hpp"
 #include "mesh.hpp"
@@ -40,7 +41,10 @@ int main()
 {
     try
     {
-        WindowManager window_manager { L"Games Framework", 1280, 720, 4, 6 };
+        constexpr int WINDOW_WIDTH  = 1280;
+        constexpr int WINDOW_HEIGHT = 720;
+
+        WindowManager window_manager { L"Games Framework", WINDOW_WIDTH, WINDOW_HEIGHT, 4, 6 };
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
@@ -59,6 +63,15 @@ int main()
 
         const Pipeline pipeline { { .depth_test = true } };
 
+        const Camera camera
+        {
+            {
+                .position     = { 1.5f, 1.2f, 2.0f },
+                .target       = { 0.0f, 0.0f, 0.0f },
+                .aspect_ratio = static_cast<float>(WINDOW_WIDTH) / static_cast<float>(WINDOW_HEIGHT)
+            }
+        };
+
         window_manager.window().show();
 
         while (window_manager.events().process())
@@ -74,6 +87,8 @@ int main()
 
             pipeline.apply();
             shader_program.use();
+            shader_program.set_uniform("view", camera.view());
+            shader_program.set_uniform("projection", camera.projection());
             cube.draw();
 
             window_manager.context().swap_buffers();

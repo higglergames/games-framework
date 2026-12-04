@@ -1,5 +1,6 @@
 #pragma once
 
+#include "matrix4.hpp"
 #include "opengl_functions.hpp"
 #include "shader.hpp"
 
@@ -14,6 +15,9 @@ public:
     ShaderProgram& operator=(const ShaderProgram&) = delete;
 
     void use() const;
+
+    // Sets a mat4 uniform. Does nothing if the shaders have no uniform with this name, or don't use it.
+    void set_uniform(const char* name, const Matrix4& matrix) const;
 
 private:
     const OpenGLFunctions& m_opengl;
