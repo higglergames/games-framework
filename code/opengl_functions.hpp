@@ -10,6 +10,7 @@ using GLchar     = char;
 using GLsizeiptr = std::ptrdiff_t;
 using GLintptr   = std::ptrdiff_t;
 
+constexpr GLenum GL_SAMPLES          = 0x80A9;
 constexpr GLenum GL_FRAGMENT_SHADER  = 0x8B30;
 constexpr GLenum GL_VERTEX_SHADER    = 0x8B31;
 constexpr GLenum GL_COMPILE_STATUS   = 0x8B81;

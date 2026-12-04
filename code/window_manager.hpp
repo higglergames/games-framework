@@ -11,7 +11,7 @@
 class WindowManager
 {
 public:
-    WindowManager(const std::wstring& title, int width, int height, int opengl_major_version, int opengl_minor_version);
+    WindowManager(const std::wstring& title, int width, int height, int opengl_major_version, int opengl_minor_version, int samples);
 
     WindowManager(const WindowManager&)            = delete;
     WindowManager& operator=(const WindowManager&) = delete;

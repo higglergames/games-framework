@@ -45,13 +45,18 @@ int main()
     {
         constexpr int WINDOW_WIDTH  = 1920;
         constexpr int WINDOW_HEIGHT = 1080;
+        constexpr int SAMPLES       = 4;
 
-        WindowManager window_manager { L"Games Framework", WINDOW_WIDTH, WINDOW_HEIGHT, 4, 6 };
+        WindowManager window_manager { L"Games Framework", WINDOW_WIDTH, WINDOW_HEIGHT, 4, 6, SAMPLES };
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
         const OpenGLFunctions opengl;
+
+        GLint samples = 0;
+        glGetIntegerv(GL_SAMPLES, &samples);
+        std::println("Samples {}", samples);
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";
 
