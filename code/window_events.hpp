@@ -19,6 +19,13 @@ public:
 
     void request_close();
 
+    // True if the window's drawing area changed size during the last process().
+    [[nodiscard]] bool was_resized() const;
+
+    // The size of the window's drawing area. Minimizing doesn't change it, so it is never zero.
+    [[nodiscard]] int width() const;
+    [[nodiscard]] int height() const;
+
 private:
     static LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param);
 
@@ -27,4 +34,7 @@ private:
     HWND         m_window          = nullptr;
     WindowInput& m_input;
     bool         m_close_requested = false;
+    bool         m_resized         = false;
+    int          m_width           = 0;
+    int          m_height          = 0;
 };

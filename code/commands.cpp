@@ -1,5 +1,10 @@
 #include "commands.hpp"
 
+void Commands::set_viewport(GLsizei width, GLsizei height)
+{
+    glViewport(0, 0, width, height);
+}
+
 void Commands::clear()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

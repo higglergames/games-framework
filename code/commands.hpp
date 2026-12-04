@@ -8,6 +8,9 @@ class Commands
 public:
     Commands() = delete;
 
+    // Sets the area of the window that drawing maps to, from the bottom left corner.
+    static void set_viewport(GLsizei width, GLsizei height);
+
     // Clears the color and depth buffers. The color comes from glClearColor.
     static void clear();
 

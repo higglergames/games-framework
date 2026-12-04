@@ -15,6 +15,21 @@ Matrix4 Matrix4::identity()
     return Matrix4 { };
 }
 
+Matrix4 Matrix4::rotation_y(float angle)
+{
+    const float cosine = std::cos(angle);
+    const float sine   = std::sin(angle);
+
+    Matrix4 result;
+
+    result.at(0, 0) = cosine;
+    result.at(0, 2) = -sine;
+    result.at(2, 0) = sine;
+    result.at(2, 2) = cosine;
+
+    return result;
+}
+
 Matrix4 Matrix4::perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane)
 {
     const float focal_length = 1.0f / std::tan(field_of_view / 2.0f);

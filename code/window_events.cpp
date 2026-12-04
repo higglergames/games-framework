@@ -4,6 +4,12 @@ WindowEvents::WindowEvents(const Window& window, WindowInput& input)
     : m_window(window.handle())
     , m_input(input)
 {
+    RECT client_rect { };
+    GetClientRect(m_window, &client_rect);
+
+    m_width  = client_rect.right - client_rect.left;
+    m_height = client_rect.bottom - client_rect.top;
+
     // Store this instance on the window so the static procedure can forward messages to it.
     SetWindowLongPtrW(m_window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     SetWindowLongPtrW(m_window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(window_procedure));
@@ -17,6 +23,8 @@ WindowEvents::~WindowEvents()
 
 bool WindowEvents::process()
 {
+    m_resized = false;
+
     MSG message { };
 
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
@@ -31,6 +39,21 @@ bool WindowEvents::process()
 void WindowEvents::request_close()
 {
     m_close_requested = true;
+}
+
+bool WindowEvents::was_resized() const
+{
+    return m_resized;
+}
+
+int WindowEvents::width() const
+{
+    return m_width;
+}
+
+int WindowEvents::height() const
+{
+    return m_height;
 }
 
 LRESULT CALLBACK WindowEvents::window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
@@ -52,6 +75,22 @@ LRESULT WindowEvents::handle_message(UINT message, WPARAM w_param, LPARAM l_para
         case WM_CLOSE:
             request_close();
             return 0;
+
+        case WM_SIZE:
+        {
+            const int width  = LOWORD(l_param);
+            const int height = HIWORD(l_param);
+
+            // Minimizing reports a size of zero. Keep the last real size instead.
+            if (w_param != SIZE_MINIMIZED && width > 0 && height > 0 && (width != m_width || height != m_height))
+            {
+                m_width   = width;
+                m_height  = height;
+                m_resized = true;
+            }
+
+            return 0;
+        }
 
         case WM_KEYDOWN:
             m_input.set_key_down(w_param, true);

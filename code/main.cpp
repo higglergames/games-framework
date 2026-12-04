@@ -9,9 +9,11 @@
 #include "text_file.hpp"
 #include "window_manager.hpp"
 
+#include <chrono>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <numbers>
 #include <print>
 #include <string>
 
@@ -41,8 +43,8 @@ int main()
 {
     try
     {
-        constexpr int WINDOW_WIDTH  = 1280;
-        constexpr int WINDOW_HEIGHT = 720;
+        constexpr int WINDOW_WIDTH  = 1920;
+        constexpr int WINDOW_HEIGHT = 1080;
 
         WindowManager window_manager { L"Games Framework", WINDOW_WIDTH, WINDOW_HEIGHT, 4, 6 };
 
@@ -63,14 +65,26 @@ int main()
 
         const Pipeline pipeline { { .depth_test = true } };
 
-        const Camera camera
+        const WindowEvents& window_events = window_manager.events();
+
+        const auto window_aspect_ratio = [&window_events]
+        {
+            return static_cast<float>(window_events.width()) / static_cast<float>(window_events.height());
+        };
+
+        Camera camera
         {
             {
                 .position     = { 1.5f, 1.2f, 2.0f },
                 .target       = { 0.0f, 0.0f, 0.0f },
-                .aspect_ratio = static_cast<float>(WINDOW_WIDTH) / static_cast<float>(WINDOW_HEIGHT)
+                .aspect_ratio = window_aspect_ratio()
             }
         };
+
+        // The cube turns 45 degrees a second, based on time so the speed doesn't depend on the frame rate.
+        constexpr float CUBE_ROTATION_SPEED = std::numbers::pi_v<float> / 4.0f;
+
+        const auto start_time = std::chrono::steady_clock::now();
 
         window_manager.window().show();
 
@@ -82,6 +96,15 @@ int main()
                 continue;
             }
 
+            if (window_events.was_resized())
+            {
+                Commands::set_viewport(window_events.width(), window_events.height());
+                camera.set_aspect_ratio(window_aspect_ratio());
+            }
+
+            const float elapsed_seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
+            const Matrix4 cube_model    = Matrix4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
+
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
             Commands::clear();
 
@@ -89,6 +112,7 @@ int main()
             shader_program.use();
             shader_program.set_uniform("view", camera.view());
             shader_program.set_uniform("projection", camera.projection());
+            shader_program.set_uniform("model", cube_model);
             cube.draw();
 
             window_manager.context().swap_buffers();

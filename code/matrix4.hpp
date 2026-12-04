@@ -14,6 +14,9 @@ public:
 
     [[nodiscard]] static Matrix4 identity();
 
+    // Rotates counter-clockwise around the y axis when seen from above. angle is in radians.
+    [[nodiscard]] static Matrix4 rotation_y(float angle);
+
     // field_of_view is the vertical angle in radians.
     [[nodiscard]] static Matrix4 perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane);
 
