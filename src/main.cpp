@@ -1,3 +1,5 @@
+#include "geometry.hpp"
+#include "mesh.hpp"
 #include "opengl_functions.hpp"
 #include "shader.hpp"
 #include "shader_program.hpp"
@@ -51,6 +53,10 @@ int main()
 
         std::println("Loaded shaders from {}", shaders_directory.string());
 
+        const Mesh cube { opengl, Geometry::cube() };
+
+        glEnable(GL_DEPTH_TEST);
+
         window_manager.window().show();
 
         while (window_manager.events().process())
@@ -62,9 +68,10 @@ int main()
             }
 
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             shader_program.use();
+            cube.draw();
 
             window_manager.context().swap_buffers();
         }

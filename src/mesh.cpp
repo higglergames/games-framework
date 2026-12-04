@@ -1,0 +1,29 @@
+#include "mesh.hpp"
+
+#include <cstddef>
+#include <span>
+
+namespace
+{
+    constexpr GLuint POSITION_LOCATION = 0;
+    constexpr GLuint COLOR_LOCATION    = 1;
+}
+
+Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
+    : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }))
+    , m_index_buffer(opengl, std::as_bytes(std::span { geometry.indices() }))
+    , m_vertex_array(opengl)
+    , m_index_count(static_cast<GLsizei>(geometry.indices().size()))
+{
+    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(Vertex));
+    m_vertex_array.set_index_buffer(m_index_buffer);
+
+    m_vertex_array.add_float_attribute(POSITION_LOCATION, 3, offsetof(Vertex, position));
+    m_vertex_array.add_float_attribute(COLOR_LOCATION, 3, offsetof(Vertex, color));
+}
+
+void Mesh::draw() const
+{
+    m_vertex_array.bind();
+    glDrawElements(GL_TRIANGLES, m_index_count, GL_UNSIGNED_INT, nullptr);
+}

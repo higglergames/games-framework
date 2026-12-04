@@ -1,3 +1,6 @@
 [submodule "modules/platforms"]
 	path = modules/platforms
 	url = https://github.com/higglergames/platforms-module.git
+[submodule "modules/graphics"]
+	path = modules/graphics
+	url = https://github.com/higglergames/graphics-module.git

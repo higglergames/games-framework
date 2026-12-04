@@ -3,8 +3,12 @@
 #include <windows.h>
 #include <GL/gl.h>
 
+#include <cstddef>
+
 // OpenGL types and constants above 1.1 (the Windows SDK has no glext.h).
-using GLchar = char;
+using GLchar     = char;
+using GLsizeiptr = std::ptrdiff_t;
+using GLintptr   = std::ptrdiff_t;
 
 constexpr GLenum GL_FRAGMENT_SHADER  = 0x8B30;
 constexpr GLenum GL_VERTEX_SHADER    = 0x8B31;
@@ -19,19 +23,32 @@ class OpenGLFunctions
 public:
     OpenGLFunctions();
 
-    GLuint (APIENTRY *create_shader)(GLenum type)                                                                     = nullptr;
-    void   (APIENTRY *shader_source)(GLuint shader, GLsizei count, const GLchar* const* sources, const GLint* lengths) = nullptr;
-    void   (APIENTRY *compile_shader)(GLuint shader)                                                                  = nullptr;
-    void   (APIENTRY *get_shader_iv)(GLuint shader, GLenum name, GLint* parameters)                                   = nullptr;
-    void   (APIENTRY *get_shader_info_log)(GLuint shader, GLsizei size, GLsizei* length, GLchar* log)                 = nullptr;
-    void   (APIENTRY *delete_shader)(GLuint shader)                                                                   = nullptr;
+    GLuint (APIENTRY *create_shader)(GLenum type);
+    void   (APIENTRY *shader_source)(GLuint shader, GLsizei count, const GLchar* const* sources, const GLint* lengths);
+    void   (APIENTRY *compile_shader)(GLuint shader);
+    void   (APIENTRY *get_shader_iv)(GLuint shader, GLenum name, GLint* parameters);
+    void   (APIENTRY *get_shader_info_log)(GLuint shader, GLsizei size, GLsizei* length, GLchar* log);
+    void   (APIENTRY *delete_shader)(GLuint shader);
 
-    GLuint (APIENTRY *create_program)()                                                                               = nullptr;
-    void   (APIENTRY *attach_shader)(GLuint program, GLuint shader)                                                   = nullptr;
-    void   (APIENTRY *detach_shader)(GLuint program, GLuint shader)                                                   = nullptr;
-    void   (APIENTRY *link_program)(GLuint program)                                                                   = nullptr;
-    void   (APIENTRY *get_program_iv)(GLuint program, GLenum name, GLint* parameters)                                 = nullptr;
-    void   (APIENTRY *get_program_info_log)(GLuint program, GLsizei size, GLsizei* length, GLchar* log)               = nullptr;
-    void   (APIENTRY *use_program)(GLuint program)                                                                    = nullptr;
-    void   (APIENTRY *delete_program)(GLuint program)                                                                 = nullptr;
+    GLuint (APIENTRY *create_program)();
+    void   (APIENTRY *attach_shader)(GLuint program, GLuint shader);
+    void   (APIENTRY *detach_shader)(GLuint program, GLuint shader);
+    void   (APIENTRY *link_program)(GLuint program);
+    void   (APIENTRY *get_program_iv)(GLuint program, GLenum name, GLint* parameters);
+    void   (APIENTRY *get_program_info_log)(GLuint program, GLsizei size, GLsizei* length, GLchar* log);
+    void   (APIENTRY *use_program)(GLuint program);
+    void   (APIENTRY *delete_program)(GLuint program);
+
+    void   (APIENTRY *create_buffers)(GLsizei count, GLuint* buffers);
+    void   (APIENTRY *named_buffer_storage)(GLuint buffer, GLsizeiptr size, const void* data, GLbitfield flags);
+    void   (APIENTRY *delete_buffers)(GLsizei count, const GLuint* buffers);
+
+    void   (APIENTRY *create_vertex_arrays)(GLsizei count, GLuint* vertex_arrays);
+    void   (APIENTRY *bind_vertex_array)(GLuint vertex_array);
+    void   (APIENTRY *vertex_array_vertex_buffer)(GLuint vertex_array, GLuint binding, GLuint buffer, GLintptr offset, GLsizei stride);
+    void   (APIENTRY *vertex_array_element_buffer)(GLuint vertex_array, GLuint buffer);
+    void   (APIENTRY *enable_vertex_array_attrib)(GLuint vertex_array, GLuint attribute);
+    void   (APIENTRY *vertex_array_attrib_format)(GLuint vertex_array, GLuint attribute, GLint size, GLenum type, GLboolean normalized, GLuint relative_offset);
+    void   (APIENTRY *vertex_array_attrib_binding)(GLuint vertex_array, GLuint attribute, GLuint binding);
+    void   (APIENTRY *delete_vertex_arrays)(GLsizei count, const GLuint* vertex_arrays);
 };
