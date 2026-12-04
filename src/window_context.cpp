@@ -60,7 +60,7 @@ void WindowContext::set_pixel_format(HDC device_context)
         .cColorBits   = 32,
         .cDepthBits   = 24,
         .cStencilBits = 8,
-        .iLayerType   = PFD_MAIN_PLANE,
+        .iLayerType   = PFD_MAIN_PLANE
     };
 
     const int pixel_format = ChoosePixelFormat(device_context, &pixel_format_descriptor);

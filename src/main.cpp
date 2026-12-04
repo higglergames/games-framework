@@ -19,6 +19,12 @@ int main()
 
         while (window_manager.events().process())
         {
+            if (window_manager.input().is_key_down(Key::Escape))
+            {
+                window_manager.events().request_close();
+                continue;
+            }
+
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
 
