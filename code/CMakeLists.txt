@@ -1,6 +1,6 @@
 add_executable(${PROJECT_NAME})
 
-target_sources(${PROJECT_NAME} PRIVATE buffer.cpp geometry.cpp main.cpp mesh.cpp opengl_functions.cpp shader.cpp
+target_sources(${PROJECT_NAME} PRIVATE buffer.cpp commands.cpp geometry.cpp main.cpp mesh.cpp opengl_functions.cpp pipeline.cpp shader.cpp
         shader_program.cpp text_file.cpp vertex_array.cpp window.cpp window_context.cpp window_events.cpp window_input.cpp
         window_manager.cpp)
 

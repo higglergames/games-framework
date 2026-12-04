@@ -1,5 +1,7 @@
 #include "mesh.hpp"
 
+#include "commands.hpp"
+
 #include <cstddef>
 #include <span>
 
@@ -25,5 +27,6 @@ Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
 void Mesh::draw() const
 {
     m_vertex_array.bind();
-    glDrawElements(GL_TRIANGLES, m_index_count, GL_UNSIGNED_INT, nullptr);
+
+    Commands::draw_indexed_triangles(m_index_count);
 }

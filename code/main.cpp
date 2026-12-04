@@ -1,6 +1,8 @@
+#include "commands.hpp"
 #include "geometry.hpp"
 #include "mesh.hpp"
 #include "opengl_functions.hpp"
+#include "pipeline.hpp"
 #include "shader.hpp"
 #include "shader_program.hpp"
 #include "text_file.hpp"
@@ -55,7 +57,7 @@ int main()
 
         const Mesh cube { opengl, Geometry::cube() };
 
-        glEnable(GL_DEPTH_TEST);
+        const Pipeline pipeline { { .depth_test = true } };
 
         window_manager.window().show();
 
@@ -68,8 +70,9 @@ int main()
             }
 
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            Commands::clear();
 
+            pipeline.apply();
             shader_program.use();
             cube.draw();
 
