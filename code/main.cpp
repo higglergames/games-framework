@@ -2,6 +2,7 @@
 #include "commands.hpp"
 #include "geometry.hpp"
 #include "mesh.hpp"
+#include "obj_file.hpp"
 #include "opengl_functions.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
@@ -66,6 +67,12 @@ int main()
         const Mesh cube { opengl, Geometry::cube() };
         const Mesh sphere { opengl, Geometry::sphere(48, 24) };
 
+        const std::filesystem::path models_directory = executable_directory() / "models";
+
+        const Mesh torus { opengl, ObjFile { TextFile { models_directory / "torus.obj" } }.geometry() };
+
+        std::println("Loaded models from {}", models_directory.string());
+
         const Pipeline pipeline { { .depth_test = true } };
 
         const Renderer renderer { opengl };
@@ -93,9 +100,17 @@ int main()
             .shininess = 64.0f
         };
 
-        // The cube on the left and the sphere on the right, side by side.
-        const mat4 cube_offset   = mat4::translation({ -0.8f, 0.0f, 0.0f });
-        const mat4 sphere_model  = mat4::translation({  0.8f, 0.0f, 0.0f });
+        const material torus_material
+        {
+            .diffuse   = { 0.85f, 0.7f, 0.2f },
+            .specular  = { 1.0f, 0.9f, 0.6f },
+            .shininess = 96.0f
+        };
+
+        // The cube on the left, the torus loaded from a file in the middle and the sphere on the right.
+        const mat4 cube_offset  = mat4::translation({ -1.5f, 0.0f, 0.0f });
+        const mat4 torus_model  = mat4::identity();
+        const mat4 sphere_model = mat4::translation({  1.5f, 0.0f, 0.0f });
 
         const WindowEvents& window_events = window_manager.events();
 
@@ -107,7 +122,7 @@ int main()
         Camera camera
         {
             {
-                .position     = { 0.0f, 1.5f, 3.5f },
+                .position     = { 0.0f, 2.0f, 4.5f },
                 .target       = { 0.0f, 0.0f, 0.0f },
                 .aspect_ratio = window_aspect_ratio()
             }
@@ -146,6 +161,7 @@ int main()
             renderer.set_camera(camera);
             renderer.set_light(sun);
             renderer.draw(cube, cube_material, cube_model);
+            renderer.draw(torus, torus_material, torus_model);
             renderer.draw(sphere, sphere_material, sphere_model);
 
             window_manager.context().swap_buffers();

@@ -7,3 +7,6 @@
 [submodule "modules/mathematics"]
 	path = modules/mathematics
 	url = https://github.com/higglergames/mathematics-module.git
+[submodule "modules/resources"]
+	path = modules/resources
+	url = https://github.com/higglergames/resources-module.git
