@@ -1,0 +1,63 @@
+#include "orbit_camera_controller.hpp"
+
+namespace
+{
+    constexpr vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
+
+    // Keeps the camera just short of straight above or below the target, where the view would flip.
+    constexpr float MAXIMUM_PITCH = std::numbers::pi_v<float> / 2.0f - 0.01f;
+}
+
+OrbitCameraController::OrbitCameraController(const Camera& camera, const settings& settings)
+    : m_settings(settings)
+    , m_target(camera.target())
+{
+    const vec3 offset = camera.position() - m_target;
+
+    m_distance = std::clamp(offset.length(), m_settings.minimum_distance, m_settings.maximum_distance);
+    m_yaw      = std::atan2(offset.x, offset.z);
+    m_pitch    = std::clamp(std::asin(offset.y / offset.length()), -MAXIMUM_PITCH, MAXIMUM_PITCH);
+}
+
+void OrbitCameraController::update(const WindowInput& input, Camera& camera)
+{
+    const auto delta_x = static_cast<float>(input.mouse_delta_x());
+    const auto delta_y = static_cast<float>(input.mouse_delta_y());
+
+    if (input.is_mouse_button_down(MouseButton::Middle))
+    {
+        if (input.is_key_down(Key::Shift))
+        {
+            // The scene follows the mouse, so the target moves the other way along the camera's right axis.
+            // The screen's y grows downwards, so moving the mouse down moves the target up.
+            const vec3 forward = (offset() * -1.0f).normalized();
+            const vec3 right   = vec3::cross(forward, WORLD_UP).normalized();
+            const vec3 up      = vec3::cross(right, forward);
+
+            const float pan_scale = m_settings.pan_speed * m_distance;
+
+            m_target = m_target + right * (-delta_x * pan_scale) + up * (delta_y * pan_scale);
+        }
+        else
+        {
+            // Dragging right turns the scene to the right, and dragging down raises the camera to look from above.
+            m_yaw   -= delta_x * m_settings.orbit_speed;
+            m_pitch  = std::clamp(m_pitch + delta_y * m_settings.orbit_speed, -MAXIMUM_PITCH, MAXIMUM_PITCH);
+        }
+    }
+
+    if (input.wheel_delta() != 0.0f)
+    {
+        m_distance = std::clamp(m_distance * std::pow(m_settings.zoom_step, input.wheel_delta()), m_settings.minimum_distance, m_settings.maximum_distance);
+    }
+
+    camera.set_target(m_target);
+    camera.set_position(m_target + offset());
+}
+
+vec3 OrbitCameraController::offset() const
+{
+    const float horizontal = m_distance * std::cos(m_pitch);
+
+    return { horizontal * std::sin(m_yaw), m_distance * std::sin(m_pitch), horizontal * std::cos(m_yaw) };
+}

@@ -3,7 +3,7 @@
 #include "window.hpp"
 #include "window_input.hpp"
 
-// Receives and handles the messages for a window, and passes keyboard messages to its input.
+// Receives and handles the messages for a window, and passes keyboard and mouse messages to its input.
 // It takes over the window's procedure while it exists, so it must be destroyed before the window.
 class WindowEvents
 {
@@ -31,6 +31,9 @@ private:
     static LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param);
 
     LRESULT handle_message(UINT message, WPARAM w_param, LPARAM l_param);
+
+    void press_mouse_button(MouseButton button);
+    void release_mouse_button(MouseButton button);
 
     HWND         m_window          { };
     WindowInput& m_input;

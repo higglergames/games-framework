@@ -26,6 +26,7 @@ public:
     void set_aspect_ratio(float aspect_ratio);
 
     [[nodiscard]] const vec3& position() const;
+    [[nodiscard]] const vec3& target() const;
 
     // Moves the world so it is seen from the camera.
     [[nodiscard]] mat4 view() const;

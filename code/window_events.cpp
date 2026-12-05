@@ -24,6 +24,7 @@ WindowEvents::~WindowEvents()
 bool WindowEvents::process()
 {
     m_resized = false;
+    m_input.begin_frame();
 
     MSG message { };
 
@@ -66,6 +67,24 @@ LRESULT CALLBACK WindowEvents::window_procedure(HWND window, UINT message, WPARA
     }
 
     return events->handle_message(message, w_param, l_param);
+}
+
+void WindowEvents::press_mouse_button(const MouseButton button)
+{
+    m_input.set_mouse_button_down(button, true);
+
+    // Keeps the mouse messages coming while a button is held, even when the mouse leaves the window.
+    SetCapture(m_window);
+}
+
+void WindowEvents::release_mouse_button(const MouseButton button)
+{
+    m_input.set_mouse_button_down(button, false);
+
+    if (!m_input.any_mouse_button_down())
+    {
+        ReleaseCapture();
+    }
 }
 
 LRESULT WindowEvents::handle_message(UINT message, WPARAM w_param, LPARAM l_param)
@@ -111,8 +130,42 @@ LRESULT WindowEvents::handle_message(UINT message, WPARAM w_param, LPARAM l_para
             return DefWindowProcW(m_window, message, w_param, l_param);
 
         case WM_KILLFOCUS:
-            m_input.release_all_keys();
+            m_input.release_all();
             return DefWindowProcW(m_window, message, w_param, l_param);
+
+        case WM_LBUTTONDOWN:
+            press_mouse_button(MouseButton::Left);
+            return 0;
+
+        case WM_LBUTTONUP:
+            release_mouse_button(MouseButton::Left);
+            return 0;
+
+        case WM_RBUTTONDOWN:
+            press_mouse_button(MouseButton::Right);
+            return 0;
+
+        case WM_RBUTTONUP:
+            release_mouse_button(MouseButton::Right);
+            return 0;
+
+        case WM_MBUTTONDOWN:
+            press_mouse_button(MouseButton::Middle);
+            return 0;
+
+        case WM_MBUTTONUP:
+            release_mouse_button(MouseButton::Middle);
+            return 0;
+
+        // The position is in the low and high words as signed values, since it can be outside the window
+        // (to the left or above) while the mouse is captured.
+        case WM_MOUSEMOVE:
+            m_input.move_mouse_to(static_cast<short>(LOWORD(l_param)), static_cast<short>(HIWORD(l_param)));
+            return 0;
+
+        case WM_MOUSEWHEEL:
+            m_input.turn_wheel(static_cast<float>(GET_WHEEL_DELTA_WPARAM(w_param)) / static_cast<float>(WHEEL_DELTA));
+            return 0;
 
         default:
             return DefWindowProcW(m_window, message, w_param, l_param);

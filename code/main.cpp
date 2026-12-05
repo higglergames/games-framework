@@ -2,6 +2,7 @@
 #include "commands.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
+#include "orbit_camera_controller.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
 #include "shader.hpp"
@@ -68,7 +69,7 @@ int main()
 
         std::println("Loaded models from {}", models_directory.string());
 
-        const Pipeline pipeline { { .depth_test = true, .srgb_framebuffer = true } };
+        const Pipeline pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
         const Renderer renderer { opengl };
 
@@ -100,6 +101,9 @@ int main()
             }
         };
 
+        // Middle mouse drag orbits, Shift + middle mouse drag pans and the wheel zooms.
+        OrbitCameraController camera_controller { camera, { } };
+
         window_manager.window().show();
 
         while (window_manager.events().process())
@@ -115,6 +119,8 @@ int main()
                 Commands::set_viewport(window_events.width(), window_events.height());
                 camera.set_aspect_ratio(window_aspect_ratio());
             }
+
+            camera_controller.update(window_manager.input(), camera);
 
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
             pipeline.apply();

@@ -16,6 +16,16 @@ void Pipeline::apply() const
         glDisable(GL_DEPTH_TEST);
     }
 
+    if (m_settings.cull_back_faces)
+    {
+        // OpenGL culls back faces (GL_BACK), with counter-clockwise triangles as front faces (GL_CCW), by default.
+        glEnable(GL_CULL_FACE);
+    }
+    else
+    {
+        glDisable(GL_CULL_FACE);
+    }
+
     if (m_settings.srgb_framebuffer)
     {
         glEnable(GL_FRAMEBUFFER_SRGB);

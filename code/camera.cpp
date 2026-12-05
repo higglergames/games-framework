@@ -32,6 +32,11 @@ const vec3& Camera::position() const
     return m_settings.position;
 }
 
+const vec3& Camera::target() const
+{
+    return m_settings.target;
+}
+
 mat4 Camera::view() const
 {
     return mat4::look_at(m_settings.position, m_settings.target, WORLD_UP);
