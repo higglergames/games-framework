@@ -1,28 +1,26 @@
-#include "vector3.hpp"
+#include "vec3.hpp"
 
-#include <cmath>
-
-Vector3 Vector3::operator+(const Vector3& other) const
+vec3 vec3::operator+(const vec3& other) const
 {
     return { x + other.x, y + other.y, z + other.z };
 }
 
-Vector3 Vector3::operator-(const Vector3& other) const
+vec3 vec3::operator-(const vec3& other) const
 {
     return { x - other.x, y - other.y, z - other.z };
 }
 
-Vector3 Vector3::operator*(float scalar) const
+vec3 vec3::operator*(float scalar) const
 {
     return { x * scalar, y * scalar, z * scalar };
 }
 
-float Vector3::length() const
+float vec3::length() const
 {
     return std::sqrt(dot(*this, *this));
 }
 
-Vector3 Vector3::normalized() const
+vec3 vec3::normalized() const
 {
     const float vector_length = length();
 
@@ -34,12 +32,12 @@ Vector3 Vector3::normalized() const
     return *this * (1.0f / vector_length);
 }
 
-float Vector3::dot(const Vector3& a, const Vector3& b)
+float vec3::dot(const vec3& a, const vec3& b)
 {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Vector3::cross(const Vector3& a, const Vector3& b)
+vec3 vec3::cross(const vec3& a, const vec3& b)
 {
     return
     {

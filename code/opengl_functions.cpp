@@ -1,9 +1,5 @@
 #include "opengl_functions.hpp"
 
-#include <cstdint>
-#include <format>
-#include <stdexcept>
-
 namespace
 {
     template <typename Function>
@@ -12,9 +8,8 @@ namespace
         const PROC address = wglGetProcAddress(name);
 
         // Some drivers return 1, 2, 3 or -1 instead of nullptr for a missing function.
-        const auto value = reinterpret_cast<std::intptr_t>(address);
 
-        if (value == 0 || value == 1 || value == 2 || value == 3 || value == -1)
+        if (const auto value = reinterpret_cast<std::intptr_t>(address); value == 0 || value == 1 || value == 2 || value == 3 || value == -1)
         {
             throw std::runtime_error(std::format("Failed to load OpenGL function {}", name));
         }
@@ -44,9 +39,11 @@ OpenGLFunctions::OpenGLFunctions()
     load(get_uniform_location,       "glGetUniformLocation");
     load(program_uniform_matrix_4fv, "glProgramUniformMatrix4fv");
 
-    load(create_buffers,       "glCreateBuffers");
-    load(named_buffer_storage, "glNamedBufferStorage");
-    load(delete_buffers,       "glDeleteBuffers");
+    load(create_buffers,        "glCreateBuffers");
+    load(named_buffer_storage,  "glNamedBufferStorage");
+    load(named_buffer_sub_data, "glNamedBufferSubData");
+    load(bind_buffer_base,      "glBindBufferBase");
+    load(delete_buffers,        "glDeleteBuffers");
 
     load(create_vertex_arrays,        "glCreateVertexArrays");
     load(bind_vertex_array,           "glBindVertexArray");

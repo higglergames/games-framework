@@ -3,9 +3,16 @@
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 color;
 
-uniform mat4 model;
-uniform mat4 view;
-uniform mat4 projection;
+layout(std140, binding = 0) uniform Camera
+{
+    mat4 view;
+    mat4 projection;
+};
+
+layout(std140, binding = 1) uniform Model
+{
+    mat4 model;
+};
 
 out vec3 vertex_color;
 

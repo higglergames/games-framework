@@ -11,6 +11,7 @@ public:
     WindowEvents(const Window& window, WindowInput& input);
     ~WindowEvents();
 
+    // The window sends its messages to this object's address, so a copy would never receive them.
     WindowEvents(const WindowEvents&)            = delete;
     WindowEvents& operator=(const WindowEvents&) = delete;
 
@@ -23,7 +24,7 @@ public:
     [[nodiscard]] bool was_resized() const;
 
     // The size of the window's drawing area. Minimizing doesn't change it, so it is never zero.
-    [[nodiscard]] int width() const;
+    [[nodiscard]] int  width() const;
     [[nodiscard]] int height() const;
 
 private:
@@ -31,10 +32,10 @@ private:
 
     LRESULT handle_message(UINT message, WPARAM w_param, LPARAM l_param);
 
-    HWND         m_window          = nullptr;
+    HWND         m_window          { };
     WindowInput& m_input;
-    bool         m_close_requested = false;
-    bool         m_resized         = false;
-    int          m_width           = 0;
-    int          m_height          = 0;
+    bool         m_close_requested { };
+    bool         m_resized         { };
+    int          m_width           { };
+    int          m_height          { };
 };

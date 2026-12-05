@@ -2,9 +2,6 @@
 
 #include <windows.h>
 
-#include <array>
-#include <cstdint>
-
 // Keys use their Win32 virtual key codes as values.
 enum class Key : std::uint8_t
 {

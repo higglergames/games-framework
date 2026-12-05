@@ -10,6 +10,7 @@ public:
     WindowContext(const Window& window, int major_version, int minor_version, int samples);
     ~WindowContext();
 
+    // Copying would leave two objects with the same OpenGL context and device context, and both would free them.
     WindowContext(const WindowContext&)            = delete;
     WindowContext& operator=(const WindowContext&) = delete;
 
@@ -17,7 +18,7 @@ public:
 
 private:
     // WGL extension functions, needed to choose a multisample pixel format and a core profile context.
-    struct WglFunctions
+    struct wgl_functions
     {
         BOOL  (WINAPI *choose_pixel_format)(HDC device_context, const int* int_attributes, const FLOAT* float_attributes, UINT max_formats, int* formats, UINT* format_count);
         HGLRC (WINAPI *create_context_attribs)(HDC device_context, HGLRC share_context, const int* attributes);
@@ -25,12 +26,12 @@ private:
 
     // Loading WGL extensions needs a current context, and a window's pixel format can only be set once,
     // so they are loaded through a hidden temporary window.
-    static WglFunctions load_wgl_functions();
+    static wgl_functions load_wgl_functions();
 
-    static void  set_pixel_format(HDC device_context, const WglFunctions& wgl, int samples);
-    static HGLRC create_context(HDC device_context, const WglFunctions& wgl, int major_version, int minor_version);
+    static void  set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples);
+    static HGLRC create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version);
 
-    HWND  m_window         = nullptr;
-    HDC   m_device_context = nullptr;
-    HGLRC m_context        = nullptr;
+    HWND  m_window         { };
+    HDC   m_device_context { };
+    HGLRC m_context        { };
 };

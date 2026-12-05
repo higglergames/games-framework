@@ -1,26 +1,16 @@
-#include "matrix4.hpp"
+#include "mat4.hpp"
 
-#include <cmath>
-
-Matrix4::Matrix4()
+mat4 mat4::identity()
 {
-    at(0, 0) = 1.0f;
-    at(1, 1) = 1.0f;
-    at(2, 2) = 1.0f;
-    at(3, 3) = 1.0f;
+    return mat4 { };
 }
 
-Matrix4 Matrix4::identity()
-{
-    return Matrix4 { };
-}
-
-Matrix4 Matrix4::rotation_y(float angle)
+mat4 mat4::rotation_y(float angle)
 {
     const float cosine = std::cos(angle);
     const float sine   = std::sin(angle);
 
-    Matrix4 result;
+    mat4 result;
 
     result.at(0, 0) = cosine;
     result.at(0, 2) = -sine;
@@ -30,11 +20,11 @@ Matrix4 Matrix4::rotation_y(float angle)
     return result;
 }
 
-Matrix4 Matrix4::perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane)
+mat4 mat4::perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane)
 {
     const float focal_length = 1.0f / std::tan(field_of_view / 2.0f);
 
-    Matrix4 result;
+    mat4 result;
 
     result.at(0, 0) = focal_length / aspect_ratio;
     result.at(1, 1) = focal_length;
@@ -46,13 +36,13 @@ Matrix4 Matrix4::perspective(float field_of_view, float aspect_ratio, float near
     return result;
 }
 
-Matrix4 Matrix4::look_at(const Vector3& eye, const Vector3& target, const Vector3& up)
+mat4 mat4::look_at(const vec3& eye, const vec3& target, const vec3& up)
 {
-    const Vector3 forward   = (target - eye).normalized();
-    const Vector3 right     = Vector3::cross(forward, up).normalized();
-    const Vector3 camera_up = Vector3::cross(right, forward);
+    const vec3 forward   = (target - eye).normalized();
+    const vec3 right     = vec3::cross(forward, up).normalized();
+    const vec3 camera_up = vec3::cross(right, forward);
 
-    Matrix4 result;
+    mat4 result;
 
     result.at(0, 0) = right.x;
     result.at(1, 0) = right.y;
@@ -66,16 +56,16 @@ Matrix4 Matrix4::look_at(const Vector3& eye, const Vector3& target, const Vector
     result.at(1, 2) = -forward.y;
     result.at(2, 2) = -forward.z;
 
-    result.at(3, 0) = -Vector3::dot(right, eye);
-    result.at(3, 1) = -Vector3::dot(camera_up, eye);
-    result.at(3, 2) = Vector3::dot(forward, eye);
+    result.at(3, 0) = -vec3::dot(right, eye);
+    result.at(3, 1) = -vec3::dot(camera_up, eye);
+    result.at(3, 2) = vec3::dot(forward, eye);
 
     return result;
 }
 
-Matrix4 Matrix4::operator*(const Matrix4& other) const
+mat4 mat4::operator*(const mat4& other) const
 {
-    Matrix4 result;
+    mat4 result;
 
     for (int column = 0; column < 4; ++column)
     {
@@ -95,17 +85,12 @@ Matrix4 Matrix4::operator*(const Matrix4& other) const
     return result;
 }
 
-float Matrix4::at(int column, int row) const
+float mat4::at(int column, int row) const
 {
-    return m_values[column * 4 + row];
+    return values[column * 4 + row];
 }
 
-float& Matrix4::at(int column, int row)
+float& mat4::at(int column, int row)
 {
-    return m_values[column * 4 + row];
-}
-
-const float* Matrix4::data() const
-{
-    return m_values.data();
+    return values[column * 4 + row];
 }

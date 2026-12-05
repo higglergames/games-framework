@@ -3,19 +3,19 @@
 #include <windows.h>
 #include <GL/gl.h>
 
-#include <cstddef>
-
 // OpenGL types and constants above 1.1 (the Windows SDK has no glext.h).
 using GLchar     = char;
 using GLsizeiptr = std::ptrdiff_t;
 using GLintptr   = std::ptrdiff_t;
 
-constexpr GLenum GL_SAMPLES          = 0x80A9;
-constexpr GLenum GL_FRAGMENT_SHADER  = 0x8B30;
-constexpr GLenum GL_VERTEX_SHADER    = 0x8B31;
-constexpr GLenum GL_COMPILE_STATUS   = 0x8B81;
-constexpr GLenum GL_LINK_STATUS      = 0x8B82;
-constexpr GLenum GL_INFO_LOG_LENGTH  = 0x8B84;
+constexpr GLenum GL_DYNAMIC_STORAGE_BIT = 0x0100;
+constexpr GLenum GL_SAMPLES             = 0x80A9;
+constexpr GLenum GL_UNIFORM_BUFFER      = 0x8A11;
+constexpr GLenum GL_FRAGMENT_SHADER     = 0x8B30;
+constexpr GLenum GL_VERTEX_SHADER       = 0x8B31;
+constexpr GLenum GL_COMPILE_STATUS      = 0x8B81;
+constexpr GLenum GL_LINK_STATUS         = 0x8B82;
+constexpr GLenum GL_INFO_LOG_LENGTH     = 0x8B84;
 
 // The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
 // so these are loaded from the driver. An OpenGL context must be current when this is created.
@@ -45,6 +45,8 @@ public:
 
     void   (APIENTRY *create_buffers)(GLsizei count, GLuint* buffers);
     void   (APIENTRY *named_buffer_storage)(GLuint buffer, GLsizeiptr size, const void* data, GLbitfield flags);
+    void   (APIENTRY *named_buffer_sub_data)(GLuint buffer, GLintptr offset, GLsizeiptr size, const void* data);
+    void   (APIENTRY *bind_buffer_base)(GLenum target, GLuint index, GLuint buffer);
     void   (APIENTRY *delete_buffers)(GLsizei count, const GLuint* buffers);
 
     void   (APIENTRY *create_vertex_arrays)(GLsizei count, GLuint* vertex_arrays);

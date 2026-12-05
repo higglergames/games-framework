@@ -1,8 +1,6 @@
 #include "geometry.hpp"
 
-#include <utility>
-
-Geometry::Geometry(std::vector<Vertex> vertices, std::vector<std::uint32_t> indices)
+Geometry::Geometry(std::vector<vertex> vertices, std::vector<std::uint32_t> indices)
     : m_vertices(std::move(vertices))
     , m_indices(std::move(indices))
 {
@@ -11,7 +9,7 @@ Geometry::Geometry(std::vector<Vertex> vertices, std::vector<std::uint32_t> indi
 Geometry Geometry::cube()
 {
     // Each corner's color matches its position, so every face shows a different gradient.
-    std::vector<Vertex> vertices
+    std::vector<vertex> vertices
     {
         { { -0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 0.0f } },
         { {  0.5f, -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
@@ -37,7 +35,7 @@ Geometry Geometry::cube()
     return Geometry { std::move(vertices), std::move(indices) };
 }
 
-const std::vector<Vertex>& Geometry::vertices() const
+const std::vector<vertex>& Geometry::vertices() const
 {
     return m_vertices;
 }

@@ -4,18 +4,11 @@
 #include "mesh.hpp"
 #include "opengl_functions.hpp"
 #include "pipeline.hpp"
+#include "renderer.hpp"
 #include "shader.hpp"
 #include "shader_program.hpp"
 #include "text_file.hpp"
 #include "window_manager.hpp"
-
-#include <chrono>
-#include <cstdio>
-#include <exception>
-#include <filesystem>
-#include <numbers>
-#include <print>
-#include <string>
 
 namespace
 {
@@ -43,11 +36,15 @@ int main()
 {
     try
     {
-        constexpr int WINDOW_WIDTH  = 1920;
-        constexpr int WINDOW_HEIGHT = 1080;
-        constexpr int SAMPLES       = 4;
-
-        WindowManager window_manager { L"Games Framework", WINDOW_WIDTH, WINDOW_HEIGHT, 4, 6, SAMPLES };
+        WindowManager window_manager
+        {
+            {
+                .title   = L"Games Framework",
+                .width   = 1920,
+                .height  = 1080,
+                .samples = 4
+            }
+        };
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
@@ -69,6 +66,8 @@ int main()
         const Mesh cube { opengl, Geometry::cube() };
 
         const Pipeline pipeline { { .depth_test = true } };
+
+        const Renderer renderer { opengl };
 
         const WindowEvents& window_events = window_manager.events();
 
@@ -108,17 +107,16 @@ int main()
             }
 
             const float elapsed_seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
-            const Matrix4 cube_model    = Matrix4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
+            const mat4 cube_model    = mat4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
 
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
-            Commands::clear();
+            Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
 
             pipeline.apply();
             shader_program.use();
-            shader_program.set_uniform("view", camera.view());
-            shader_program.set_uniform("projection", camera.projection());
-            shader_program.set_uniform("model", cube_model);
-            cube.draw();
+
+            renderer.set_camera(camera);
+            renderer.draw(cube, cube_model);
 
             window_manager.context().swap_buffers();
         }

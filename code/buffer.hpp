@@ -1,23 +1,29 @@
 #pragma once
 
 #include "opengl_functions.hpp"
+#include "opengl_object.hpp"
 
-#include <cstddef>
-#include <span>
+enum class BufferStorage : GLbitfield
+{
+    // The data is set once on creation.
+    Static  = 0,
 
-// An immutable OpenGL buffer filled with data on creation, used for vertices or indices.
-class Buffer
+    // The data can be changed later with Buffer::update.
+    Dynamic = GL_DYNAMIC_STORAGE_BIT
+};
+
+// An OpenGL buffer filled with data on creation, used for vertices, indices or uniforms.
+class Buffer : public OpenGLObject<Buffer>
 {
 public:
-    Buffer(const OpenGLFunctions& opengl, std::span<const std::byte> data);
-    ~Buffer();
+    Buffer(const OpenGLFunctions& opengl, std::span<const std::byte> data, BufferStorage storage = BufferStorage::Static);
 
-    Buffer(const Buffer&)            = delete;
-    Buffer& operator=(const Buffer&) = delete;
-
-    [[nodiscard]] GLuint id() const;
+    // Replaces data.size() bytes from offset. The buffer must have been created with BufferStorage::Dynamic.
+    void update(std::span<const std::byte> data, GLintptr offset = 0) const;
 
 private:
-    const OpenGLFunctions& m_opengl;
-    GLuint                 m_id = 0;
+    friend class OpenGLObject<Buffer>;
+
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
 };

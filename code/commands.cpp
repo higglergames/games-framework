@@ -5,9 +5,9 @@ void Commands::set_viewport(GLsizei width, GLsizei height)
     glViewport(0, 0, width, height);
 }
 
-void Commands::clear()
+void Commands::clear(const ClearBuffer buffers)
 {
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(static_cast<GLbitfield>(buffers));
 }
 
 void Commands::draw_indexed_triangles(GLsizei index_count)

@@ -1,10 +1,5 @@
 #include "text_file.hpp"
 
-#include <format>
-#include <fstream>
-#include <iterator>
-#include <stdexcept>
-
 TextFile::TextFile(const std::filesystem::path& path)
     : m_path(path)
 {

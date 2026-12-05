@@ -6,16 +6,16 @@
 class Pipeline
 {
 public:
-    struct Settings
+    struct settings
     {
-        bool depth_test = false;
+        bool depth_test { };
     };
 
-    explicit Pipeline(const Settings& settings);
+    explicit Pipeline(const settings& settings);
 
     // Sets the OpenGL state to match these settings.
     void apply() const;
 
 private:
-    Settings m_settings;
+    settings m_settings;
 };

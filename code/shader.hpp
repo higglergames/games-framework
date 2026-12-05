@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opengl_functions.hpp"
+#include "opengl_object.hpp"
 #include "text_file.hpp"
 
 enum class ShaderType : GLenum
@@ -10,18 +11,14 @@ enum class ShaderType : GLenum
 };
 
 // A compiled shader stage. Throws with the compiler's log if the source does not compile.
-class Shader
+class Shader : public OpenGLObject<Shader>
 {
 public:
     Shader(const OpenGLFunctions& opengl, ShaderType type, const TextFile& source);
-    ~Shader();
-
-    Shader(const Shader&)            = delete;
-    Shader& operator=(const Shader&) = delete;
-
-    [[nodiscard]] GLuint id() const;
 
 private:
-    const OpenGLFunctions& m_opengl;
-    GLuint                 m_id = 0;
+    friend class OpenGLObject<Shader>;
+
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl, ShaderType type);
+    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
 };

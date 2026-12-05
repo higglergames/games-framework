@@ -1,6 +1,6 @@
 #include "pipeline.hpp"
 
-Pipeline::Pipeline(const Settings& settings)
+Pipeline::Pipeline(const settings& settings)
     : m_settings(settings)
 {
 }

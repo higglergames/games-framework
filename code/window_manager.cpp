@@ -1,9 +1,9 @@
 #include "window_manager.hpp"
 
-WindowManager::WindowManager(const std::wstring& title, int width, int height, int opengl_major_version, int opengl_minor_version, int samples)
-    : m_window(title, width, height)
+WindowManager::WindowManager(const settings& settings)
+    : m_window(settings.title, settings.width, settings.height)
     , m_events(m_window, m_input)
-    , m_context(m_window, opengl_major_version, opengl_minor_version, samples)
+    , m_context(m_window, settings.opengl_major_version, settings.opengl_minor_version, settings.samples)
 {
 }
 

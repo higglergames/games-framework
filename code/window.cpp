@@ -1,8 +1,5 @@
 #include "window.hpp"
 
-#include <format>
-#include <stdexcept>
-
 namespace
 {
     constexpr auto WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
@@ -20,7 +17,7 @@ Window::Window(const std::wstring& title, int width, int height)
         .hIcon         = LoadIconW(nullptr, IDI_APPLICATION),
         .hCursor       = LoadCursorW(nullptr, IDC_ARROW),
         .lpszClassName = WINDOW_CLASS_NAME,
-        .hIconSm       = LoadIconW(nullptr, IDI_APPLICATION),
+        .hIconSm       = LoadIconW(nullptr, IDI_APPLICATION)
     };
 
     if (RegisterClassExW(&window_class) == 0)
@@ -33,19 +30,10 @@ Window::Window(const std::wstring& title, int width, int height)
     RECT window_rect { 0, 0, width, height };
     AdjustWindowRect(&window_rect, window_style, FALSE);
 
-    m_handle = CreateWindowExW(
-        0,
-        WINDOW_CLASS_NAME,
-        title.c_str(),
-        window_style,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        window_rect.right - window_rect.left,
-        window_rect.bottom - window_rect.top,
-        nullptr,
-        nullptr,
-        m_instance,
-        nullptr);
+    const int window_width  = window_rect.right - window_rect.left;
+    const int window_height = window_rect.bottom - window_rect.top;
+
+    m_handle = CreateWindowExW(0, WINDOW_CLASS_NAME, title.c_str(), window_style, CW_USEDEFAULT, CW_USEDEFAULT, window_width, window_height, nullptr, nullptr, m_instance, nullptr);
 
     if (m_handle == nullptr)
     {

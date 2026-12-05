@@ -2,16 +2,13 @@
 
 #include "buffer.hpp"
 #include "opengl_functions.hpp"
+#include "opengl_object.hpp"
 
 // Describes how vertex data is laid out in its buffers. Everything uses binding point 0 for now.
-class VertexArray
+class VertexArray : public OpenGLObject<VertexArray>
 {
 public:
     explicit VertexArray(const OpenGLFunctions& opengl);
-    ~VertexArray();
-
-    VertexArray(const VertexArray&)            = delete;
-    VertexArray& operator=(const VertexArray&) = delete;
 
     void set_vertex_buffer(const Buffer& buffer, GLsizei stride) const;
     void set_index_buffer(const Buffer& buffer) const;
@@ -22,6 +19,8 @@ public:
     void bind() const;
 
 private:
-    const OpenGLFunctions& m_opengl;
-    GLuint                 m_id = 0;
+    friend class OpenGLObject<VertexArray>;
+
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
 };

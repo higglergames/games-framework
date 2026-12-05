@@ -1,14 +1,9 @@
 #include "shader.hpp"
 
-#include <format>
-#include <stdexcept>
-#include <string>
-
-Shader::Shader(const OpenGLFunctions& opengl, ShaderType type, const TextFile& source)
-    : m_opengl(opengl)
-    , m_id(opengl.create_shader(static_cast<GLenum>(type)))
+Shader::Shader(const OpenGLFunctions& opengl, const ShaderType type, const TextFile& source)
+    : OpenGLObject(opengl, type)
 {
-    if (m_id == 0)
+    if (id() == 0)
     {
         throw std::runtime_error(std::format("Failed to create shader for '{}'", source.path().string()));
     }
@@ -16,31 +11,31 @@ Shader::Shader(const OpenGLFunctions& opengl, ShaderType type, const TextFile& s
     const GLchar* text   = source.content().data();
     const GLint   length = static_cast<GLint>(source.content().size());
 
-    m_opengl.shader_source(m_id, 1, &text, &length);
-    m_opengl.compile_shader(m_id);
+    opengl.shader_source(id(), 1, &text, &length);
+    opengl.compile_shader(id());
 
     GLint compiled = GL_FALSE;
-    m_opengl.get_shader_iv(m_id, GL_COMPILE_STATUS, &compiled);
+    opengl.get_shader_iv(id(), GL_COMPILE_STATUS, &compiled);
 
     if (compiled == GL_FALSE)
     {
         GLint log_length = 0;
-        m_opengl.get_shader_iv(m_id, GL_INFO_LOG_LENGTH, &log_length);
+        opengl.get_shader_iv(id(), GL_INFO_LOG_LENGTH, &log_length);
 
         std::string log(static_cast<std::size_t>(log_length), '\0');
-        m_opengl.get_shader_info_log(m_id, log_length, nullptr, log.data());
-        m_opengl.delete_shader(m_id);
+        opengl.get_shader_info_log(id(), log_length, nullptr, log.data());
 
+        // The base class deletes the shader as this exception leaves the constructor.
         throw std::runtime_error(std::format("Failed to compile shader '{}':\n{}", source.path().string(), log.c_str()));
     }
 }
 
-Shader::~Shader()
+GLuint Shader::create(const OpenGLFunctions& opengl, const ShaderType type)
 {
-    m_opengl.delete_shader(m_id);
+    return opengl.create_shader(static_cast<GLenum>(type));
 }
 
-GLuint Shader::id() const
+void Shader::destroy(const OpenGLFunctions& opengl, const GLuint id)
 {
-    return m_id;
+    opengl.delete_shader(id);
 }

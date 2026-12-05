@@ -2,10 +2,6 @@
 
 #include <GL/gl.h>
 
-#include <format>
-#include <stdexcept>
-#include <vector>
-
 namespace
 {
     // WGL_ARB_pixel_format, WGL_ARB_multisample, WGL_ARB_create_context and WGL_ARB_create_context_profile
@@ -32,7 +28,7 @@ namespace
 WindowContext::WindowContext(const Window& window, int major_version, int minor_version, int samples)
     : m_window(window.handle())
 {
-    const WglFunctions wgl = load_wgl_functions();
+    const wgl_functions wgl = load_wgl_functions();
 
     // The window class uses CS_OWNDC, so this device context stays valid for the window's lifetime.
     m_device_context = GetDC(m_window);
@@ -66,7 +62,7 @@ void WindowContext::swap_buffers() const
     SwapBuffers(m_device_context);
 }
 
-WindowContext::WglFunctions WindowContext::load_wgl_functions()
+WindowContext::wgl_functions WindowContext::load_wgl_functions()
 {
     const HWND dummy_window = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
 
@@ -91,7 +87,7 @@ WindowContext::WglFunctions WindowContext::load_wgl_functions()
         DestroyWindow(dummy_window);
     };
 
-    const PIXELFORMATDESCRIPTOR pixel_format_descriptor
+    constexpr PIXELFORMATDESCRIPTOR pixel_format_descriptor
     {
         .nSize      = sizeof(PIXELFORMATDESCRIPTOR),
         .nVersion   = 1,
@@ -119,10 +115,10 @@ WindowContext::WglFunctions WindowContext::load_wgl_functions()
         throw std::runtime_error(std::format("Failed to create the temporary OpenGL context (error {})", error));
     }
 
-    const WglFunctions wgl
+    const wgl_functions wgl
     {
-        .choose_pixel_format    = reinterpret_cast<decltype(WglFunctions::choose_pixel_format)>(wglGetProcAddress("wglChoosePixelFormatARB")),
-        .create_context_attribs = reinterpret_cast<decltype(WglFunctions::create_context_attribs)>(wglGetProcAddress("wglCreateContextAttribsARB"))
+        .choose_pixel_format    = reinterpret_cast<decltype(wgl_functions::choose_pixel_format)>(wglGetProcAddress("wglChoosePixelFormatARB")),
+        .create_context_attribs = reinterpret_cast<decltype(wgl_functions::create_context_attribs)>(wglGetProcAddress("wglCreateContextAttribsARB"))
     };
 
     clean_up();
@@ -135,7 +131,7 @@ WindowContext::WglFunctions WindowContext::load_wgl_functions()
     return wgl;
 }
 
-void WindowContext::set_pixel_format(HDC device_context, const WglFunctions& wgl, int samples)
+void WindowContext::set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples)
 {
     std::vector attributes
     {
@@ -173,7 +169,7 @@ void WindowContext::set_pixel_format(HDC device_context, const WglFunctions& wgl
     }
 }
 
-HGLRC WindowContext::create_context(HDC device_context, const WglFunctions& wgl, int major_version, int minor_version)
+HGLRC WindowContext::create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version)
 {
     const int attributes[]
     {
