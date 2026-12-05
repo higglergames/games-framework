@@ -11,12 +11,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <deque>
 #include <exception>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
 #include <numbers>
+#include <optional>
 #include <print>
 #include <span>
 #include <stdexcept>

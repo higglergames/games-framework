@@ -1,0 +1,93 @@
+#include "line_parser.hpp"
+
+namespace
+{
+    constexpr std::string_view SEPARATORS = " \t\r";
+}
+
+LineParser::LineParser(std::filesystem::path path)
+    : m_path(std::move(path))
+{
+}
+
+void LineParser::parse(std::string_view content)
+{
+    m_line_number = 0;
+
+    while (!content.empty())
+    {
+        const std::size_t line_end = content.find('\n');
+        const std::string_view line = content.substr(0, line_end);
+
+        ++m_line_number;
+        parse_line(line.substr(0, line.find('#')));
+
+        content = line_end == std::string_view::npos ? std::string_view { } : content.substr(line_end + 1);
+    }
+}
+
+std::string_view LineParser::take_word(std::string_view& text)
+{
+    const std::size_t start = text.find_first_not_of(SEPARATORS);
+
+    if (start == std::string_view::npos)
+    {
+        text = { };
+        return { };
+    }
+
+    const std::size_t end = text.find_first_of(SEPARATORS, start);
+
+    const std::string_view word = text.substr(start, end - start);
+    text = end == std::string_view::npos ? std::string_view { } : text.substr(end);
+
+    return word;
+}
+
+std::string_view LineParser::trim(const std::string_view text)
+{
+    const std::size_t start = text.find_first_not_of(SEPARATORS);
+
+    if (start == std::string_view::npos)
+    {
+        return { };
+    }
+
+    return text.substr(start, text.find_last_not_of(SEPARATORS) - start + 1);
+}
+
+float LineParser::parse_float(const std::string_view text) const
+{
+    if (text.empty())
+    {
+        fail("A number is missing");
+    }
+
+    float value { };
+
+    if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); error != std::errc { } || end != text.data() + text.size())
+    {
+        fail(std::format("'{}' is not a valid number", text));
+    }
+
+    return value;
+}
+
+vec3 LineParser::take_vec3(std::string_view& text) const
+{
+    const float x = parse_float(take_word(text));
+    const float y = parse_float(take_word(text));
+    const float z = parse_float(take_word(text));
+
+    return { x, y, z };
+}
+
+void LineParser::fail(const std::string_view message) const
+{
+    throw std::runtime_error(std::format("{} (line {}): {}", m_path.string(), m_line_number, message));
+}
+
+const std::filesystem::path& LineParser::path() const
+{
+    return m_path;
+}

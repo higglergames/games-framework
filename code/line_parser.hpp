@@ -1,0 +1,38 @@
+#pragma once
+
+#include "vec3.hpp"
+
+// Reads text one line at a time, for line based file formats such as OBJ and MTL. A derived class handles each
+// line in parse_line, and reports problems through fail so they carry the file name and line number.
+class LineParser
+{
+protected:
+    explicit LineParser(std::filesystem::path path);
+    ~LineParser() = default;
+
+    // Calls parse_line for each line, with any # comment already removed.
+    void parse(std::string_view content);
+
+    virtual void parse_line(std::string_view line) = 0;
+
+    // Takes the next word from text, skipping spaces, tabs and carriage returns (so files with Windows line
+    // endings work), and removes it from text. Returns an empty view when text has no words left.
+    [[nodiscard]] static std::string_view take_word(std::string_view& text);
+
+    // text without spaces, tabs and carriage returns at either end, for values that may contain spaces such as
+    // file and material names.
+    [[nodiscard]] static std::string_view trim(std::string_view text);
+
+    [[nodiscard]] float parse_float(std::string_view text) const;
+
+    // Takes the next 3 numbers from text.
+    [[nodiscard]] vec3 take_vec3(std::string_view& text) const;
+
+    [[noreturn]] void fail(std::string_view message) const;
+
+    [[nodiscard]] const std::filesystem::path& path() const;
+
+private:
+    std::filesystem::path m_path;
+    std::size_t           m_line_number { };
+};

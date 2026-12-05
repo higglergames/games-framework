@@ -2,7 +2,7 @@
 #include "commands.hpp"
 #include "geometry.hpp"
 #include "mesh.hpp"
-#include "obj_file.hpp"
+#include "model.hpp"
 #include "opengl_functions.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
@@ -69,7 +69,7 @@ int main()
 
         const std::filesystem::path models_directory = executable_directory() / "models";
 
-        const Mesh torus { opengl, ObjFile { TextFile { models_directory / "torus.obj" } }.geometry() };
+        const Model house { opengl, models_directory / "house.obj" };
 
         std::println("Loaded models from {}", models_directory.string());
 
@@ -100,17 +100,11 @@ int main()
             .shininess = 64.0f
         };
 
-        const material torus_material
-        {
-            .diffuse   = { 0.85f, 0.7f, 0.2f },
-            .specular  = { 1.0f, 0.9f, 0.6f },
-            .shininess = 96.0f
-        };
-
-        // The cube on the left, the torus loaded from a file in the middle and the sphere on the right.
-        const mat4 cube_offset  = mat4::translation({ -1.5f, 0.0f, 0.0f });
-        const mat4 torus_model  = mat4::identity();
-        const mat4 sphere_model = mat4::translation({  1.5f, 0.0f, 0.0f });
+        // The house stands on the origin with its door facing +z. The cube and the sphere sit on the grass in
+        // front of it, either side of the path, resting on the ground.
+        const mat4 house_model  = mat4::identity();
+        const mat4 cube_offset  = mat4::translation({ -2.0f, 0.5f, 5.0f });
+        const mat4 sphere_model = mat4::translation({  2.0f, 0.5f, 5.0f });
 
         const WindowEvents& window_events = window_manager.events();
 
@@ -122,8 +116,8 @@ int main()
         Camera camera
         {
             {
-                .position     = { 0.0f, 2.0f, 4.5f },
-                .target       = { 0.0f, 0.0f, 0.0f },
+                .position     = { 6.0f, 5.0f, 14.0f },
+                .target       = { 0.0f, 2.0f, 1.0f },
                 .aspect_ratio = window_aspect_ratio()
             }
         };
@@ -161,7 +155,7 @@ int main()
             renderer.set_camera(camera);
             renderer.set_light(sun);
             renderer.draw(cube, cube_material, cube_model);
-            renderer.draw(torus, torus_material, torus_model);
+            renderer.draw(house, house_model);
             renderer.draw(sphere, sphere_material, sphere_model);
 
             window_manager.context().swap_buffers();

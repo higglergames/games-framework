@@ -38,3 +38,11 @@ void Renderer::draw(const Mesh& mesh, const material& material, const mat4& mode
 
     Commands::draw_indexed_triangles(mesh.index_count());
 }
+
+void Renderer::draw(const Model& model, const mat4& transform) const
+{
+    for (const Model::part& part : model.parts())
+    {
+        draw(part.mesh, part.surface, transform);
+    }
+}

@@ -6,6 +6,7 @@
 #include "mat4.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
+#include "model.hpp"
 #include "opengl_functions.hpp"
 #include "uniform_buffer.hpp"
 #include "vec3.hpp"
@@ -29,6 +30,9 @@ public:
 
     // Draws the mesh with the bound shader program and the given material, placed in the world by model.
     void draw(const Mesh& mesh, const material& material, const mat4& model) const;
+
+    // Draws each part of the model with its own material, all placed in the world by transform.
+    void draw(const Model& model, const mat4& transform) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
