@@ -1,13 +1,17 @@
 #pragma once
 
 #include "camera.hpp"
+#include "color_rgb.hpp"
+#include "directional_light.hpp"
 #include "mat4.hpp"
+#include "material.hpp"
 #include "mesh.hpp"
 #include "opengl_functions.hpp"
 #include "uniform_buffer.hpp"
+#include "vec3.hpp"
 
-// Draws meshes. The camera and model matrices reach the shaders through uniform buffers, at the bindings
-// the shaders declare: the Camera block at 0 and the Model block at 1.
+// Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
+// bindings the shaders declare: Camera at 0, Model at 1, Light at 2 and Material at 3.
 class Renderer
 {
 public:
@@ -17,18 +21,24 @@ public:
     Renderer(const Renderer&)            = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    // Uploads the camera's matrices, used by every draw until the camera is set again.
+    // Uploads the camera's matrices and position, used by every draw until the camera is set again.
     void set_camera(const Camera& camera) const;
 
-    // Draws the mesh with the bound shader program, placed in the world by model.
-    void draw(const Mesh& mesh, const mat4& model) const;
+    // Uploads the light, used by every draw until the light is set again.
+    void set_light(const directional_light& light) const;
+
+    // Draws the mesh with the bound shader program and the given material, placed in the world by model.
+    void draw(const Mesh& mesh, const material& material, const mat4& model) const;
 
 private:
-    // These match the std140 uniform blocks in the shaders.
+    // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
+    // follows it, so each vec3 is followed by a float, used or not.
     struct camera_block
     {
-        mat4 view;
-        mat4 projection;
+        mat4  view;
+        mat4  projection;
+        vec3  position;
+        float unused { };
     };
 
     struct model_block
@@ -36,9 +46,29 @@ private:
         mat4 model;
     };
 
-    static_assert(sizeof(camera_block) == 2 * 16 * sizeof(float));
-    static_assert(sizeof(model_block)  ==     16 * sizeof(float));
+    struct light_block
+    {
+        vec3      direction;
+        float     intensity { };
+        color_rgb color;
+        float     ambient   { };
+    };
 
-    UniformBuffer<camera_block> m_camera_buffer;
-    UniformBuffer<model_block>  m_model_buffer;
+    struct material_block
+    {
+        color_rgb diffuse;
+        float     shininess { };
+        color_rgb specular;
+        float     unused    { };
+    };
+
+    static_assert(sizeof(camera_block)   == 36 * sizeof(float));
+    static_assert(sizeof(model_block)    == 16 * sizeof(float));
+    static_assert(sizeof(light_block)    ==  8 * sizeof(float));
+    static_assert(sizeof(material_block) ==  8 * sizeof(float));
+
+    UniformBuffer<camera_block>   m_camera_buffer;
+    UniformBuffer<model_block>    m_model_buffer;
+    UniformBuffer<light_block>    m_light_buffer;
+    UniformBuffer<material_block> m_material_buffer;
 };

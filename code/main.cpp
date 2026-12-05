@@ -57,17 +57,45 @@ int main()
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";
 
-        const Shader vertex_shader { opengl, ShaderType::Vertex, TextFile { shaders_directory / "simple.vert" } };
-        const Shader fragment_shader { opengl, ShaderType::Fragment, TextFile { shaders_directory / "simple.frag" } };
+        const Shader vertex_shader { opengl, ShaderType::Vertex, TextFile { shaders_directory / "blinn_phong.vert" } };
+        const Shader fragment_shader { opengl, ShaderType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
         const ShaderProgram shader_program { opengl, vertex_shader, fragment_shader };
 
         std::println("Loaded shaders from {}", shaders_directory.string());
 
         const Mesh cube { opengl, Geometry::cube() };
+        const Mesh sphere { opengl, Geometry::sphere(48, 24) };
 
         const Pipeline pipeline { { .depth_test = true } };
 
         const Renderer renderer { opengl };
+
+        // Sunlight from above, in front and slightly to the right.
+        const directional_light sun
+        {
+            .direction = { -0.4f, -1.0f, -0.6f },
+            .color     = { 1.0f, 0.95f, 0.9f },
+            .intensity = 1.0f,
+            .ambient   = 0.15f
+        };
+
+        const material cube_material
+        {
+            .diffuse   = { 0.9f, 0.45f, 0.1f },
+            .specular  = { 1.0f, 1.0f, 1.0f },
+            .shininess = 64.0f
+        };
+
+        const material sphere_material
+        {
+            .diffuse   = { 0.15f, 0.35f, 0.85f },
+            .specular  = { 1.0f, 1.0f, 1.0f },
+            .shininess = 64.0f
+        };
+
+        // The cube on the left and the sphere on the right, side by side.
+        const mat4 cube_offset   = mat4::translation({ -0.8f, 0.0f, 0.0f });
+        const mat4 sphere_model  = mat4::translation({  0.8f, 0.0f, 0.0f });
 
         const WindowEvents& window_events = window_manager.events();
 
@@ -79,7 +107,7 @@ int main()
         Camera camera
         {
             {
-                .position     = { 1.5f, 1.2f, 2.0f },
+                .position     = { 0.0f, 1.5f, 3.5f },
                 .target       = { 0.0f, 0.0f, 0.0f },
                 .aspect_ratio = window_aspect_ratio()
             }
@@ -107,7 +135,7 @@ int main()
             }
 
             const float elapsed_seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
-            const mat4 cube_model    = mat4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
+            const mat4  cube_model      = cube_offset * mat4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
 
             glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
             Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
@@ -116,7 +144,9 @@ int main()
             shader_program.use();
 
             renderer.set_camera(camera);
-            renderer.draw(cube, cube_model);
+            renderer.set_light(sun);
+            renderer.draw(cube, cube_material, cube_model);
+            renderer.draw(sphere, sphere_material, sphere_model);
 
             window_manager.context().swap_buffers();
         }

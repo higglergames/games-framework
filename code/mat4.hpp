@@ -8,6 +8,9 @@ struct mat4
 {
     [[nodiscard]] static mat4 identity();
 
+    // Moves points by offset.
+    [[nodiscard]] static mat4 translation(const vec3& offset);
+
     // Rotates counter-clockwise around the y axis when seen from above. angle is in radians.
     [[nodiscard]] static mat4 rotation_y(float angle);
 

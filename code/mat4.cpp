@@ -5,6 +5,17 @@ mat4 mat4::identity()
     return mat4 { };
 }
 
+mat4 mat4::translation(const vec3& offset)
+{
+    mat4 result;
+
+    result.at(3, 0) = offset.x;
+    result.at(3, 1) = offset.y;
+    result.at(3, 2) = offset.z;
+
+    return result;
+}
+
 mat4 mat4::rotation_y(float angle)
 {
     const float cosine = std::cos(angle);

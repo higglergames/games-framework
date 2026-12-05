@@ -5,24 +5,34 @@
 namespace
 {
     // The binding points in the shaders' layout(binding = ...).
-    constexpr GLuint CAMERA_BINDING = 0;
-    constexpr GLuint  MODEL_BINDING = 1;
+    constexpr GLuint   CAMERA_BINDING = 0;
+    constexpr GLuint    MODEL_BINDING = 1;
+    constexpr GLuint    LIGHT_BINDING = 2;
+    constexpr GLuint MATERIAL_BINDING = 3;
 }
 
 Renderer::Renderer(const OpenGLFunctions& opengl)
     : m_camera_buffer(opengl, CAMERA_BINDING)
     , m_model_buffer(opengl, MODEL_BINDING)
+    , m_light_buffer(opengl, LIGHT_BINDING)
+    , m_material_buffer(opengl, MATERIAL_BINDING)
 {
 }
 
 void Renderer::set_camera(const Camera& camera) const
 {
-    m_camera_buffer.set({ .view = camera.view(), .projection = camera.projection() });
+    m_camera_buffer.set({ .view = camera.view(), .projection = camera.projection(), .position = camera.position() });
 }
 
-void Renderer::draw(const Mesh& mesh, const mat4& model) const
+void Renderer::set_light(const directional_light& light) const
+{
+    m_light_buffer.set({ .direction = light.direction, .intensity = light.intensity, .color = light.color, .ambient = light.ambient });
+}
+
+void Renderer::draw(const Mesh& mesh, const material& material, const mat4& model) const
 {
     m_model_buffer.set({ .model = model });
+    m_material_buffer.set({ .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular });
 
     mesh.vertex_array().bind();
 

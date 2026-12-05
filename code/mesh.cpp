@@ -3,7 +3,7 @@
 namespace
 {
     constexpr GLuint POSITION_LOCATION = 0;
-    constexpr GLuint    COLOR_LOCATION = 1;
+    constexpr GLuint   NORMAL_LOCATION = 1;
 }
 
 Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
@@ -16,7 +16,7 @@ Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
     m_vertex_array.set_index_buffer(m_index_buffer);
 
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 3, offsetof(vertex, position));
-    m_vertex_array.add_float_attribute(COLOR_LOCATION, 3, offsetof(vertex, color));
+    m_vertex_array.add_float_attribute(NORMAL_LOCATION, 3, offsetof(vertex, normal));
 }
 
 const VertexArray& Mesh::vertex_array() const

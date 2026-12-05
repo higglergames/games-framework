@@ -27,6 +27,11 @@ void Camera::set_aspect_ratio(float aspect_ratio)
     m_settings.aspect_ratio = aspect_ratio;
 }
 
+const vec3& Camera::position() const
+{
+    return m_settings.position;
+}
+
 mat4 Camera::view() const
 {
     return mat4::look_at(m_settings.position, m_settings.target, WORLD_UP);
@@ -34,7 +39,5 @@ mat4 Camera::view() const
 
 mat4 Camera::projection() const
 {
-    const float field_of_view = degrees_to_radians(m_settings.field_of_view_degrees);
-
-    return mat4::perspective(field_of_view, m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
+    return mat4::perspective(degrees_to_radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
 }

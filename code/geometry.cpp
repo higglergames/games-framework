@@ -8,29 +8,88 @@ Geometry::Geometry(std::vector<vertex> vertices, std::vector<std::uint32_t> indi
 
 Geometry Geometry::cube()
 {
-    // Each corner's color matches its position, so every face shows a different gradient.
-    std::vector<vertex> vertices
+    struct face
     {
-        { { -0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 0.0f } },
-        { {  0.5f, -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
-        { {  0.5f,  0.5f, -0.5f }, { 1.0f, 1.0f, 0.0f } },
-        { { -0.5f,  0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f } },
-        { { -0.5f, -0.5f,  0.5f }, { 0.0f, 0.0f, 1.0f } },
-        { {  0.5f, -0.5f,  0.5f }, { 1.0f, 0.0f, 1.0f } },
-        { {  0.5f,  0.5f,  0.5f }, { 1.0f, 1.0f, 1.0f } },
-        { { -0.5f,  0.5f,  0.5f }, { 0.0f, 1.0f, 1.0f } }
+        vec3 normal;
+
+        // Two directions along the face, with cross(right, up) == normal so the corners go
+        // counter-clockwise when seen from outside the cube.
+        vec3 right;
+        vec3 up;
     };
 
-    // Two triangles per face, counter-clockwise when seen from outside the cube.
-    std::vector<std::uint32_t> indices
+    constexpr face faces[]
     {
-        4, 5, 6,  6, 7, 4, // front  (+z)
-        1, 0, 3,  3, 2, 1, // back   (-z)
-        0, 4, 7,  7, 3, 0, // left   (-x)
-        5, 1, 2,  2, 6, 5, // right  (+x)
-        0, 1, 5,  5, 4, 0, // bottom (-y)
-        7, 6, 2,  2, 3, 7  // top    (+y)
+        { .normal = {  0.0f,  0.0f,  1.0f }, .right = {  1.0f, 0.0f,  0.0f }, .up = { 0.0f, 1.0f,  0.0f } }, // front  (+z)
+        { .normal = {  0.0f,  0.0f, -1.0f }, .right = { -1.0f, 0.0f,  0.0f }, .up = { 0.0f, 1.0f,  0.0f } }, // back   (-z)
+        { .normal = { -1.0f,  0.0f,  0.0f }, .right = {  0.0f, 0.0f,  1.0f }, .up = { 0.0f, 1.0f,  0.0f } }, // left   (-x)
+        { .normal = {  1.0f,  0.0f,  0.0f }, .right = {  0.0f, 0.0f, -1.0f }, .up = { 0.0f, 1.0f,  0.0f } }, // right  (+x)
+        { .normal = {  0.0f, -1.0f,  0.0f }, .right = {  1.0f, 0.0f,  0.0f }, .up = { 0.0f, 0.0f,  1.0f } }, // bottom (-y)
+        { .normal = {  0.0f,  1.0f,  0.0f }, .right = {  1.0f, 0.0f,  0.0f }, .up = { 0.0f, 0.0f, -1.0f } }  // top    (+y)
     };
+
+    std::vector<vertex>        vertices;
+    std::vector<std::uint32_t> indices;
+
+    for (const face& cube_face : faces)
+    {
+        const vec3 centre = cube_face.normal * 0.5f;
+        const vec3 right  = cube_face.right  * 0.5f;
+        const vec3 up     = cube_face.up     * 0.5f;
+
+        const auto first = static_cast<std::uint32_t>(vertices.size());
+
+        vertices.push_back({ .position = centre - right - up, .normal = cube_face.normal });
+        vertices.push_back({ .position = centre + right - up, .normal = cube_face.normal });
+        vertices.push_back({ .position = centre + right + up, .normal = cube_face.normal });
+        vertices.push_back({ .position = centre - right + up, .normal = cube_face.normal });
+
+        // Two triangles per face.
+        indices.insert(indices.end(), { first, first + 1, first + 2, first + 2, first + 3, first });
+    }
+
+    return Geometry { std::move(vertices), std::move(indices) };
+}
+
+Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t rings)
+{
+    std::vector<vertex>        vertices;
+    std::vector<std::uint32_t> indices;
+
+    // One row of vertices per ring edge, from the top pole down to the bottom pole. Each row has one vertex
+    // more than there are segments: the first and last sit at the same place, closing the seam.
+    for (std::uint32_t ring = 0; ring <= rings; ++ring)
+    {
+        const float polar_angle = std::numbers::pi_v<float> * static_cast<float>(ring) / static_cast<float>(rings);
+        const float y           = std::cos(polar_angle);
+        const float row_radius  = std::sin(polar_angle);
+
+        for (std::uint32_t segment = 0; segment <= segments; ++segment)
+        {
+            const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(segment) / static_cast<float>(segments);
+
+            // On a sphere centred on the origin the normal points straight out from the centre.
+            const vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
+
+            vertices.push_back({ .position = normal * 0.5f, .normal = normal });
+        }
+    }
+
+    const std::uint32_t row_length = segments + 1;
+
+    for (std::uint32_t ring = 0; ring < rings; ++ring)
+    {
+        for (std::uint32_t segment = 0; segment < segments; ++segment)
+        {
+            const std::uint32_t top_left     = ring * row_length + segment;
+            const std::uint32_t bottom_left  = top_left + row_length;
+            const std::uint32_t bottom_right = bottom_left + 1;
+            const std::uint32_t top_right    = top_left + 1;
+
+            // Two triangles per quad, counter-clockwise when seen from outside.
+            indices.insert(indices.end(), { top_left, bottom_left, bottom_right, bottom_right, top_right, top_left });
+        }
+    }
 
     return Geometry { std::move(vertices), std::move(indices) };
 }
