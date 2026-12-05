@@ -1,7 +1,5 @@
 #include "camera.hpp"
 #include "commands.hpp"
-#include "geometry.hpp"
-#include "mesh.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
 #include "pipeline.hpp"
@@ -64,16 +62,13 @@ int main()
 
         std::println("Loaded shaders from {}", shaders_directory.string());
 
-        const Mesh cube { opengl, Geometry::cube() };
-        const Mesh sphere { opengl, Geometry::sphere(48, 24) };
-
         const std::filesystem::path models_directory = executable_directory() / "models";
 
         const Model house { opengl, models_directory / "house.obj" };
 
         std::println("Loaded models from {}", models_directory.string());
 
-        const Pipeline pipeline { { .depth_test = true } };
+        const Pipeline pipeline { { .depth_test = true, .srgb_framebuffer = true } };
 
         const Renderer renderer { opengl };
 
@@ -83,28 +78,11 @@ int main()
             .direction = { -0.4f, -1.0f, -0.6f },
             .color     = { 1.0f, 0.95f, 0.9f },
             .intensity = 1.0f,
-            .ambient   = 0.15f
+            .ambient   = 0.35f
         };
 
-        const material cube_material
-        {
-            .diffuse   = { 0.9f, 0.45f, 0.1f },
-            .specular  = { 1.0f, 1.0f, 1.0f },
-            .shininess = 64.0f
-        };
-
-        const material sphere_material
-        {
-            .diffuse   = { 0.15f, 0.35f, 0.85f },
-            .specular  = { 1.0f, 1.0f, 1.0f },
-            .shininess = 64.0f
-        };
-
-        // The house stands on the origin with its door facing +z. The cube and the sphere sit on the grass in
-        // front of it, either side of the path, resting on the ground.
-        const mat4 house_model  = mat4::identity();
-        const mat4 cube_offset  = mat4::translation({ -2.0f, 0.5f, 5.0f });
-        const mat4 sphere_model = mat4::translation({  2.0f, 0.5f, 5.0f });
+        // The house stands on the origin with its door facing +z.
+        const mat4 house_model = mat4::identity();
 
         const WindowEvents& window_events = window_manager.events();
 
@@ -116,16 +94,11 @@ int main()
         Camera camera
         {
             {
-                .position     = { 6.0f, 5.0f, 14.0f },
-                .target       = { 0.0f, 2.0f, 1.0f },
+                .position     = { 10.0f, 8.0f, 18.0f },
+                .target       = { 0.0f, 1.5f, 0.0f },
                 .aspect_ratio = window_aspect_ratio()
             }
         };
-
-        // The cube turns 45 degrees a second, based on time so the speed doesn't depend on the frame rate.
-        constexpr float CUBE_ROTATION_SPEED = std::numbers::pi_v<float> / 4.0f;
-
-        const auto start_time = std::chrono::steady_clock::now();
 
         window_manager.window().show();
 
@@ -143,20 +116,18 @@ int main()
                 camera.set_aspect_ratio(window_aspect_ratio());
             }
 
-            const float elapsed_seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
-            const mat4  cube_model      = cube_offset * mat4::rotation_y(elapsed_seconds * CUBE_ROTATION_SPEED);
+            // Applied before clearing, since the sRGB conversion also applies to the clear color.
+            pipeline.apply();
 
-            glClearColor(0.1f, 0.1f, 0.15f, 1.0f);
+            // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
+            glClearColor(0.434f, 0.554f, 0.729f, 1.0f);
             Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
 
-            pipeline.apply();
             shader_program.use();
 
             renderer.set_camera(camera);
             renderer.set_light(sun);
-            renderer.draw(cube, cube_material, cube_model);
             renderer.draw(house, house_model);
-            renderer.draw(sphere, sphere_material, sphere_model);
 
             window_manager.context().swap_buffers();
         }

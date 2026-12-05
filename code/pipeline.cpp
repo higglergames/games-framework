@@ -15,4 +15,13 @@ void Pipeline::apply() const
     {
         glDisable(GL_DEPTH_TEST);
     }
+
+    if (m_settings.srgb_framebuffer)
+    {
+        glEnable(GL_FRAMEBUFFER_SRGB);
+    }
+    else
+    {
+        glDisable(GL_FRAMEBUFFER_SRGB);
+    }
 }

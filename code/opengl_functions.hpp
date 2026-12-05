@@ -16,6 +16,7 @@ constexpr GLenum GL_VERTEX_SHADER       = 0x8B31;
 constexpr GLenum GL_COMPILE_STATUS      = 0x8B81;
 constexpr GLenum GL_LINK_STATUS         = 0x8B82;
 constexpr GLenum GL_INFO_LOG_LENGTH     = 0x8B84;
+constexpr GLenum GL_FRAMEBUFFER_SRGB    = 0x8DB9;
 
 // The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
 // so these are loaded from the driver. An OpenGL context must be current when this is created.

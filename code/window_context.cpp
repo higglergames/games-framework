@@ -4,7 +4,8 @@
 
 namespace
 {
-    // WGL_ARB_pixel_format, WGL_ARB_multisample, WGL_ARB_create_context and WGL_ARB_create_context_profile
+    // WGL_ARB_pixel_format, WGL_ARB_multisample, WGL_ARB_framebuffer_sRGB, WGL_ARB_create_context and
+    // WGL_ARB_create_context_profile
     // (the Windows SDK has no wglext.h).
     constexpr int WGL_DRAW_TO_WINDOW_ARB    = 0x2001;
     constexpr int WGL_ACCELERATION_ARB      = 0x2003;
@@ -18,6 +19,8 @@ namespace
     constexpr int WGL_TYPE_RGBA_ARB         = 0x202B;
     constexpr int WGL_SAMPLE_BUFFERS_ARB    = 0x2041;
     constexpr int WGL_SAMPLES_ARB           = 0x2042;
+
+    constexpr int WGL_FRAMEBUFFER_SRGB_CAPABLE_ARB = 0x20A9;
 
     constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB    = 0x2091;
     constexpr int WGL_CONTEXT_MINOR_VERSION_ARB    = 0x2092;
@@ -142,7 +145,10 @@ void WindowContext::set_pixel_format(HDC device_context, const wgl_functions& wg
         WGL_PIXEL_TYPE_ARB,     WGL_TYPE_RGBA_ARB,
         WGL_COLOR_BITS_ARB,     32,
         WGL_DEPTH_BITS_ARB,     24,
-        WGL_STENCIL_BITS_ARB,   8
+        WGL_STENCIL_BITS_ARB,   8,
+
+        // Lets the framebuffer turn the linear colors the shaders write into sRGB, once GL_FRAMEBUFFER_SRGB is on.
+        WGL_FRAMEBUFFER_SRGB_CAPABLE_ARB, GL_TRUE
     };
 
     if (samples > 1)
@@ -157,7 +163,7 @@ void WindowContext::set_pixel_format(HDC device_context, const wgl_functions& wg
 
     if (wgl.choose_pixel_format(device_context, attributes.data(), nullptr, 1, &pixel_format, &format_count) == FALSE || format_count == 0)
     {
-        throw std::runtime_error(std::format("No pixel format with {} samples per pixel is available", samples));
+        throw std::runtime_error(std::format("No sRGB pixel format with {} samples per pixel is available", samples));
     }
 
     PIXELFORMATDESCRIPTOR pixel_format_descriptor { };

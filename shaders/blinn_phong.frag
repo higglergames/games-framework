@@ -27,6 +27,8 @@ layout(std140, binding = 3) uniform Material
 
 out vec4 color;
 
+const float PI = 3.14159265;
+
 void main()
 {
     // Interpolating between vertices shortens the normal, so it is normalized again.
@@ -41,10 +43,14 @@ void main()
     float diffuse_amount  = max(dot(normal, to_light), 0.0);
     float specular_amount = 0.0;
 
-    // Surfaces facing away from the light get no highlight.
+    // Surfaces facing away from the light get no highlight. The (shininess + 8) / (8 pi) factor keeps the total
+    // reflected light about the same at any shininess: a wide highlight is dim and a small one is bright. Like
+    // the diffuse light, it is scaled by how directly the light hits the surface.
     if (diffuse_amount > 0.0)
     {
-        specular_amount = pow(max(dot(normal, half_vector), 0.0), material.shininess);
+        float normalization = (material.shininess + 8.0) / (8.0 * PI);
+
+        specular_amount = normalization * pow(max(dot(normal, half_vector), 0.0), material.shininess) * diffuse_amount;
     }
 
     vec3 light_color = light.color * light.intensity;
@@ -53,5 +59,6 @@ void main()
     vec3 diffuse  = diffuse_amount * light_color * material.diffuse;
     vec3 specular = specular_amount * light_color * material.specular;
 
+    // In linear color. The framebuffer turns it into sRGB for the screen.
     color = vec4(ambient + diffuse + specular, 1.0);
 }
