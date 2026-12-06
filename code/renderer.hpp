@@ -34,6 +34,10 @@ public:
     // Draws each part of the model with its own material, all placed in the world by transform.
     void draw(const Model& model, const math::mat4& transform) const;
 
+    // Draws the mesh's indices as lines of one color, for shaders such as outline that take the color from the
+    // Material block's diffuse.
+    void draw_lines(const Mesh& mesh, const math::rgb& color, const math::mat4& model) const;
+
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
     // follows it, so each vec3 is followed by a float, used or not.

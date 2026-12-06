@@ -16,7 +16,8 @@ static_assert(sizeof(vertex) == 6 * sizeof(float));
 // TODO make this a template over the vertex and index types once there is a second vertex type (for example one
 //      with texture coordinates). Mesh then has to read each vertex type's attribute layout instead of its fixed
 //      position and normal, and the Renderer has to draw with the matching index type.
-// Vertices and the indices that join them into triangles, kept in memory until they are uploaded as a Mesh.
+// Vertices and the indices that join them into triangles (or lines, for box_edges), kept in memory until they
+// are uploaded as a Mesh.
 class Geometry
 {
 public:
@@ -29,6 +30,10 @@ public:
     // A sphere of diameter 1 centred on the origin, made of segments slices around the y axis and rings
     // bands from top to bottom. More of either makes it rounder.
     [[nodiscard]] static Geometry sphere(std::uint32_t segments, std::uint32_t rings);
+
+    // The 12 edges of a box from (0, 0, 0) to (1, 1, 1), as pairs of indices to draw as lines. The normals are
+    // zero, since lines aren't lit.
+    [[nodiscard]] static Geometry box_edges();
 
     [[nodiscard]] const std::vector<vertex>&        vertices() const;
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const;

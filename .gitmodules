@@ -10,3 +10,6 @@
 [submodule "modules/resources"]
 	path = modules/resources
 	url = https://github.com/higglergames/resources-module.git
+[submodule "modules/physics"]
+	path = modules/physics
+	url = https://github.com/higglergames/physics-module.git

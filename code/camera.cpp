@@ -43,3 +43,20 @@ math::mat4 Camera::projection() const
 {
     return math::mat4::perspective(math::degrees_to_radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
 }
+
+math::ray Camera::ray_through(const float x, const float y) const
+{
+    // The same axes view() uses: forward towards the target, right and up across the screen.
+    const math::vec3 forward = (m_settings.target - m_settings.position).normalized();
+    const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
+    const math::vec3 up      = math::vec3::cross(right, forward);
+
+    // One step forward, the screen's top edge is half_height above the centre, as projection() sets it, and
+    // its right edge is half_height * aspect_ratio to the right.
+    const float half_height = std::tan(math::degrees_to_radians(m_settings.field_of_view) / 2.0f);
+    const float half_width  = half_height * m_settings.aspect_ratio;
+
+    const math::vec3 direction = forward + right * (x * half_width) + up * (y * half_height);
+
+    return { .origin = m_settings.position, .direction = direction.normalized() };
+}

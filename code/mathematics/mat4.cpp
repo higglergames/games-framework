@@ -18,6 +18,17 @@ namespace math
         return result;
     }
 
+    mat4 mat4::scaling(const vec3& factors)
+    {
+        mat4 result;
+
+        result[0, 0] = factors.x;
+        result[1, 1] = factors.y;
+        result[2, 2] = factors.z;
+
+        return result;
+    }
+
     mat4 mat4::rotation_y(float angle)
     {
         const float cosine = std::cos(angle);
@@ -96,6 +107,70 @@ namespace math
         }
 
         return result;
+    }
+
+    mat4 mat4::inverse() const
+    {
+        const std::array<float, 16>& m = values;
+
+        // The adjugate: each entry is the cofactor of the matching entry of the transpose. Dividing it by the
+        // determinant gives the inverse. Since inverting and transposing can be swapped, this works the same
+        // with the values stored by column.
+        std::array<float, 16> adjugate { };
+
+        adjugate[0]  =  m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+        adjugate[4]  = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+        adjugate[8]  =  m[4] * m[9]  * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+        adjugate[12] = -m[4] * m[9]  * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+
+        adjugate[1]  = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+        adjugate[5]  =  m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+        adjugate[9]  = -m[0] * m[9]  * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+        adjugate[13] =  m[0] * m[9]  * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+
+        adjugate[2]  =  m[1] * m[6]  * m[15] - m[1] * m[7]  * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7]  - m[13] * m[3] * m[6];
+        adjugate[6]  = -m[0] * m[6]  * m[15] + m[0] * m[7]  * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7]  + m[12] * m[3] * m[6];
+        adjugate[10] =  m[0] * m[5]  * m[15] - m[0] * m[7]  * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7]  - m[12] * m[3] * m[5];
+        adjugate[14] = -m[0] * m[5]  * m[14] + m[0] * m[6]  * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6]  + m[12] * m[2] * m[5];
+
+        adjugate[3]  = -m[1] * m[6]  * m[11] + m[1] * m[7]  * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9]  * m[2] * m[7]  + m[9]  * m[3] * m[6];
+        adjugate[7]  =  m[0] * m[6]  * m[11] - m[0] * m[7]  * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8]  * m[2] * m[7]  - m[8]  * m[3] * m[6];
+        adjugate[11] = -m[0] * m[5]  * m[11] + m[0] * m[7]  * m[9]  + m[4] * m[1] * m[11] - m[4] * m[3] * m[9]  - m[8]  * m[1] * m[7]  + m[8]  * m[3] * m[5];
+        adjugate[15] =  m[0] * m[5]  * m[10] - m[0] * m[6]  * m[9]  - m[4] * m[1] * m[10] + m[4] * m[2] * m[9]  + m[8]  * m[1] * m[6]  - m[8]  * m[2] * m[5];
+
+        // Expanding along the first row: each value times its cofactor.
+        const float determinant = m[0] * adjugate[0] + m[1] * adjugate[4] + m[2] * adjugate[8] + m[3] * adjugate[12];
+
+        mat4 result;
+
+        for (std::size_t index = 0; index < 16; ++index)
+        {
+            result.values[index] = adjugate[index] / determinant;
+        }
+
+        return result;
+    }
+
+    vec3 mat4::transform_point(const vec3& point) const
+    {
+        // The point is (x, y, z, 1), so the last column moves it.
+        return
+        {
+            (*this)[0, 0] * point.x + (*this)[1, 0] * point.y + (*this)[2, 0] * point.z + (*this)[3, 0],
+            (*this)[0, 1] * point.x + (*this)[1, 1] * point.y + (*this)[2, 1] * point.z + (*this)[3, 1],
+            (*this)[0, 2] * point.x + (*this)[1, 2] * point.y + (*this)[2, 2] * point.z + (*this)[3, 2]
+        };
+    }
+
+    vec3 mat4::transform_direction(const vec3& direction) const
+    {
+        // The direction is (x, y, z, 0), so the last column has no effect.
+        return
+        {
+            (*this)[0, 0] * direction.x + (*this)[1, 0] * direction.y + (*this)[2, 0] * direction.z,
+            (*this)[0, 1] * direction.x + (*this)[1, 1] * direction.y + (*this)[2, 1] * direction.z,
+            (*this)[0, 2] * direction.x + (*this)[1, 2] * direction.y + (*this)[2, 2] * direction.z
+        };
     }
 
     float mat4::operator[](const int column, const int row) const

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mathematics/mat4.hpp"
+#include "mathematics/ray.hpp"
 #include "mathematics/vec3.hpp"
 
 // A perspective camera looking from a position towards a target, with +y as up.
@@ -33,6 +34,10 @@ public:
 
     // Projects what the camera sees onto the screen, with perspective.
     [[nodiscard]] math::mat4 projection() const;
+
+    // The ray from the camera through a point on the screen, with a direction of length 1. x and y go from -1
+    // to 1, from the left to the right edge and from the bottom to the top edge.
+    [[nodiscard]] math::ray ray_through(float x, float y) const;
 
 private:
     settings m_settings;

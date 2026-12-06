@@ -25,6 +25,16 @@ namespace platform
         [[nodiscard]] bool is_key_down(Key key) const;
         [[nodiscard]] bool is_mouse_button_down(MouseButton button) const;
 
+        // True if the button went down during the last WindowEvents::process().
+        [[nodiscard]] bool was_mouse_button_pressed(MouseButton button) const;
+
+        // False until the mouse first moves over the window.
+        [[nodiscard]] bool has_mouse_position() const;
+
+        // The mouse's position inside the window's drawing area, in pixels from the top left corner.
+        [[nodiscard]] int mouse_x() const;
+        [[nodiscard]] int mouse_y() const;
+
         // How far the mouse moved during the last WindowEvents::process(), in pixels. y grows downwards.
         [[nodiscard]] int mouse_delta_x() const;
         [[nodiscard]] int mouse_delta_y() const;
@@ -41,7 +51,8 @@ namespace platform
 
         void turn_wheel(float notches);
 
-        // Clears the mouse movement and wheel turns, so they only cover one WindowEvents::process().
+        // Clears the mouse movement, wheel turns and button presses, so they only cover one
+        // WindowEvents::process().
         void begin_frame();
 
         // Releases every key and mouse button, for when the window loses focus and stops receiving the messages
@@ -51,8 +62,9 @@ namespace platform
         [[nodiscard]] bool any_mouse_button_down() const;
 
     private:
-        std::array<bool, 256> m_keys_down          { };
-        std::array<bool, 3>   m_mouse_buttons_down { };
+        std::array<bool, 256> m_keys_down             { };
+        std::array<bool, 3>   m_mouse_buttons_down    { };
+        std::array<bool, 3>   m_mouse_buttons_pressed { };
 
         // The last mouse position, so the next one can be turned into movement.
         int  m_mouse_x            { };

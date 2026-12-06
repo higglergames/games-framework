@@ -10,7 +10,7 @@ void Commands::clear(const ClearBuffer buffers)
     glClear(static_cast<GLbitfield>(buffers));
 }
 
-void Commands::draw_indexed_triangles(GLsizei index_count)
+void Commands::draw_indexed(const Primitive primitive, const GLsizei index_count)
 {
-    glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, nullptr);
+    glDrawElements(static_cast<GLenum>(primitive), index_count, GL_UNSIGNED_INT, nullptr);
 }

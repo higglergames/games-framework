@@ -53,6 +53,33 @@ Geometry Geometry::cube()
     return Geometry { std::move(vertices), std::move(indices) };
 }
 
+Geometry Geometry::box_edges()
+{
+    // Corner i has x from bit 0, y from bit 1 and z from bit 2 of i.
+    std::vector<vertex> vertices;
+
+    for (std::uint32_t corner = 0; corner < 8; ++corner)
+    {
+        const math::vec3 position
+        {
+            static_cast<float>(corner & 1),
+            static_cast<float>((corner >> 1) & 1),
+            static_cast<float>((corner >> 2) & 1)
+        };
+
+        vertices.push_back({ .position = position });
+    }
+
+    std::vector<std::uint32_t> indices
+    {
+        0, 1,  2, 3,  4, 5,  6, 7, // along x
+        0, 2,  1, 3,  4, 6,  5, 7, // along y
+        0, 4,  1, 5,  2, 6,  3, 7  // along z
+    };
+
+    return { std::move(vertices), std::move(indices) };
+}
+
 Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t rings)
 {
     std::vector<vertex>        vertices;

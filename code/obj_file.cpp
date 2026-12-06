@@ -136,6 +136,19 @@ namespace
             return m_material_libraries;
         }
 
+        [[nodiscard]] std::vector<collision_box> collision_boxes() const
+        {
+            std::vector<collision_box> boxes = m_collision_boxes;
+
+            // The last object can't have been reused by a later o, so it may still have no faces.
+            if (!boxes.empty() && m_box_empty)
+            {
+                boxes.pop_back();
+            }
+
+            return boxes;
+        }
+
     private:
         void parse_line(std::string_view line) override
         {
@@ -162,8 +175,12 @@ namespace
             {
                 m_material_libraries.push_back(path().parent_path() / trim(line));
             }
+            else if (keyword == "o")
+            {
+                start_object(std::string { trim(line) });
+            }
 
-            // Anything else (vt, o, g, s, ...) isn't used yet.
+            // Anything else (vt, g, s, ...) isn't used yet.
         }
 
         void parse_face(std::string_view text)
@@ -199,6 +216,8 @@ namespace
             const std::size_t second_slash = first_slash == std::string_view::npos ? std::string_view::npos : corner.find('/', first_slash + 1);
 
             const std::size_t position = resolve_index(corner.substr(0, first_slash), m_positions.size(), "position");
+
+            include_in_box(m_positions[position]);
 
             std::optional<std::size_t> normal;
 
@@ -245,6 +264,40 @@ namespace
             m_current_builder = &m_builders[found->second];
         }
 
+        // Starts the box for a new object. An object without faces is replaced by the next one.
+        void start_object(std::string name)
+        {
+            if (!m_collision_boxes.empty() && m_box_empty)
+            {
+                m_collision_boxes.back().name = std::move(name);
+                return;
+            }
+
+            m_collision_boxes.push_back({ .name = std::move(name) });
+            m_box_empty = true;
+        }
+
+        // Grows the current object's box to hold point.
+        void include_in_box(const math::vec3& point)
+        {
+            if (m_collision_boxes.empty())
+            {
+                start_object({ });
+            }
+
+            math::aabb& bounds = m_collision_boxes.back().bounds;
+
+            if (m_box_empty)
+            {
+                bounds      = { .minimum = point, .maximum = point };
+                m_box_empty = false;
+            }
+            else
+            {
+                bounds.include(point);
+            }
+        }
+
         std::vector<math::vec3> m_positions;
         std::vector<math::vec3> m_normals;
 
@@ -254,6 +307,10 @@ namespace
         PartBuilder*                                 m_current_builder { };
 
         std::vector<std::filesystem::path> m_material_libraries;
+
+        // The current object is the last one. Its box has no size until its first face, so it starts empty.
+        std::vector<collision_box> m_collision_boxes;
+        bool                       m_box_empty { };
     };
 }
 
@@ -263,6 +320,7 @@ ObjFile::ObjFile(const TextFile& file)
 
     m_parts              = parser.parts();
     m_material_libraries = parser.material_libraries();
+    m_collision_boxes    = parser.collision_boxes();
 }
 
 const std::vector<ObjFile::part>& ObjFile::parts() const
@@ -273,4 +331,9 @@ const std::vector<ObjFile::part>& ObjFile::parts() const
 const std::vector<std::filesystem::path>& ObjFile::material_libraries() const
 {
     return m_material_libraries;
+}
+
+const std::vector<collision_box>& ObjFile::collision_boxes() const
+{
+    return m_collision_boxes;
 }

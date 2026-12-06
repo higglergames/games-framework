@@ -15,6 +15,9 @@ namespace math
         // Moves points by offset.
         [[nodiscard]] static mat4 translation(const vec3& offset);
 
+        // Stretches along each axis by factors.
+        [[nodiscard]] static mat4 scaling(const vec3& factors);
+
         // Rotates counter-clockwise around the y axis when seen from above. angle is in radians.
         [[nodiscard]] static mat4 rotation_y(float angle);
 
@@ -24,6 +27,16 @@ namespace math
         [[nodiscard]] static mat4 look_at(const vec3& eye, const vec3& target, const vec3& up);
 
         [[nodiscard]] mat4 operator*(const mat4& other) const;
+
+        // The matrix that undoes this one. It must be invertible, which holds for any mix of moves, rotations
+        // and scalings by factors other than 0.
+        [[nodiscard]] mat4 inverse() const;
+
+        // Applies the matrix to a point, which moves it. Meant for matrices without perspective.
+        [[nodiscard]] vec3 transform_point(const vec3& point) const;
+
+        // Applies the matrix to a direction, which rotates and scales it but doesn't move it.
+        [[nodiscard]] vec3 transform_direction(const vec3& direction) const;
 
         // The value in the given column and row, written as matrix[column, row].
         [[nodiscard]] float  operator[](int column, int row) const;

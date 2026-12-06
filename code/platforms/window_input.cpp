@@ -12,6 +12,26 @@ namespace platform
         return m_mouse_buttons_down[static_cast<std::size_t>(button)];
     }
 
+    bool WindowInput::was_mouse_button_pressed(const MouseButton button) const
+    {
+        return m_mouse_buttons_pressed[static_cast<std::size_t>(button)];
+    }
+
+    bool WindowInput::has_mouse_position() const
+    {
+        return m_has_mouse_position;
+    }
+
+    int WindowInput::mouse_x() const
+    {
+        return m_mouse_x;
+    }
+
+    int WindowInput::mouse_y() const
+    {
+        return m_mouse_y;
+    }
+
     int WindowInput::mouse_delta_x() const
     {
         return m_mouse_delta_x;
@@ -37,7 +57,14 @@ namespace platform
 
     void WindowInput::set_mouse_button_down(const MouseButton button, const bool down)
     {
-        m_mouse_buttons_down[static_cast<std::size_t>(button)] = down;
+        const auto index = static_cast<std::size_t>(button);
+
+        if (down && !m_mouse_buttons_down[index])
+        {
+            m_mouse_buttons_pressed[index] = true;
+        }
+
+        m_mouse_buttons_down[index] = down;
     }
 
     void WindowInput::move_mouse_to(const int x, const int y)
@@ -63,6 +90,8 @@ namespace platform
         m_mouse_delta_x = 0;
         m_mouse_delta_y = 0;
         m_wheel_delta   = 0.0f;
+
+        m_mouse_buttons_pressed.fill(false);
     }
 
     void WindowInput::release_all()

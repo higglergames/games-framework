@@ -15,6 +15,16 @@ enum class ClearBuffer : GLbitfield
     return static_cast<ClearBuffer>(static_cast<GLbitfield>(left) | static_cast<GLbitfield>(right));
 }
 
+// What the indices of a draw call join the vertices into.
+enum class Primitive : GLenum
+{
+    // Two indices per line.
+    Lines     = GL_LINES,
+
+    // Three indices per triangle.
+    Triangles = GL_TRIANGLES
+};
+
 // OpenGL commands that act on whatever is currently bound, such as draw calls.
 class Commands
 {
@@ -28,6 +38,6 @@ public:
     // Clears the given buffers. The color comes from glClearColor.
     static void clear(ClearBuffer buffers);
 
-    // Draws triangles from the bound vertex array's index buffer, which must hold 32-bit indices.
-    static void draw_indexed_triangles(GLsizei index_count);
+    // Draws primitives from the bound vertex array's index buffer, which must hold 32-bit indices.
+    static void draw_indexed(Primitive primitive, GLsizei index_count);
 };

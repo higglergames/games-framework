@@ -30,6 +30,16 @@ namespace
             path.resize(path.size() * 2);
         }
     }
+
+    // The centre of the pixel under the mouse, from -1 to 1 across the window with y going up, as
+    // Camera::ray_through takes it.
+    std::pair<float, float> mouse_screen_point(const platform::WindowInput& input, const platform::WindowEvents& events)
+    {
+        const float x = (static_cast<float>(input.mouse_x()) + 0.5f) / static_cast<float>(events.width());
+        const float y = (static_cast<float>(input.mouse_y()) + 0.5f) / static_cast<float>(events.height());
+
+        return { x * 2.0f - 1.0f, 1.0f - y * 2.0f };
+    }
 }
 
 int main()
@@ -61,6 +71,10 @@ int main()
         const ShaderStage fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
         const ShaderProgram shader_program { opengl, vertex_stage, fragment_stage };
 
+        const ShaderStage outline_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "outline.vert" } };
+        const ShaderStage outline_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "outline.frag" } };
+        const ShaderProgram outline_program { opengl, outline_vertex_stage, outline_fragment_stage };
+
         std::println("Loaded shaders from {}", shaders_directory.string());
 
         const std::filesystem::path models_directory = executable_directory() / "models";
@@ -70,6 +84,15 @@ int main()
         std::println("Loaded models from {}", models_directory.string());
 
         const Pipeline pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
+
+        // Outlines show through whatever is in front of them.
+        const Pipeline outline_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
+
+        // Scaled and moved onto the collision box under the mouse.
+        const Mesh box_edges { opengl, Geometry::box_edges() };
+
+        // Yellow, in linear color.
+        constexpr math::rgb outline_color { 1.0f, 0.75f, 0.0f };
 
         const Renderer renderer { opengl };
 
@@ -122,6 +145,30 @@ int main()
 
             camera_controller.update(window_manager.input(), camera);
 
+            const platform::WindowInput& input = window_manager.input();
+
+            // The object under the mouse, found with a ray from the camera through the mouse.
+            std::optional<ray_hit> hovered;
+
+            if (input.has_mouse_position())
+            {
+                const auto [x, y] = mouse_screen_point(input, window_events);
+
+                hovered = house.raycast(camera.ray_through(x, y), house_model);
+            }
+
+            if (input.was_mouse_button_pressed(platform::MouseButton::Left))
+            {
+                if (hovered)
+                {
+                    std::println("Picked {} at a distance of {:.2f}", hovered->box->name, hovered->distance);
+                }
+                else
+                {
+                    std::println("Picked nothing");
+                }
+            }
+
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
             pipeline.apply();
 
@@ -134,6 +181,18 @@ int main()
             renderer.set_camera(camera);
             renderer.set_light(sun);
             renderer.draw(house, house_model);
+
+            if (hovered)
+            {
+                outline_pipeline.apply();
+                outline_program.use();
+
+                // The edges go from (0, 0, 0) to (1, 1, 1), so they are stretched to the box's size and moved to
+                // its smallest corner, in the house's space.
+                const math::aabb& bounds = hovered->box->bounds;
+
+                renderer.draw_lines(box_edges, outline_color, house_model * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+            }
 
             window_manager.context().swap_buffers();
         }
