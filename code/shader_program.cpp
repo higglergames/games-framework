@@ -1,6 +1,6 @@
 #include "shader_program.hpp"
 
-ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const Shader& vertex_shader, const Shader& fragment_shader)
+ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& vertex_stage, const ShaderStage& fragment_stage)
     : OpenGLObject(opengl)
 {
     if (id() == 0)
@@ -8,13 +8,13 @@ ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const Shader& vertex
         throw std::runtime_error("Failed to create shader program");
     }
 
-    opengl.attach_shader(id(), vertex_shader.id());
-    opengl.attach_shader(id(), fragment_shader.id());
+    opengl.attach_shader(id(), vertex_stage.id());
+    opengl.attach_shader(id(), fragment_stage.id());
     opengl.link_program(id());
 
     // The linked program keeps its own copy, so the shaders can be detached and deleted on their own.
-    opengl.detach_shader(id(), vertex_shader.id());
-    opengl.detach_shader(id(), fragment_shader.id());
+    opengl.detach_shader(id(), vertex_stage.id());
+    opengl.detach_shader(id(), fragment_stage.id());
 
     GLint linked = GL_FALSE;
     opengl.get_program_iv(id(), GL_LINK_STATUS, &linked);
@@ -37,7 +37,7 @@ void ShaderProgram::use() const
     opengl().use_program(id());
 }
 
-void ShaderProgram::set_uniform(const char* name, const mat4& matrix) const
+void ShaderProgram::set_uniform(const char* name, const math::mat4& matrix) const
 {
     const GLint location = opengl().get_uniform_location(id(), name);
 

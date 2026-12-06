@@ -5,10 +5,10 @@
 #include "orbit_camera_controller.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
-#include "shader.hpp"
 #include "shader_program.hpp"
+#include "shader_stage.hpp"
 #include "text_file.hpp"
-#include "window_manager.hpp"
+#include "platforms/window_manager.hpp"
 
 namespace
 {
@@ -36,7 +36,7 @@ int main()
 {
     try
     {
-        WindowManager window_manager
+        platform::WindowManager window_manager
         {
             {
                 .title   = L"Games Framework",
@@ -57,9 +57,9 @@ int main()
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";
 
-        const Shader vertex_shader { opengl, ShaderType::Vertex, TextFile { shaders_directory / "blinn_phong.vert" } };
-        const Shader fragment_shader { opengl, ShaderType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
-        const ShaderProgram shader_program { opengl, vertex_shader, fragment_shader };
+        const ShaderStage vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "blinn_phong.vert" } };
+        const ShaderStage fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
+        const ShaderProgram shader_program { opengl, vertex_stage, fragment_stage };
 
         std::println("Loaded shaders from {}", shaders_directory.string());
 
@@ -83,9 +83,9 @@ int main()
         };
 
         // The house stands on the origin with its door facing +z.
-        const mat4 house_model = mat4::identity();
+        const math::mat4 house_model = math::mat4::identity();
 
-        const WindowEvents& window_events = window_manager.events();
+        const platform::WindowEvents& window_events = window_manager.events();
 
         const auto window_aspect_ratio = [&window_events]
         {
@@ -108,7 +108,7 @@ int main()
 
         while (window_manager.events().process())
         {
-            if (window_manager.input().is_key_down(Key::Escape))
+            if (window_manager.input().is_key_down(platform::Key::Escape))
             {
                 window_manager.events().request_close();
                 continue;

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "camera.hpp"
-#include "vec3.hpp"
-#include "window_input.hpp"
+#include "mathematics/vec3.hpp"
+#include "platforms/window_input.hpp"
 
 // Moves a camera like the viewport camera of an editor such as Blender, orbiting around a target point:
 //
@@ -33,15 +33,15 @@ public:
     OrbitCameraController(const Camera& camera, const settings& settings);
 
     // Moves the camera by the mouse input from the last WindowEvents::process().
-    void update(const WindowInput& input, Camera& camera);
+    void update(const platform::WindowInput& input, Camera& camera);
 
 private:
     // From the target to the camera.
-    [[nodiscard]] vec3 offset() const;
+    [[nodiscard]] math::vec3 offset() const;
 
-    settings m_settings;
-    vec3     m_target;
-    float    m_distance { };
+    settings   m_settings;
+    math::vec3 m_target;
+    float      m_distance { };
 
     // The angle around the y axis, 0 looking from +z.
     float m_yaw { };

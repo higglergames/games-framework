@@ -1,9 +1,6 @@
 #include "line_parser.hpp"
 
-namespace
-{
-    constexpr std::string_view SEPARATORS = " \t\r";
-}
+constexpr std::string_view SEPARATORS = " \t\r";
 
 LineParser::LineParser(std::filesystem::path path)
     : m_path(std::move(path))
@@ -73,7 +70,7 @@ float LineParser::parse_float(const std::string_view text) const
     return value;
 }
 
-vec3 LineParser::take_vec3(std::string_view& text) const
+math::vec3 LineParser::take_vec3(std::string_view& text) const
 {
     const float x = parse_float(take_word(text));
     const float y = parse_float(take_word(text));

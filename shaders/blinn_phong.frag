@@ -1,7 +1,7 @@
 #version 460 core
 
-in vec3 world_position;
-in vec3 world_normal;
+layout(location = 0) in vec3 in_position;
+layout(location = 1) in vec3 in_normal;
 
 layout(std140, binding = 0) uniform Camera
 {
@@ -25,16 +25,16 @@ layout(std140, binding = 3) uniform Material
     vec3  specular;
 } material;
 
-out vec4 color;
+layout(location = 0) out vec4 out_color;
 
 const float PI = 3.14159265;
 
 void main()
 {
     // Interpolating between vertices shortens the normal, so it is normalized again.
-    vec3 normal    = normalize(world_normal);
+    vec3 normal    = normalize(in_normal);
     vec3 to_light  = normalize(-light.direction);
-    vec3 to_camera = normalize(camera.position - world_position);
+    vec3 to_camera = normalize(camera.position - in_position);
 
     // Blinn-Phong: the highlight is brightest where the normal lines up with the half vector, the direction
     // halfway between the light and the camera.
@@ -60,5 +60,5 @@ void main()
     vec3 specular = specular_amount * light_color * material.specular;
 
     // In linear color. The framebuffer turns it into sRGB for the screen.
-    color = vec4(ambient + diffuse + specular, 1.0);
+    out_color = vec4(ambient + diffuse + specular, 1.0);
 }

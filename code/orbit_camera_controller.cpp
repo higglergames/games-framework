@@ -1,38 +1,37 @@
 #include "orbit_camera_controller.hpp"
 
-namespace
-{
-    constexpr vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
+#include "mathematics/angles.hpp"
 
-    // Keeps the camera just short of straight above or below the target, where the view would flip.
-    constexpr float MAXIMUM_PITCH = std::numbers::pi_v<float> / 2.0f - 0.01f;
-}
+constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
+
+// Keeps the camera just short of straight above or below the target, where the view would flip.
+constexpr float MAXIMUM_PITCH = math::PI / 2.0f - 0.01f;
 
 OrbitCameraController::OrbitCameraController(const Camera& camera, const settings& settings)
     : m_settings(settings)
     , m_target(camera.target())
 {
-    const vec3 offset = camera.position() - m_target;
+    const math::vec3 offset = camera.position() - m_target;
 
     m_distance = std::clamp(offset.length(), m_settings.minimum_distance, m_settings.maximum_distance);
     m_yaw      = std::atan2(offset.x, offset.z);
     m_pitch    = std::clamp(std::asin(offset.y / offset.length()), -MAXIMUM_PITCH, MAXIMUM_PITCH);
 }
 
-void OrbitCameraController::update(const WindowInput& input, Camera& camera)
+void OrbitCameraController::update(const platform::WindowInput& input, Camera& camera)
 {
     const auto delta_x = static_cast<float>(input.mouse_delta_x());
     const auto delta_y = static_cast<float>(input.mouse_delta_y());
 
-    if (input.is_mouse_button_down(MouseButton::Middle))
+    if (input.is_mouse_button_down(platform::MouseButton::Middle))
     {
-        if (input.is_key_down(Key::Shift))
+        if (input.is_key_down(platform::Key::Shift))
         {
             // The scene follows the mouse, so the target moves the other way along the camera's right axis.
             // The screen's y grows downwards, so moving the mouse down moves the target up.
-            const vec3 forward = (offset() * -1.0f).normalized();
-            const vec3 right   = vec3::cross(forward, WORLD_UP).normalized();
-            const vec3 up      = vec3::cross(right, forward);
+            const math::vec3 forward = (offset() * -1.0f).normalized();
+            const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
+            const math::vec3 up      = math::vec3::cross(right, forward);
 
             const float pan_scale = m_settings.pan_speed * m_distance;
 
@@ -55,7 +54,7 @@ void OrbitCameraController::update(const WindowInput& input, Camera& camera)
     camera.set_position(m_target + offset());
 }
 
-vec3 OrbitCameraController::offset() const
+math::vec3 OrbitCameraController::offset() const
 {
     const float horizontal = m_distance * std::cos(m_pitch);
 

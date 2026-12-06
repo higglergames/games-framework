@@ -1,7 +1,5 @@
 #pragma once
 
-#include "opengl_functions.hpp"
-
 // The fixed-function render state used while drawing.
 class Pipeline
 {

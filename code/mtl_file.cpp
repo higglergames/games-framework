@@ -2,15 +2,15 @@
 
 #include "line_parser.hpp"
 
+// The lowest shininess used, since Blender writes 0 for its roughest surfaces.
+constexpr float MINIMUM_SHININESS = 1.0f;
+
+// Blender writes its Specular setting as Ks, where the default 0.5 stands for the 4% of light that most
+// non-metal surfaces reflect head on. This turns it into that reflected amount.
+constexpr float BLENDER_SPECULAR_SCALE = 0.08f;
+
 namespace
 {
-    // The lowest shininess used, since Blender writes 0 for its roughest surfaces.
-    constexpr float MINIMUM_SHININESS = 1.0f;
-
-    // Blender writes its Specular setting as Ks, where the default 0.5 stands for the 4% of light that most
-    // non-metal surfaces reflect head on. This turns it into that reflected amount.
-    constexpr float BLENDER_SPECULAR_SCALE = 0.08f;
-
     // Reads an MTL file's text into materials.
     class MtlParser final : public LineParser
     {
@@ -48,7 +48,7 @@ namespace
             }
             else if (keyword == "Ks")
             {
-                const color_rgb specular = take_color(line);
+                const math::rgb specular = take_color(line);
 
                 current().specular = { specular.r * BLENDER_SPECULAR_SCALE, specular.g * BLENDER_SPECULAR_SCALE, specular.b * BLENDER_SPECULAR_SCALE };
             }
@@ -70,9 +70,9 @@ namespace
             return *m_current;
         }
 
-        [[nodiscard]] color_rgb take_color(std::string_view& text) const
+        [[nodiscard]] math::rgb take_color(std::string_view& text) const
         {
-            const vec3 values = take_vec3(text);
+            const math::vec3 values = take_vec3(text);
 
             return { values.x, values.y, values.z };
         }

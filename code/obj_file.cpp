@@ -15,7 +15,7 @@ namespace
 
         // The index of the vertex for this position and normal, adding the vertex if this pair hasn't been
         // seen yet. normal is nullopt for corners without a normal.
-        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const vec3& position, const std::optional<std::size_t> normal_index, const vec3& normal)
+        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const math::vec3& position, const std::optional<std::size_t> normal_index, const math::vec3& normal)
         {
             // Normal 0 in the key stands for "no normal", so real normals are stored one higher.
             const std::uint64_t key = (static_cast<std::uint64_t>(position_index) << 32) | (normal_index ? *normal_index + 1 : 0);
@@ -27,7 +27,7 @@ namespace
 
             const auto index = static_cast<std::uint32_t>(m_vertices.size());
 
-            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : vec3 { } });
+            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : math::vec3 { } });
             m_needs_normal.push_back(!normal_index);
             m_vertex_lookup.emplace(key, index);
 
@@ -61,11 +61,11 @@ namespace
             {
                 const std::array<std::uint32_t, 3> corners { m_indices[index], m_indices[index + 1], m_indices[index + 2] };
 
-                const vec3& a = m_vertices[corners[0]].position;
-                const vec3& b = m_vertices[corners[1]].position;
-                const vec3& c = m_vertices[corners[2]].position;
+                const math::vec3& a = m_vertices[corners[0]].position;
+                const math::vec3& b = m_vertices[corners[1]].position;
+                const math::vec3& c = m_vertices[corners[2]].position;
 
-                const vec3 face_normal = vec3::cross(b - a, c - a).normalized();
+                const math::vec3 face_normal = math::vec3::cross(b - a, c - a).normalized();
 
                 for (std::size_t corner = 0; corner < 3; ++corner)
                 {
@@ -76,11 +76,11 @@ namespace
                         continue;
                     }
 
-                    const vec3& here     = m_vertices[vertex_index].position;
-                    const vec3  to_next  = (m_vertices[corners[(corner + 1) % 3]].position - here).normalized();
-                    const vec3  to_other = (m_vertices[corners[(corner + 2) % 3]].position - here).normalized();
+                    const math::vec3& here     = m_vertices[vertex_index].position;
+                    const math::vec3  to_next  = (m_vertices[corners[(corner + 1) % 3]].position - here).normalized();
+                    const math::vec3  to_other = (m_vertices[corners[(corner + 2) % 3]].position - here).normalized();
 
-                    const float angle = std::acos(std::clamp(vec3::dot(to_next, to_other), -1.0f, 1.0f));
+                    const float angle = std::acos(std::clamp(math::vec3::dot(to_next, to_other), -1.0f, 1.0f));
 
                     m_vertices[vertex_index].normal = m_vertices[vertex_index].normal + face_normal * angle;
                 }
@@ -207,7 +207,7 @@ namespace
                 normal = resolve_index(corner.substr(second_slash + 1), m_normals.size(), "normal");
             }
 
-            return m_current_builder->vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : vec3 { });
+            return m_current_builder->vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { });
         }
 
         // Turns an OBJ index, counted from 1 or from the end when negative, into an index counted from 0.
@@ -245,8 +245,8 @@ namespace
             m_current_builder = &m_builders[found->second];
         }
 
-        std::vector<vec3> m_positions;
-        std::vector<vec3> m_normals;
+        std::vector<math::vec3> m_positions;
+        std::vector<math::vec3> m_normals;
 
         // A deque, so m_current_builder stays valid when more builders are added.
         std::deque<PartBuilder>                      m_builders;

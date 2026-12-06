@@ -1,15 +1,15 @@
 #pragma once
 
 #include "camera.hpp"
-#include "color_rgb.hpp"
 #include "directional_light.hpp"
-#include "mat4.hpp"
 #include "material.hpp"
+#include "mathematics/mat4.hpp"
+#include "mathematics/rgb.hpp"
+#include "mathematics/vec3.hpp"
 #include "mesh.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
 #include "uniform_buffer.hpp"
-#include "vec3.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
 // bindings the shaders declare: Camera at 0, Model at 1, Light at 2 and Material at 3.
@@ -29,40 +29,40 @@ public:
     void set_light(const directional_light& light) const;
 
     // Draws the mesh with the bound shader program and the given material, placed in the world by model.
-    void draw(const Mesh& mesh, const material& material, const mat4& model) const;
+    void draw(const Mesh& mesh, const material& material, const math::mat4& model) const;
 
     // Draws each part of the model with its own material, all placed in the world by transform.
-    void draw(const Model& model, const mat4& transform) const;
+    void draw(const Model& model, const math::mat4& transform) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
     // follows it, so each vec3 is followed by a float, used or not.
     struct camera_block
     {
-        mat4  view;
-        mat4  projection;
-        vec3  position;
-        float unused { };
+        math::mat4 view;
+        math::mat4 projection;
+        math::vec3 position;
+        float      unused { };
     };
 
     struct model_block
     {
-        mat4 model;
+        math::mat4 model;
     };
 
     struct light_block
     {
-        vec3      direction;
-        float     intensity { };
-        color_rgb color;
-        float     ambient   { };
+        math::vec3 direction;
+        float      intensity { };
+        math::rgb  color;
+        float      ambient   { };
     };
 
     struct material_block
     {
-        color_rgb diffuse;
+        math::rgb diffuse;
         float     shininess { };
-        color_rgb specular;
+        math::rgb specular;
         float     unused    { };
     };
 

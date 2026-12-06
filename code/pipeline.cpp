@@ -1,5 +1,7 @@
 #include "pipeline.hpp"
 
+#include "opengl_functions.hpp"
+
 Pipeline::Pipeline(const settings& settings)
     : m_settings(settings)
 {

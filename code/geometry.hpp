@@ -1,18 +1,21 @@
 #pragma once
 
-#include "vec3.hpp"
+#include "mathematics/vec3.hpp"
 
 struct vertex
 {
-    vec3 position;
+    math::vec3 position;
 
     // Points away from the surface, length 1. Used for lighting.
-    vec3 normal;
+    math::vec3 normal;
 };
 
 // The vertex buffer is read as tightly packed floats: 3 for the position, then 3 for the normal.
 static_assert(sizeof(vertex) == 6 * sizeof(float));
 
+// TODO make this a template over the vertex and index types once there is a second vertex type (for example one
+//      with texture coordinates). Mesh then has to read each vertex type's attribute layout instead of its fixed
+//      position and normal, and the Renderer has to draw with the matching index type.
 // Vertices and the indices that join them into triangles, kept in memory until they are uploaded as a Mesh.
 class Geometry
 {

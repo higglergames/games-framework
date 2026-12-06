@@ -2,14 +2,11 @@
 
 #include "commands.hpp"
 
-namespace
-{
-    // The binding points in the shaders' layout(binding = ...).
-    constexpr GLuint   CAMERA_BINDING = 0;
-    constexpr GLuint    MODEL_BINDING = 1;
-    constexpr GLuint    LIGHT_BINDING = 2;
-    constexpr GLuint MATERIAL_BINDING = 3;
-}
+// The binding points in the shaders' layout(binding = ...).
+constexpr GLuint   CAMERA_BINDING = 0;
+constexpr GLuint    MODEL_BINDING = 1;
+constexpr GLuint    LIGHT_BINDING = 2;
+constexpr GLuint MATERIAL_BINDING = 3;
 
 Renderer::Renderer(const OpenGLFunctions& opengl)
     : m_camera_buffer(opengl, CAMERA_BINDING)
@@ -29,7 +26,7 @@ void Renderer::set_light(const directional_light& light) const
     m_light_buffer.set({ .direction = light.direction, .intensity = light.intensity, .color = light.color, .ambient = light.ambient });
 }
 
-void Renderer::draw(const Mesh& mesh, const material& material, const mat4& model) const
+void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model) const
 {
     m_model_buffer.set({ .model = model });
     m_material_buffer.set({ .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular });
@@ -39,7 +36,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const mat4& mode
     Commands::draw_indexed_triangles(mesh.index_count());
 }
 
-void Renderer::draw(const Model& model, const mat4& transform) const
+void Renderer::draw(const Model& model, const math::mat4& transform) const
 {
     for (const Model::part& part : model.parts())
     {

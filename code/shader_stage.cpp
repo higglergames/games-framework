@@ -1,6 +1,6 @@
-#include "shader.hpp"
+#include "shader_stage.hpp"
 
-Shader::Shader(const OpenGLFunctions& opengl, const ShaderType type, const TextFile& source)
+ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType type, const TextFile& source)
     : OpenGLObject(opengl, type)
 {
     if (id() == 0)
@@ -30,12 +30,12 @@ Shader::Shader(const OpenGLFunctions& opengl, const ShaderType type, const TextF
     }
 }
 
-GLuint Shader::create(const OpenGLFunctions& opengl, const ShaderType type)
+GLuint ShaderStage::create(const OpenGLFunctions& opengl, const ShaderStageType type)
 {
     return opengl.create_shader(static_cast<GLenum>(type));
 }
 
-void Shader::destroy(const OpenGLFunctions& opengl, const GLuint id)
+void ShaderStage::destroy(const OpenGLFunctions& opengl, const GLuint id)
 {
     opengl.delete_shader(id);
 }

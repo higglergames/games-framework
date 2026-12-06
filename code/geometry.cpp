@@ -1,5 +1,7 @@
 #include "geometry.hpp"
 
+#include "mathematics/angles.hpp"
+
 Geometry::Geometry(std::vector<vertex> vertices, std::vector<std::uint32_t> indices)
     : m_vertices(std::move(vertices))
     , m_indices(std::move(indices))
@@ -10,12 +12,12 @@ Geometry Geometry::cube()
 {
     struct face
     {
-        vec3 normal;
+        math::vec3 normal;
 
         // Two directions along the face, with cross(right, up) == normal so the corners go
         // counter-clockwise when seen from outside the cube.
-        vec3 right;
-        vec3 up;
+        math::vec3 right;
+        math::vec3 up;
     };
 
     constexpr face faces[]
@@ -33,9 +35,9 @@ Geometry Geometry::cube()
 
     for (const face& cube_face : faces)
     {
-        const vec3 centre = cube_face.normal * 0.5f;
-        const vec3 right  = cube_face.right  * 0.5f;
-        const vec3 up     = cube_face.up     * 0.5f;
+        const math::vec3 centre = cube_face.normal * 0.5f;
+        const math::vec3 right  = cube_face.right  * 0.5f;
+        const math::vec3 up     = cube_face.up     * 0.5f;
 
         const auto first = static_cast<std::uint32_t>(vertices.size());
 
@@ -60,16 +62,16 @@ Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t ring
     // more than there are segments: the first and last sit at the same place, closing the seam.
     for (std::uint32_t ring = 0; ring <= rings; ++ring)
     {
-        const float polar_angle = std::numbers::pi_v<float> * static_cast<float>(ring) / static_cast<float>(rings);
+        const float polar_angle = math::PI * static_cast<float>(ring) / static_cast<float>(rings);
         const float y           = std::cos(polar_angle);
         const float row_radius  = std::sin(polar_angle);
 
         for (std::uint32_t segment = 0; segment <= segments; ++segment)
         {
-            const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(segment) / static_cast<float>(segments);
+            const float angle = 2.0f * math::PI * static_cast<float>(segment) / static_cast<float>(segments);
 
             // On a sphere centred on the origin the normal points straight out from the centre.
-            const vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
+            const math::vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
 
             vertices.push_back({ .position = normal * 0.5f, .normal = normal });
         }

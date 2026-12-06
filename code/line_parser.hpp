@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vec3.hpp"
+#include "mathematics/vec3.hpp"
 
 // Reads text one line at a time, for line based file formats such as OBJ and MTL. A derived class handles each
 // line in parse_line, and reports problems through fail so they carry the file name and line number.
@@ -26,7 +26,7 @@ protected:
     [[nodiscard]] float parse_float(std::string_view text) const;
 
     // Takes the next 3 numbers from text.
-    [[nodiscard]] vec3 take_vec3(std::string_view& text) const;
+    [[nodiscard]] math::vec3 take_vec3(std::string_view& text) const;
 
     [[noreturn]] void fail(std::string_view message) const;
 

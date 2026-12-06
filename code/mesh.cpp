@@ -1,10 +1,7 @@
 #include "mesh.hpp"
 
-namespace
-{
-    constexpr GLuint POSITION_LOCATION = 0;
-    constexpr GLuint   NORMAL_LOCATION = 1;
-}
+constexpr GLuint POSITION_LOCATION = 0;
+constexpr GLuint   NORMAL_LOCATION = 1;
 
 Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
     : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }))

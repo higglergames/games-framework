@@ -4,21 +4,21 @@
 #include "opengl_object.hpp"
 #include "text_file.hpp"
 
-enum class ShaderType : GLenum
+enum class ShaderStageType : GLenum
 {
     Vertex   = GL_VERTEX_SHADER,
     Fragment = GL_FRAGMENT_SHADER
 };
 
 // A compiled shader stage. Throws with the compiler's log if the source does not compile.
-class Shader : public OpenGLObject<Shader>
+class ShaderStage : public OpenGLObject<ShaderStage>
 {
 public:
-    Shader(const OpenGLFunctions& opengl, ShaderType type, const TextFile& source);
+    ShaderStage(const OpenGLFunctions& opengl, ShaderStageType type, const TextFile& source);
 
 private:
-    friend class OpenGLObject<Shader>;
+    friend class OpenGLObject<ShaderStage>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl, ShaderType type);
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl, ShaderStageType type);
     static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
 };
