@@ -1,6 +1,34 @@
 #include "texture.hpp"
 
-Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const std::span<const std::byte> pixels)
+namespace
+{
+    // How update() takes the pixels of a format.
+    struct pixel_layout
+    {
+        GLenum      format          { };
+        std::size_t bytes_per_pixel { };
+    };
+
+    // Nothing for the formats update() doesn't fill, which are filled by drawing into them instead.
+    [[nodiscard]] std::optional<pixel_layout> pixel_layout_of(const TextureFormat format)
+    {
+        switch (format)
+        {
+            case TextureFormat::Rgb8:
+            case TextureFormat::Srgb8:
+                return pixel_layout { .format = GL_RGB, .bytes_per_pixel = 3 };
+
+            case TextureFormat::Rgba8:
+            case TextureFormat::Srgb8Alpha8:
+                return pixel_layout { .format = GL_RGBA, .bytes_per_pixel = 4 };
+
+            default:
+                return std::nullopt;
+        }
+    }
+}
+
+Texture::Texture(const OpenGLFunctions& opengl, const settings& settings)
     : OpenGLObject(opengl)
     , m_settings(settings)
 {
@@ -20,31 +48,41 @@ Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const 
 
     // The size and format are fixed from here on, which lets the driver check and lay out the texture once.
     opengl.texture_storage_2d(id(), levels, static_cast<GLenum>(m_settings.format), m_settings.width, m_settings.height);
+}
 
+Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const std::span<const std::byte> pixels)
+    : Texture(opengl, settings)
+{
     update(pixels);
 }
 
 void Texture::update(const std::span<const std::byte> pixels) const
 {
-    const std::size_t bytes_per_pixel = has_alpha() ? 4 : 3;
-    const std::size_t expected        = static_cast<std::size_t>(m_settings.width) * static_cast<std::size_t>(m_settings.height) * bytes_per_pixel;
+    const std::optional<pixel_layout> layout = pixel_layout_of(m_settings.format);
+
+    if (!layout)
+    {
+        throw std::runtime_error("Only 8-bit Rgb and Rgba textures can be filled with pixels");
+    }
+
+    const std::size_t expected = static_cast<std::size_t>(m_settings.width) * static_cast<std::size_t>(m_settings.height) * layout->bytes_per_pixel;
 
     if (pixels.size() != expected)
     {
         throw std::runtime_error(std::format("A {} x {} texture needs {} bytes of pixels, not {}", m_settings.width, m_settings.height, expected, pixels.size()));
     }
 
-    if (has_alpha())
+    if (layout->bytes_per_pixel == 4)
     {
         // Rows of 4-byte pixels always start on a multiple of 4 bytes, as OpenGL expects by default.
-        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, GL_UNSIGNED_BYTE, pixels.data());
     }
     else
     {
         // Rows of 3-byte pixels often don't, for example 5 pixels make 15 bytes, so the rows are read packed
         // together instead. It is a global setting, so it is put back afterwards.
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
+        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, GL_UNSIGNED_BYTE, pixels.data());
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     }
 
@@ -69,9 +107,9 @@ GLsizei Texture::height() const
     return m_settings.height;
 }
 
-bool Texture::has_alpha() const
+TextureFormat Texture::format() const
 {
-    return m_settings.format == TextureFormat::Rgba8 || m_settings.format == TextureFormat::Srgb8Alpha8;
+    return m_settings.format;
 }
 
 GLuint Texture::create(const OpenGLFunctions& opengl)

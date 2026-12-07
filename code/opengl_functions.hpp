@@ -8,19 +8,38 @@ using GLchar     = char;
 using GLsizeiptr = std::ptrdiff_t;
 using GLintptr   = std::ptrdiff_t;
 
-constexpr GLenum GL_DYNAMIC_STORAGE_BIT = 0x0100;
-constexpr GLenum GL_SAMPLES             = 0x80A9;
-constexpr GLenum GL_CLAMP_TO_EDGE       = 0x812F;
-constexpr GLenum GL_MIRRORED_REPEAT     = 0x8370;
-constexpr GLenum GL_UNIFORM_BUFFER      = 0x8A11;
-constexpr GLenum GL_FRAGMENT_SHADER     = 0x8B30;
-constexpr GLenum GL_VERTEX_SHADER       = 0x8B31;
-constexpr GLenum GL_COMPILE_STATUS      = 0x8B81;
-constexpr GLenum GL_LINK_STATUS         = 0x8B82;
-constexpr GLenum GL_INFO_LOG_LENGTH     = 0x8B84;
-constexpr GLenum GL_SRGB8               = 0x8C41;
-constexpr GLenum GL_SRGB8_ALPHA8        = 0x8C43;
-constexpr GLenum GL_FRAMEBUFFER_SRGB    = 0x8DB9;
+constexpr GLenum GL_DYNAMIC_STORAGE_BIT                       = 0x0100;
+constexpr GLenum GL_SAMPLE_BUFFERS                            = 0x80A8;
+constexpr GLenum GL_SAMPLES                                   = 0x80A9;
+constexpr GLenum GL_CLAMP_TO_EDGE                             = 0x812F;
+constexpr GLenum GL_DEPTH_COMPONENT24                         = 0x81A6;
+constexpr GLenum GL_FRAMEBUFFER_UNDEFINED                     = 0x8219;
+constexpr GLenum GL_DEPTH_STENCIL_ATTACHMENT                  = 0x821A;
+constexpr GLenum GL_MIRRORED_REPEAT                           = 0x8370;
+constexpr GLenum GL_RGBA16F                                   = 0x881A;
+constexpr GLenum GL_DEPTH24_STENCIL8                          = 0x88F0;
+constexpr GLenum GL_UNIFORM_BUFFER                            = 0x8A11;
+constexpr GLenum GL_FRAGMENT_SHADER                           = 0x8B30;
+constexpr GLenum GL_VERTEX_SHADER                             = 0x8B31;
+constexpr GLenum GL_COMPILE_STATUS                            = 0x8B81;
+constexpr GLenum GL_LINK_STATUS                               = 0x8B82;
+constexpr GLenum GL_INFO_LOG_LENGTH                           = 0x8B84;
+constexpr GLenum GL_SRGB8                                     = 0x8C41;
+constexpr GLenum GL_SRGB8_ALPHA8                              = 0x8C43;
+constexpr GLenum GL_DEPTH_COMPONENT32F                        = 0x8CAC;
+constexpr GLenum GL_FRAMEBUFFER_COMPLETE                      = 0x8CD5;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT         = 0x8CD6;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT = 0x8CD7;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_DRAW_BUFFER        = 0x8CDB;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_READ_BUFFER        = 0x8CDC;
+constexpr GLenum GL_FRAMEBUFFER_UNSUPPORTED                   = 0x8CDD;
+constexpr GLenum GL_COLOR_ATTACHMENT0                         = 0x8CE0;
+constexpr GLenum GL_DEPTH_ATTACHMENT                          = 0x8D00;
+constexpr GLenum GL_FRAMEBUFFER                               = 0x8D40;
+constexpr GLenum GL_RENDERBUFFER                              = 0x8D41;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE        = 0x8D56;
+constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS      = 0x8DA8;
+constexpr GLenum GL_FRAMEBUFFER_SRGB                          = 0x8DB9;
 
 // The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
 // so these are loaded from the driver. An OpenGL context must be current when this is created.
@@ -73,4 +92,19 @@ public:
     void   (APIENTRY *sampler_parameter_i)(GLuint sampler, GLenum name, GLint value);
     void   (APIENTRY *bind_sampler)(GLuint unit, GLuint sampler);
     void   (APIENTRY *delete_samplers)(GLsizei count, const GLuint* samplers);
+
+    void   (APIENTRY *create_renderbuffers)(GLsizei count, GLuint* renderbuffers);
+    void   (APIENTRY *named_renderbuffer_storage_multisample)(GLuint renderbuffer, GLsizei samples, GLenum internal_format, GLsizei width, GLsizei height);
+    void   (APIENTRY *delete_renderbuffers)(GLsizei count, const GLuint* renderbuffers);
+
+    void   (APIENTRY *create_framebuffers)(GLsizei count, GLuint* framebuffers);
+    void   (APIENTRY *named_framebuffer_texture)(GLuint framebuffer, GLenum attachment, GLuint texture, GLint level);
+    void   (APIENTRY *named_framebuffer_renderbuffer)(GLuint framebuffer, GLenum attachment, GLenum renderbuffer_target, GLuint renderbuffer);
+    void   (APIENTRY *named_framebuffer_draw_buffers)(GLuint framebuffer, GLsizei count, const GLenum* buffers);
+    void   (APIENTRY *named_framebuffer_read_buffer)(GLuint framebuffer, GLenum buffer);
+    GLenum (APIENTRY *check_named_framebuffer_status)(GLuint framebuffer, GLenum target);
+    void   (APIENTRY *bind_framebuffer)(GLenum target, GLuint framebuffer);
+    void   (APIENTRY *get_named_framebuffer_parameter_iv)(GLuint framebuffer, GLenum name, GLint* value);
+    void   (APIENTRY *blit_named_framebuffer)(GLuint read_framebuffer, GLuint draw_framebuffer, GLint source_x0, GLint source_y0, GLint source_x1, GLint source_y1, GLint target_x0, GLint target_y0, GLint target_x1, GLint target_y1, GLbitfield mask, GLenum filter);
+    void   (APIENTRY *delete_framebuffers)(GLsizei count, const GLuint* framebuffers);
 };

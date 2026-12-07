@@ -3,24 +3,35 @@
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 
-// How the texture stores its 8-bit channels: red, green and blue, with or without alpha.
-//
-// The Rgb formats are for images without transparency, such as most model textures. Their pixels are 3 bytes
-// instead of 4, which makes the files and the pixel data smaller, though many GPUs still store them with 4.
+// How the texture stores each texel.
 enum class TextureFormat : GLenum
 {
-    // The values are used as they are. For data such as normal maps, masks or roughness.
-    Rgb8        = GL_RGB8,
-    Rgba8       = GL_RGBA8,
+    // 8-bit red, green and blue, with or without alpha, used as they are. For data such as normal maps, masks
+    // or roughness. The Rgb formats are for images without transparency, such as most model textures. Their
+    // pixels are 3 bytes instead of 4, which makes the files and the pixel data smaller, though many GPUs still
+    // store them with 4.
+    Rgb8            = GL_RGB8,
+    Rgba8           = GL_RGBA8,
 
-    // The color channels are in sRGB, like most images, and turned into linear color when the shaders sample
-    // them, so lighting works in linear color. Alpha stays linear.
-    Srgb8       = GL_SRGB8,
-    Srgb8Alpha8 = GL_SRGB8_ALPHA8
+    // Like Rgb8 and Rgba8, but the color channels are in sRGB, like most images, and turned into linear color
+    // when the shaders sample them, so lighting works in linear color. Alpha stays linear.
+    Srgb8           = GL_SRGB8,
+    Srgb8Alpha8     = GL_SRGB8_ALPHA8,
+
+    // 16-bit floats for red, green, blue and alpha. For colors brighter than 1 that are drawn into a
+    // Framebuffer, such as a scene lit in HDR before tone mapping.
+    Rgba16F         = GL_RGBA16F,
+
+    // Depth only, for a Framebuffer's depth that shaders read later, such as a shadow map.
+    Depth24         = GL_DEPTH_COMPONENT24,
+    Depth32F        = GL_DEPTH_COMPONENT32F,
+
+    // Depth with an 8-bit stencil.
+    Depth24Stencil8 = GL_DEPTH24_STENCIL8
 };
 
-// A 2D OpenGL texture with 8 bits per channel, filled with pixels on creation. How the shaders filter and wrap
-// it comes from a TextureSampler bound to the same unit.
+// A 2D OpenGL texture. Either filled with pixels on creation, or left empty to be drawn into as part of a
+// Framebuffer. How the shaders filter and wrap it comes from a TextureSampler bound to the same unit.
 class Texture : public OpenGLObject<Texture>
 {
 public:
@@ -36,24 +47,27 @@ public:
         bool mipmaps { true };
     };
 
-    // pixels holds width x height pixels, row by row from the bottom row up, which is the order OpenGL expects.
-    // Each pixel is 3 bytes (red, green, blue) for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba
-    // ones, with no padding between rows. Throws if it holds a different number of bytes.
+    // An empty texture, with undefined texels until something is drawn into it or update() fills it.
+    Texture(const OpenGLFunctions& opengl, const settings& settings);
+
+    // A texture filled with pixels. See update() for how they are laid out.
     Texture(const OpenGLFunctions& opengl, const settings& settings, std::span<const std::byte> pixels);
 
-    // Replaces every pixel, laid out as for the constructor, and remakes the mipmaps.
+    // Replaces every pixel and remakes the mipmaps. pixels holds width x height pixels, row by row from the
+    // bottom row up, which is the order OpenGL expects. Each pixel is 3 bytes (red, green, blue) for the Rgb
+    // formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding between rows. Throws if it
+    // holds a different number of bytes, or if the format isn't one of those 8-bit formats.
     void update(std::span<const std::byte> pixels) const;
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
     // Bind a TextureSampler to the same unit to set how it is read.
     void bind(GLuint unit) const;
 
-    [[nodiscard]] GLsizei width() const;
-    [[nodiscard]] GLsizei height() const;
+    [[nodiscard]] GLsizei       width() const;
+    [[nodiscard]] GLsizei       height() const;
+    [[nodiscard]] TextureFormat format() const;
 
 private:
-    [[nodiscard]] bool has_alpha() const;
-
     friend class OpenGLObject<Texture>;
 
     [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);

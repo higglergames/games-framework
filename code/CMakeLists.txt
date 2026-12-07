@@ -1,6 +1,6 @@
 add_executable(${PROJECT_NAME})
 
-target_sources(${PROJECT_NAME} PRIVATE buffer.cpp camera.cpp commands.cpp geometry.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp renderer.cpp
+target_sources(${PROJECT_NAME} PRIVATE buffer.cpp camera.cpp commands.cpp framebuffer.cpp geometry.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp renderbuffer.cpp renderer.cpp
         shader_program.cpp shader_stage.cpp text_file.cpp texture.cpp texture_sampler.cpp vertex_array.cpp
         mathematics/aabb.cpp mathematics/mat4.cpp mathematics/vec3.cpp
         platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)

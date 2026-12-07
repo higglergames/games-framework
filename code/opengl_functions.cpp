@@ -65,4 +65,19 @@ OpenGLFunctions::OpenGLFunctions()
     load(sampler_parameter_i, "glSamplerParameteri");
     load(bind_sampler,        "glBindSampler");
     load(delete_samplers,     "glDeleteSamplers");
+
+    load(create_renderbuffers,                   "glCreateRenderbuffers");
+    load(named_renderbuffer_storage_multisample, "glNamedRenderbufferStorageMultisample");
+    load(delete_renderbuffers,                   "glDeleteRenderbuffers");
+
+    load(create_framebuffers,                "glCreateFramebuffers");
+    load(named_framebuffer_texture,          "glNamedFramebufferTexture");
+    load(named_framebuffer_renderbuffer,     "glNamedFramebufferRenderbuffer");
+    load(named_framebuffer_draw_buffers,     "glNamedFramebufferDrawBuffers");
+    load(named_framebuffer_read_buffer,      "glNamedFramebufferReadBuffer");
+    load(check_named_framebuffer_status,     "glCheckNamedFramebufferStatus");
+    load(get_named_framebuffer_parameter_iv, "glGetNamedFramebufferParameteriv");
+    load(bind_framebuffer,                   "glBindFramebuffer");
+    load(blit_named_framebuffer,             "glBlitNamedFramebuffer");
+    load(delete_framebuffers,                "glDeleteFramebuffers");
 }
