@@ -35,10 +35,32 @@ public:
     // zero, since lines aren't lit.
     [[nodiscard]] static Geometry box_edges();
 
+    // An arrow along the y axis from the origin to (0, 1, 0): a thin shaft with a cone as its head, each made of
+    // segments sides around the axis.
+    [[nodiscard]] static Geometry arrow(std::uint32_t segments);
+
+    // A thin ring of radius 1 around the y axis, lying in the xz plane: a tube that goes segments steps around
+    // the ring and sides steps around itself.
+    [[nodiscard]] static Geometry ring(std::uint32_t segments, std::uint32_t sides);
+
     [[nodiscard]] const std::vector<vertex>&        vertices() const;
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const;
 
 private:
+    // A point of an outline turned around the y axis: how far it is from the axis and how high it is, and its
+    // normal split into the part pointing away from the axis and the part along it.
+    struct profile_point
+    {
+        float radius     { };
+        float height     { };
+        float normal_out { };
+        float normal_up  { };
+    };
+
+    // Turns the outline around the y axis in segments steps. Each point is joined to the next one by a band
+    // of quads, which face outwards when the outline goes from top to bottom on the outside of the shape.
+    [[nodiscard]] static Geometry lathe(const std::vector<profile_point>& profile, std::uint32_t segments);
+
     std::vector<vertex>        m_vertices;
     std::vector<std::uint32_t> m_indices;
 };

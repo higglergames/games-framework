@@ -8,6 +8,20 @@ namespace math
     // origin + direction * distance, for any distance of 0 or more.
     struct ray
     {
+        [[nodiscard]] vec3 point_at(float distance) const;
+
+        // How far along the ray it crosses the plane through point that faces normal. Nothing if the ray runs
+        // along the plane, or the plane is behind the ray's origin.
+        [[nodiscard]] std::optional<float> intersect_plane(const vec3& point, const vec3& normal) const;
+
+        // Where the line through line_origin along line_direction comes closest to the ray, in lengths of
+        // line_direction from line_origin. The whole line counts, even the part behind the ray's origin.
+        // Nothing if they are parallel.
+        [[nodiscard]] std::optional<float> closest_on_line(const vec3& line_origin, const vec3& line_direction) const;
+
+        // How close the ray comes to the line segment from start to end.
+        [[nodiscard]] float distance_to_segment(const vec3& start, const vec3& end) const;
+
         vec3 origin;
         vec3 direction;
     };

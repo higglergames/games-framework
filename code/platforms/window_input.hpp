@@ -4,11 +4,13 @@
 
 namespace platform
 {
-    // Keys use their Win32 virtual key codes as values.
+    // Keys use their Win32 virtual key codes as values. Letter keys' codes are their capital letters.
     enum class Key : std::uint8_t
     {
         Escape = VK_ESCAPE,
-        Shift  = VK_SHIFT
+        Shift  = VK_SHIFT,
+        E      = 'E',
+        W      = 'W'
     };
 
     enum class MouseButton : std::uint8_t

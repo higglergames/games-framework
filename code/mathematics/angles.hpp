@@ -10,4 +10,9 @@ namespace math
     {
         return degrees * PI / 180.0f;
     }
+
+    [[nodiscard]] constexpr float radians_to_degrees(const float radians)
+    {
+        return radians * 180.0f / PI;
+    }
 }

@@ -1,14 +1,16 @@
 #pragma once
 
 #include "camera.hpp"
+#include "commands.hpp"
 #include "directional_light.hpp"
 #include "material.hpp"
 #include "mathematics/mat4.hpp"
 #include "core/rgb.hpp"
 #include "mathematics/vec3.hpp"
 #include "mesh.hpp"
-#include "model.hpp"
 #include "opengl_functions.hpp"
+#include "scene.hpp"
+#include "scene_object.hpp"
 #include "shadow_map.hpp"
 #include "uniform_buffer.hpp"
 
@@ -32,12 +34,15 @@ public:
     // Draws the mesh with the bound shader program and the given material, placed in the world by model.
     void draw(const Mesh& mesh, const material& material, const math::mat4& model) const;
 
-    // Draws each part of the model with its own material, all placed in the world by transform.
-    void draw(const Model& model, const math::mat4& transform) const;
+    // Draws each part of the object with its own material, placed where the object is in the world.
+    void draw(const SceneObject& object) const;
 
-    // Draws the mesh's indices as lines of one color, for shaders such as outline that take the color from the
+    // Draws every object of the scene.
+    void draw(const Scene& scene) const;
+
+    // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_lines(const Mesh& mesh, const core::rgb& color, const math::mat4& model) const;
+    void draw_unlit(const Mesh& mesh, Primitive primitive, const core::rgb& color, const math::mat4& model) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float

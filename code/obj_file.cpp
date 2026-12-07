@@ -105,7 +105,82 @@ namespace
         std::unordered_map<std::uint64_t, std::uint32_t> m_vertex_lookup;
     };
 
-    // Reads an OBJ file's text into one PartBuilder per material.
+    // One object's parts, one per material, and the box around its faces.
+    class ObjectBuilder
+    {
+    public:
+        explicit ObjectBuilder(std::string name)
+            : m_name(std::move(name))
+        {
+        }
+
+        void rename(std::string name)
+        {
+            m_name = std::move(name);
+        }
+
+        // The part for faces with this material, started the first time the object uses the material.
+        [[nodiscard]] PartBuilder& part_for(const std::string& material_name)
+        {
+            auto found = m_part_lookup.find(material_name);
+
+            if (found == m_part_lookup.end())
+            {
+                found = m_part_lookup.emplace(material_name, m_parts.size()).first;
+                m_parts.emplace_back(material_name);
+            }
+
+            return m_parts[found->second];
+        }
+
+        // Grows the box to hold point, a corner of one of the object's faces.
+        void include(const math::vec3& point)
+        {
+            if (m_empty)
+            {
+                m_bounds = { .minimum = point, .maximum = point };
+                m_empty  = false;
+            }
+            else
+            {
+                m_bounds.include(point);
+            }
+        }
+
+        // True until the object has a face.
+        [[nodiscard]] bool empty() const
+        {
+            return m_empty;
+        }
+
+        [[nodiscard]] ObjFile::object build()
+        {
+            ObjFile::object object { .name = std::move(m_name), .bounds = m_bounds };
+
+            for (PartBuilder& builder : m_parts)
+            {
+                if (!builder.empty())
+                {
+                    object.parts.push_back(builder.build());
+                }
+            }
+
+            return object;
+        }
+
+    private:
+        std::string m_name;
+
+        // Has no size until the first face, so it starts empty.
+        math::aabb m_bounds;
+        bool       m_empty { true };
+
+        // A deque, so a part handed out by part_for stays valid when more parts are added.
+        std::deque<PartBuilder>                      m_parts;
+        std::unordered_map<std::string, std::size_t> m_part_lookup;
+    };
+
+    // Reads an OBJ file's text into one ObjectBuilder per object.
     class ObjParser final : public LineParser
     {
     public:
@@ -115,38 +190,25 @@ namespace
             parse(file.content());
         }
 
-        [[nodiscard]] std::vector<ObjFile::part> parts()
+        [[nodiscard]] std::vector<ObjFile::object> objects()
         {
-            std::vector<ObjFile::part> parts;
+            std::vector<ObjFile::object> objects;
 
-            for (PartBuilder& builder : m_builders)
+            for (ObjectBuilder& builder : m_objects)
             {
-                // A usemtl with no faces after it gives an empty part.
+                // The last object can't have been replaced by a later o, so it may still have no faces.
                 if (!builder.empty())
                 {
-                    parts.push_back(builder.build());
+                    objects.push_back(builder.build());
                 }
             }
 
-            return parts;
+            return objects;
         }
 
         [[nodiscard]] std::vector<std::filesystem::path> material_libraries() const
         {
             return m_material_libraries;
-        }
-
-        [[nodiscard]] std::vector<collision_box> collision_boxes() const
-        {
-            std::vector<collision_box> boxes = m_collision_boxes;
-
-            // The last object can't have been reused by a later o, so it may still have no faces.
-            if (!boxes.empty() && m_box_empty)
-            {
-                boxes.pop_back();
-            }
-
-            return boxes;
         }
 
     private:
@@ -169,7 +231,7 @@ namespace
             }
             else if (keyword == "usemtl")
             {
-                use_material(std::string { trim(line) });
+                m_material_name = trim(line);
             }
             else if (keyword == "mtllib")
             {
@@ -185,16 +247,20 @@ namespace
 
         void parse_face(std::string_view text)
         {
-            if (m_current_builder == nullptr)
+            // Faces before the first o go into an object with an empty name.
+            if (m_objects.empty())
             {
-                use_material({ });
+                start_object({ });
             }
+
+            ObjectBuilder& object = m_objects.back();
+            PartBuilder&   part   = object.part_for(m_material_name);
 
             std::vector<std::uint32_t> corners;
 
             for (std::string_view corner = take_word(text); !corner.empty(); corner = take_word(text))
             {
-                corners.push_back(corner_vertex(corner));
+                corners.push_back(corner_vertex(corner, object, part));
             }
 
             if (corners.size() < 3)
@@ -205,19 +271,20 @@ namespace
             // A fan of triangles from the first corner.
             for (std::size_t corner = 1; corner + 1 < corners.size(); ++corner)
             {
-                m_current_builder->add_triangle(corners[0], corners[corner], corners[corner + 1]);
+                part.add_triangle(corners[0], corners[corner], corners[corner + 1]);
             }
         }
 
-        // The vertex index for a corner such as 3, 3/1, 3//2 or 3/1/2.
-        [[nodiscard]] std::uint32_t corner_vertex(const std::string_view corner)
+        // The vertex index in part for a corner such as 3, 3/1, 3//2 or 3/1/2, also growing the object's box to
+        // hold it.
+        [[nodiscard]] std::uint32_t corner_vertex(const std::string_view corner, ObjectBuilder& object, PartBuilder& part)
         {
             const std::size_t first_slash  = corner.find('/');
             const std::size_t second_slash = first_slash == std::string_view::npos ? std::string_view::npos : corner.find('/', first_slash + 1);
 
             const std::size_t position = resolve_index(corner.substr(0, first_slash), m_positions.size(), "position");
 
-            include_in_box(m_positions[position]);
+            object.include(m_positions[position]);
 
             std::optional<std::size_t> normal;
 
@@ -226,7 +293,7 @@ namespace
                 normal = resolve_index(corner.substr(second_slash + 1), m_normals.size(), "normal");
             }
 
-            return m_current_builder->vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { });
+            return part.vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { });
         }
 
         // Turns an OBJ index, counted from 1 or from the end when negative, into an index counted from 0.
@@ -249,68 +316,28 @@ namespace
             return static_cast<std::size_t>(resolved);
         }
 
-        // Makes the faces that follow go into this material's part. A material used again later adds to its
-        // existing part.
-        void use_material(std::string name)
-        {
-            auto found = m_builder_lookup.find(name);
-
-            if (found == m_builder_lookup.end())
-            {
-                found = m_builder_lookup.emplace(name, m_builders.size()).first;
-                m_builders.emplace_back(std::move(name));
-            }
-
-            m_current_builder = &m_builders[found->second];
-        }
-
-        // Starts the box for a new object. An object without faces is replaced by the next one.
+        // Makes the faces that follow go into a new object. An object without faces is replaced by the next one.
         void start_object(std::string name)
         {
-            if (!m_collision_boxes.empty() && m_box_empty)
+            if (!m_objects.empty() && m_objects.back().empty())
             {
-                m_collision_boxes.back().name = std::move(name);
+                m_objects.back().rename(std::move(name));
                 return;
             }
 
-            m_collision_boxes.push_back({ .name = std::move(name) });
-            m_box_empty = true;
-        }
-
-        // Grows the current object's box to hold point.
-        void include_in_box(const math::vec3& point)
-        {
-            if (m_collision_boxes.empty())
-            {
-                start_object({ });
-            }
-
-            math::aabb& bounds = m_collision_boxes.back().bounds;
-
-            if (m_box_empty)
-            {
-                bounds      = { .minimum = point, .maximum = point };
-                m_box_empty = false;
-            }
-            else
-            {
-                bounds.include(point);
-            }
+            m_objects.emplace_back(std::move(name));
         }
 
         std::vector<math::vec3> m_positions;
         std::vector<math::vec3> m_normals;
 
-        // A deque, so m_current_builder stays valid when more builders are added.
-        std::deque<PartBuilder>                      m_builders;
-        std::unordered_map<std::string, std::size_t> m_builder_lookup;
-        PartBuilder*                                 m_current_builder { };
+        // The current object is the last one. A deque, so it stays valid when more objects are added.
+        std::deque<ObjectBuilder> m_objects;
+
+        // From the last usemtl, empty before the first.
+        std::string m_material_name;
 
         std::vector<std::filesystem::path> m_material_libraries;
-
-        // The current object is the last one. Its box has no size until its first face, so it starts empty.
-        std::vector<collision_box> m_collision_boxes;
-        bool                       m_box_empty { };
     };
 }
 
@@ -318,22 +345,16 @@ ObjFile::ObjFile(const TextFile& file)
 {
     ObjParser parser { file };
 
-    m_parts              = parser.parts();
+    m_objects            = parser.objects();
     m_material_libraries = parser.material_libraries();
-    m_collision_boxes    = parser.collision_boxes();
 }
 
-const std::vector<ObjFile::part>& ObjFile::parts() const
+const std::vector<ObjFile::object>& ObjFile::objects() const
 {
-    return m_parts;
+    return m_objects;
 }
 
 const std::vector<std::filesystem::path>& ObjFile::material_libraries() const
 {
     return m_material_libraries;
-}
-
-const std::vector<collision_box>& ObjFile::collision_boxes() const
-{
-    return m_collision_boxes;
 }

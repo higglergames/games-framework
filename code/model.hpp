@@ -1,16 +1,13 @@
 #pragma once
 
-#include "collision_box.hpp"
 #include "material.hpp"
-#include "mathematics/mat4.hpp"
-#include "mathematics/ray.hpp"
+#include "mathematics/aabb.hpp"
 #include "mesh.hpp"
 #include "opengl_functions.hpp"
-#include "ray_hit.hpp"
 
-// A model loaded from an OBJ file and the MTL files it names, uploaded to the GPU as one mesh per material.
-// Parts whose material can't be found use the default material. Each object in the file has a collision box,
-// so rays can find which object they hit.
+// A model loaded from an OBJ file and the MTL files it names, uploaded to the GPU. Each object in the file keeps
+// its own meshes, one per material, so objects can be placed in the world on their own. Parts whose material
+// can't be found use the default material.
 class Model
 {
 public:
@@ -22,27 +19,29 @@ public:
         material surface;
     };
 
+    struct object
+    {
+        object(std::string name, const math::aabb& bounds);
+
+        std::string name;
+
+        // The box around the object's faces, in the model's own space.
+        math::aabb bounds;
+
+        // A deque, because a Mesh can't be moved, which a growing vector would need.
+        std::deque<part> parts;
+    };
+
     Model(const OpenGLFunctions& opengl, const std::filesystem::path& path);
 
     // It owns its meshes, which can't be copied.
     Model(const Model&)            = delete;
     Model& operator=(const Model&) = delete;
 
-    [[nodiscard]] const std::deque<part>& parts() const;
-
-    [[nodiscard]] const std::vector<collision_box>& collision_boxes() const;
-
-    // The box around all the collision boxes, in the model's own space. Empty at the origin for a model without
-    // any.
-    [[nodiscard]] math::aabb bounds() const;
-
-    // The nearest collision box the ray hits, with the model placed in the world by transform. The distance is
-    // in lengths of the ray's direction, so it is in world units when the direction has length 1.
-    [[nodiscard]] std::optional<ray_hit> raycast(const math::ray& ray, const math::mat4& transform) const;
+    // In the order they appear in the file.
+    [[nodiscard]] const std::deque<object>& objects() const;
 
 private:
-    // A deque, because a Mesh can't be moved, which a growing vector would need.
-    std::deque<part> m_parts;
-
-    std::vector<collision_box> m_collision_boxes;
+    // A deque, so the objects never move and SceneObjects can keep referring to them.
+    std::deque<object> m_objects;
 };

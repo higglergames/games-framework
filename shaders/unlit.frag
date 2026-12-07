@@ -1,6 +1,6 @@
 #version 460 core
 
-// Only the diffuse color is used, as the color of the lines.
+// Only the diffuse color is used, as the color of everything drawn.
 layout(std140, binding = 3) uniform Material
 {
     vec3  diffuse;
@@ -12,6 +12,6 @@ layout(location = 0) out vec4 out_color;
 
 void main()
 {
-    // Unlit, in linear color like the lit shader.
+    // In linear color like the lit shader.
     out_color = vec4(material.diffuse, 1.0);
 }

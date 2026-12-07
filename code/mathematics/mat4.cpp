@@ -44,6 +44,32 @@ namespace math
         return result;
     }
 
+    mat4 mat4::rotation(const vec3& axis, const float angle)
+    {
+        const float cosine = std::cos(angle);
+        const float sine   = std::sin(angle);
+
+        // Rodrigues' formula: cosine * identity + (1 - cosine) * axis * axis^T + sine * the cross product
+        // matrix of axis.
+        const float rest = 1.0f - cosine;
+
+        mat4 result;
+
+        result[0, 0] = cosine + rest * axis.x * axis.x;
+        result[0, 1] = rest * axis.x * axis.y + sine * axis.z;
+        result[0, 2] = rest * axis.x * axis.z - sine * axis.y;
+
+        result[1, 0] = rest * axis.y * axis.x - sine * axis.z;
+        result[1, 1] = cosine + rest * axis.y * axis.y;
+        result[1, 2] = rest * axis.y * axis.z + sine * axis.x;
+
+        result[2, 0] = rest * axis.z * axis.x + sine * axis.y;
+        result[2, 1] = rest * axis.z * axis.y - sine * axis.x;
+        result[2, 2] = cosine + rest * axis.z * axis.z;
+
+        return result;
+    }
+
     mat4 mat4::perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane)
     {
         const float focal_length = 1.0f / std::tan(field_of_view / 2.0f);

@@ -29,6 +29,9 @@ public:
     [[nodiscard]] const math::vec3& position() const;
     [[nodiscard]] const math::vec3& target() const;
 
+    // The vertical angle the camera sees, in degrees.
+    [[nodiscard]] float field_of_view() const;
+
     // Moves the world so it is seen from the camera.
     [[nodiscard]] math::mat4 view() const;
 

@@ -1,0 +1,275 @@
+#include "gizmo.hpp"
+
+#include "mathematics/angles.hpp"
+
+// The world's axes, in the order the handles use them.
+constexpr std::array<math::vec3, 3> AXES
+{{
+    { 1.0f, 0.0f, 0.0f },
+    { 0.0f, 1.0f, 0.0f },
+    { 0.0f, 0.0f, 1.0f }
+}};
+
+constexpr std::array<char, 3> AXIS_NAMES { 'x', 'y', 'z' };
+
+// Red, green and blue, in linear color.
+constexpr std::array<core::rgb, 3> AXIS_COLORS
+{{
+    { 0.8f, 0.05f, 0.05f },
+    { 0.1f, 0.6f,  0.05f },
+    { 0.05f, 0.2f, 0.9f  }
+}};
+
+// Yellow, in linear color, like the outline of the object under the mouse.
+constexpr core::rgb HIGHLIGHT_COLOR { 1.0f, 0.75f, 0.0f };
+
+// Objects closer than this in front of the camera, or behind it, are sized as if they were this far, which
+// keeps the size above 0.
+constexpr float MINIMUM_DEPTH = 0.001f;
+
+// How close the mouse ray has to pass to a handle to grab it, as a fraction of the gizmo's size. Wider than the
+// handles look, so they are easy to grab.
+constexpr float GRAB_DISTANCE = 0.06f;
+
+// How many straight pieces the ring is split into to find how close a ray passes to it.
+constexpr std::uint32_t RING_PICK_SEGMENTS = 64;
+
+Gizmo::Gizmo(const OpenGLFunctions& opengl, const settings& settings)
+    : m_arrow(opengl, Geometry::arrow(16))
+    , m_ring(opengl, Geometry::ring(64, 8))
+    , m_settings(settings)
+{
+}
+
+void Gizmo::set_viewport_height(const int height)
+{
+    m_viewport_height = std::max(height, 1);
+}
+
+bool Gizmo::update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, SceneObject& object)
+{
+    if (m_drag)
+    {
+        if (!input.is_mouse_button_down(platform::MouseButton::Left))
+        {
+            end_drag(object);
+            m_drag.reset();
+        }
+        else if (mouse_ray)
+        {
+            continue_drag(*mouse_ray, object);
+        }
+
+        return true;
+    }
+
+    // Only between drags, so a drag keeps doing what it started doing.
+    if (input.is_key_down(platform::Key::W))
+    {
+        m_mode = GizmoMode::Translate;
+    }
+    else if (input.is_key_down(platform::Key::E))
+    {
+        m_mode = GizmoMode::Rotate;
+    }
+
+    m_hovered.reset();
+
+    if (mouse_ray)
+    {
+        m_hovered = handle_under(*mouse_ray, object.position(), size(camera, object));
+    }
+
+    if (m_hovered && input.was_mouse_button_pressed(platform::MouseButton::Left))
+    {
+        m_drag = begin_drag(*m_hovered, *mouse_ray, object);
+    }
+
+    return m_hovered.has_value();
+}
+
+void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const
+{
+    const float      handle_size = size(camera, object);
+    const math::mat4 placement   = math::mat4::translation(object.position()) * math::mat4::scaling({ handle_size, handle_size, handle_size });
+
+    const std::optional<std::size_t> highlighted = m_drag ? std::optional { m_drag->axis } : m_hovered;
+    const Mesh&                      mesh        = m_mode == GizmoMode::Translate ? m_arrow : m_ring;
+
+    for (std::size_t axis = 0; axis < AXES.size(); ++axis)
+    {
+        const core::rgb& color = highlighted == axis ? HIGHLIGHT_COLOR : AXIS_COLORS[axis];
+
+        renderer.draw_unlit(mesh, Primitive::Triangles, color, placement * orientation(axis));
+    }
+}
+
+float Gizmo::size(const Camera& camera, const SceneObject& object) const
+{
+    // How far in front of the camera the object is, along the way it looks. The perspective divides by this,
+    // not by the straight distance, so objects away from the middle of the screen get the right size too.
+    const math::vec3 forward = (camera.target() - camera.position()).normalized();
+    const float      depth   = std::max(math::vec3::dot(object.position() - camera.position(), forward), MINIMUM_DEPTH);
+
+    // At that depth the screen's height covers this many world units, spread over the viewport's pixels.
+    const float visible_height  = 2.0f * depth * std::tan(math::degrees_to_radians(camera.field_of_view()) / 2.0f);
+    const float units_per_pixel = visible_height / static_cast<float>(m_viewport_height);
+
+    return m_settings.size_in_pixels * units_per_pixel;
+}
+
+math::mat4 Gizmo::orientation(const std::size_t axis)
+{
+    switch (axis)
+    {
+        // A quarter turn clockwise around z takes y to x.
+        case 0: return math::mat4::rotation(AXES[2], -math::PI / 2.0f);
+
+        // A quarter turn counter-clockwise around x takes y to z.
+        case 2: return math::mat4::rotation(AXES[0], math::PI / 2.0f);
+
+        default: return math::mat4::identity();
+    }
+}
+
+std::optional<math::vec3> Gizmo::direction_on_plane(const math::ray& ray, const math::vec3& centre, const math::vec3& axis)
+{
+    const std::optional<float> distance = ray.intersect_plane(centre, axis);
+
+    if (!distance)
+    {
+        return std::nullopt;
+    }
+
+    const math::vec3 offset = ray.point_at(*distance) - centre;
+
+    if (offset.length() == 0.0f)
+    {
+        return std::nullopt;
+    }
+
+    return offset.normalized();
+}
+
+float Gizmo::distance_to_ring(const math::ray& ray, const math::vec3& centre, const std::size_t axis, const float radius)
+{
+    // The ring lies along the other two axes.
+    const math::vec3 across = AXES[(axis + 1) % 3] * radius;
+    const math::vec3 along  = AXES[(axis + 2) % 3] * radius;
+
+    float      closest  = std::numeric_limits<float>::max();
+    math::vec3 previous = centre + across;
+
+    for (std::uint32_t segment = 1; segment <= RING_PICK_SEGMENTS; ++segment)
+    {
+        const float      angle = 2.0f * math::PI * static_cast<float>(segment) / static_cast<float>(RING_PICK_SEGMENTS);
+        const math::vec3 point = centre + across * std::cos(angle) + along * std::sin(angle);
+
+        closest  = std::min(closest, ray.distance_to_segment(previous, point));
+        previous = point;
+    }
+
+    return closest;
+}
+
+std::optional<std::size_t> Gizmo::handle_under(const math::ray& ray, const math::vec3& centre, const float handle_size) const
+{
+    std::optional<std::size_t> nearest;
+    float                      nearest_distance = GRAB_DISTANCE * handle_size;
+
+    for (std::size_t axis = 0; axis < AXES.size(); ++axis)
+    {
+        const float distance = m_mode == GizmoMode::Translate
+            ? ray.distance_to_segment(centre, centre + AXES[axis] * handle_size)
+            : distance_to_ring(ray, centre, axis, handle_size);
+
+        if (distance < nearest_distance)
+        {
+            nearest          = axis;
+            nearest_distance = distance;
+        }
+    }
+
+    return nearest;
+}
+
+std::optional<Gizmo::drag> Gizmo::begin_drag(const std::size_t axis, const math::ray& ray, const SceneObject& object) const
+{
+    drag started { .axis = axis, .start_position = object.position(), .start_rotation = object.rotation() };
+
+    if (m_mode == GizmoMode::Translate)
+    {
+        const std::optional<float> offset = ray.closest_on_line(started.start_position, AXES[axis]);
+
+        if (!offset)
+        {
+            return std::nullopt;
+        }
+
+        started.start_offset = *offset;
+    }
+    else
+    {
+        const std::optional<math::vec3> direction = direction_on_plane(ray, started.start_position, AXES[axis]);
+
+        if (!direction)
+        {
+            return std::nullopt;
+        }
+
+        started.previous_direction = *direction;
+    }
+
+    return started;
+}
+
+void Gizmo::continue_drag(const math::ray& ray, SceneObject& object)
+{
+    drag&             current = *m_drag;
+    const math::vec3& axis    = AXES[current.axis];
+
+    if (m_mode == GizmoMode::Translate)
+    {
+        // The point of the axis under the mouse stays under the mouse.
+        if (const std::optional<float> offset = ray.closest_on_line(current.start_position, axis))
+        {
+            object.set_position(current.start_position + axis * (*offset - current.start_offset));
+        }
+
+        return;
+    }
+
+    const std::optional<math::vec3> direction = direction_on_plane(ray, current.start_position, axis);
+
+    if (!direction)
+    {
+        return;
+    }
+
+    // The signed angle from the previous direction to this one, counter-clockwise around the axis. Adding up
+    // the small steps lets a drag turn the object more than half a turn.
+    const float sine   = math::vec3::dot(math::vec3::cross(current.previous_direction, *direction), axis);
+    const float cosine = math::vec3::dot(current.previous_direction, *direction);
+
+    current.angle             += std::atan2(sine, cosine);
+    current.previous_direction = *direction;
+
+    // Turned from where the drag started, so the small steps don't pile up rounding errors in the matrix.
+    object.set_rotation(math::mat4::rotation(axis, current.angle) * current.start_rotation);
+}
+
+void Gizmo::end_drag(const SceneObject& object)
+{
+    const drag& finished = *m_drag;
+
+    if (m_mode == GizmoMode::Translate)
+    {
+        const math::vec3& position = object.position();
+
+        std::println("Moved {} to ({:.2f}, {:.2f}, {:.2f})", object.name(), position.x, position.y, position.z);
+    }
+    else
+    {
+        std::println("Turned {} by {:.1f} degrees around {}", object.name(), math::radians_to_degrees(finished.angle), AXIS_NAMES[finished.axis]);
+    }
+}

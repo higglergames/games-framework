@@ -34,6 +34,11 @@ const math::vec3& Camera::target() const
     return m_settings.target;
 }
 
+float Camera::field_of_view() const
+{
+    return m_settings.field_of_view;
+}
+
 math::mat4 Camera::view() const
 {
     return math::mat4::look_at(m_settings.position, m_settings.target, WORLD_UP);

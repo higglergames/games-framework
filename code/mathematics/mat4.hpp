@@ -21,6 +21,10 @@ namespace math
         // Rotates counter-clockwise around the y axis when seen from above. angle is in radians.
         [[nodiscard]] static mat4 rotation_y(float angle);
 
+        // Rotates counter-clockwise around axis when seen from where it points, looking back. axis must have
+        // length 1, and angle is in radians.
+        [[nodiscard]] static mat4 rotation(const vec3& axis, float angle);
+
         // field_of_view is the vertical angle in radians.
         [[nodiscard]] static mat4 perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane);
 

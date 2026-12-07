@@ -1,7 +1,5 @@
 #include "renderer.hpp"
 
-#include "commands.hpp"
-
 // The binding points in the shaders' layout(binding = ...).
 constexpr GLuint   CAMERA_BINDING = 0;
 constexpr GLuint    MODEL_BINDING = 1;
@@ -45,20 +43,30 @@ void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4
     Commands::draw_indexed(Primitive::Triangles, mesh.index_count());
 }
 
-void Renderer::draw(const Model& model, const math::mat4& transform) const
+void Renderer::draw(const SceneObject& object) const
 {
-    for (const Model::part& part : model.parts())
+    const math::mat4 transform = object.transform();
+
+    for (const Model::part& part : object.parts())
     {
         draw(part.mesh, part.surface, transform);
     }
 }
 
-void Renderer::draw_lines(const Mesh& mesh, const core::rgb& color, const math::mat4& model) const
+void Renderer::draw(const Scene& scene) const
+{
+    for (const SceneObject& object : scene.objects())
+    {
+        draw(object);
+    }
+}
+
+void Renderer::draw_unlit(const Mesh& mesh, const Primitive primitive, const core::rgb& color, const math::mat4& model) const
 {
     m_model_buffer.set({ .model = model });
     m_material_buffer.set({ .diffuse = color });
 
     mesh.vertex_array().bind();
 
-    Commands::draw_indexed(Primitive::Lines, mesh.index_count());
+    Commands::draw_indexed(primitive, mesh.index_count());
 }

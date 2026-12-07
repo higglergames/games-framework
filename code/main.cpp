@@ -1,11 +1,13 @@
 #include "camera.hpp"
 #include "commands.hpp"
 #include "framebuffer.hpp"
+#include "gizmo.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
 #include "orbit_camera_controller.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
+#include "scene.hpp"
 #include "shader_program.hpp"
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
@@ -73,9 +75,9 @@ int main()
         const ShaderStage fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
         const ShaderProgram shader_program { opengl, vertex_stage, fragment_stage };
 
-        const ShaderStage outline_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "outline.vert" } };
-        const ShaderStage outline_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "outline.frag" } };
-        const ShaderProgram outline_program { opengl, outline_vertex_stage, outline_fragment_stage };
+        const ShaderStage unlit_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "unlit.vert" } };
+        const ShaderStage unlit_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "unlit.frag" } };
+        const ShaderProgram unlit_program { opengl, unlit_vertex_stage, unlit_fragment_stage };
 
         const ShaderStage shadow_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "shadow_depth.vert" } };
         const ShaderStage shadow_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "shadow_depth.frag" } };
@@ -89,16 +91,26 @@ int main()
 
         std::println("Loaded models from {}", models_directory.string());
 
+        // The house's objects, each placed where the model file put it, which stands the house on the origin
+        // with its door facing +z.
+        Scene scene;
+        scene.add(house);
+
         const Pipeline pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
         // Outlines show through whatever is in front of them.
         const Pipeline outline_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
 
-        // Scaled and moved onto the collision box under the mouse.
+        // The gizmo is drawn over a cleared depth buffer, so it shows in front of the scene while its own handles
+        // still hide each other. Its rings are seen from inside too, so no faces are culled.
+        const Pipeline gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
+
+        // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
 
-        // Yellow, in linear color.
-        constexpr core::rgb outline_color { 1.0f, 0.75f, 0.0f };
+        // Yellow and white, in linear color.
+        constexpr core::rgb hovered_color  { 1.0f, 0.75f, 0.0f };
+        constexpr core::rgb selected_color { 1.0f, 1.0f, 1.0f };
 
         const Renderer renderer { opengl };
 
@@ -111,12 +123,8 @@ int main()
             .ambient   = 0.35f
         };
 
-        // The house stands on the origin with its door facing +z.
-        const math::mat4 house_model = math::mat4::identity();
-
-        // The sun and the house stay still, so the shadow map's view only needs fitting once.
+        // Fitted around the scene every frame, since the gizmo can move objects.
         ShadowMap shadow_map { opengl, { } };
-        shadow_map.fit(sun, house.bounds().transformed(house_model));
 
         // The shadow map is read from texture unit 0, as the lit shader's layout(binding = 0) says.
         constexpr GLuint SHADOW_MAP_UNIT = 0;
@@ -140,6 +148,22 @@ int main()
         // Middle mouse drag orbits, Shift + middle mouse drag pans and the wheel zooms.
         OrbitCameraController camera_controller { camera, { } };
 
+        // Left click selects the object under the mouse, and the gizmo moves or turns it.
+        Gizmo        gizmo { opengl, { } };
+        SceneObject* selected { };
+
+        gizmo.set_viewport_height(window_events.height());
+
+        // Draws the object's box as lines, turned and moved with the object. The edges go from (0, 0, 0) to
+        // (1, 1, 1), so they are stretched to the box's size and moved to its smallest corner, in the model's
+        // space.
+        const auto draw_box = [&renderer, &box_edges](const SceneObject& object, const core::rgb& color)
+        {
+            const math::aabb& bounds = object.bounds();
+
+            renderer.draw_unlit(box_edges, Primitive::Lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+        };
+
         window_manager.window().show();
 
         while (window_manager.events().process())
@@ -153,33 +177,49 @@ int main()
             if (window_events.was_resized())
             {
                 camera.set_aspect_ratio(window_aspect_ratio());
+                gizmo.set_viewport_height(window_events.height());
             }
 
             camera_controller.update(window_manager.input(), camera);
 
             const platform::WindowInput& input = window_manager.input();
 
-            // The object under the mouse, found with a ray from the camera through the mouse.
-            std::optional<ray_hit> hovered;
+            // From the camera through the mouse.
+            std::optional<math::ray> mouse_ray;
 
             if (input.has_mouse_position())
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
-                hovered = house.raycast(camera.ray_through(x, y), house_model);
+                mouse_ray = camera.ray_through(x, y);
             }
 
-            if (input.was_mouse_button_pressed(platform::MouseButton::Left))
+            // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
+            const bool gizmo_has_mouse = selected != nullptr && gizmo.update(input, mouse_ray, camera, *selected);
+
+            // The object under the mouse.
+            std::optional<ray_hit> hovered;
+
+            if (mouse_ray && !gizmo_has_mouse)
             {
-                if (hovered)
+                hovered = scene.raycast(*mouse_ray);
+            }
+
+            if (!gizmo_has_mouse && input.was_mouse_button_pressed(platform::MouseButton::Left))
+            {
+                selected = hovered ? hovered->object : nullptr;
+
+                if (selected != nullptr)
                 {
-                    std::println("Picked {} at a distance of {:.2f}", hovered->box->name, hovered->distance);
+                    std::println("Selected {} at a distance of {:.2f}", selected->name(), hovered->distance);
                 }
                 else
                 {
-                    std::println("Picked nothing");
+                    std::println("Selected nothing");
                 }
             }
+
+            shadow_map.fit(sun, scene.bounds());
 
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
             pipeline.apply();
@@ -190,7 +230,7 @@ int main()
             // First the scene's depth as the sun sees it.
             shadow_map.begin();
             shadow_program.use();
-            renderer.draw(house, house_model);
+            renderer.draw(scene);
 
             // Then the scene from the camera, into the window, lit where the shadow map shows nothing in the way.
             Framebuffer::bind_window(opengl, window_events.width(), window_events.height());
@@ -201,18 +241,27 @@ int main()
 
             shader_program.use();
             shadow_map.bind(SHADOW_MAP_UNIT);
-            renderer.draw(house, house_model);
+            renderer.draw(scene);
 
-            if (hovered)
+            outline_pipeline.apply();
+            unlit_program.use();
+
+            if (selected != nullptr)
             {
-                outline_pipeline.apply();
-                outline_program.use();
+                draw_box(*selected, selected_color);
+            }
 
-                // The edges go from (0, 0, 0) to (1, 1, 1), so they are stretched to the box's size and moved to
-                // its smallest corner, in the house's space.
-                const math::aabb& bounds = hovered->box->bounds;
+            if (hovered && hovered->object != selected)
+            {
+                draw_box(*hovered->object, hovered_color);
+            }
 
-                renderer.draw_lines(box_edges, outline_color, house_model * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+            if (selected != nullptr)
+            {
+                gizmo_pipeline.apply();
+                Commands::clear(ClearBuffer::Depth);
+
+                gizmo.draw(renderer, camera, *selected);
             }
 
             window_manager.context().swap_buffers();

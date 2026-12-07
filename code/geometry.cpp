@@ -80,6 +80,53 @@ Geometry Geometry::box_edges()
     return { std::move(vertices), std::move(indices) };
 }
 
+Geometry Geometry::arrow(const std::uint32_t segments)
+{
+    constexpr float SHAFT_RADIUS = 0.008f;
+    constexpr float HEAD_RADIUS  = 0.04f;
+
+    // Where the shaft ends and the head starts.
+    constexpr float HEAD_START = 0.82f;
+
+    // The cone's side leans in by HEAD_RADIUS over a height of 1 - HEAD_START, so its normal leans up by the
+    // same ratio the other way.
+    const math::vec3 cone_normal = math::vec3 { 1.0f - HEAD_START, HEAD_RADIUS, 0.0f }.normalized();
+
+    // From the tip down. Points at the same place with different normals give sharp edges; the band between
+    // them has no area.
+    const std::vector<profile_point> profile
+    {
+        { .radius = 0.0f,         .height = 1.0f,       .normal_out = cone_normal.x, .normal_up = cone_normal.y }, // tip
+        { .radius = HEAD_RADIUS,  .height = HEAD_START, .normal_out = cone_normal.x, .normal_up = cone_normal.y }, // cone's side
+        { .radius = HEAD_RADIUS,  .height = HEAD_START, .normal_out = 0.0f,          .normal_up = -1.0f         }, // cone's base
+        { .radius = SHAFT_RADIUS, .height = HEAD_START, .normal_out = 0.0f,          .normal_up = -1.0f         },
+        { .radius = SHAFT_RADIUS, .height = HEAD_START, .normal_out = 1.0f,          .normal_up = 0.0f          }, // shaft
+        { .radius = SHAFT_RADIUS, .height = 0.0f,       .normal_out = 1.0f,          .normal_up = 0.0f          }
+    };
+
+    return lathe(profile, segments);
+}
+
+Geometry Geometry::ring(const std::uint32_t segments, const std::uint32_t sides)
+{
+    constexpr float TUBE_RADIUS = 0.006f;
+
+    // A small circle around the ring's line, starting on its outside and going down first, so the outside goes
+    // from top to bottom. It ends where it started, closing the tube.
+    std::vector<profile_point> profile;
+
+    for (std::uint32_t side = 0; side <= sides; ++side)
+    {
+        const float angle  = 2.0f * math::PI * static_cast<float>(side) / static_cast<float>(sides);
+        const float cosine = std::cos(angle);
+        const float sine   = std::sin(angle);
+
+        profile.push_back({ .radius = 1.0f + TUBE_RADIUS * cosine, .height = -TUBE_RADIUS * sine, .normal_out = cosine, .normal_up = -sine });
+    }
+
+    return lathe(profile, segments);
+}
+
 Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t rings)
 {
     std::vector<vertex>        vertices;
@@ -116,6 +163,47 @@ Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t ring
             const std::uint32_t top_right    = top_left + 1;
 
             // Two triangles per quad, counter-clockwise when seen from outside.
+            indices.insert(indices.end(), { top_left, bottom_left, bottom_right, bottom_right, top_right, top_left });
+        }
+    }
+
+    return Geometry { std::move(vertices), std::move(indices) };
+}
+
+Geometry Geometry::lathe(const std::vector<profile_point>& profile, const std::uint32_t segments)
+{
+    std::vector<vertex>        vertices;
+    std::vector<std::uint32_t> indices;
+
+    // One row of vertices per outline point. Each row has one vertex more than there are segments: the first
+    // and last sit at the same place, closing the seam.
+    for (const profile_point& point : profile)
+    {
+        for (std::uint32_t segment = 0; segment <= segments; ++segment)
+        {
+            const float      angle = 2.0f * math::PI * static_cast<float>(segment) / static_cast<float>(segments);
+            const math::vec3 out { std::sin(angle), 0.0f, std::cos(angle) };
+
+            vertices.push_back(
+            {
+                .position = out * point.radius + math::vec3 { 0.0f, point.height, 0.0f },
+                .normal   = out * point.normal_out + math::vec3 { 0.0f, point.normal_up, 0.0f }
+            });
+        }
+    }
+
+    const std::uint32_t row_length = segments + 1;
+
+    for (std::uint32_t row = 0; row + 1 < profile.size(); ++row)
+    {
+        for (std::uint32_t segment = 0; segment < segments; ++segment)
+        {
+            const std::uint32_t top_left     = row * row_length + segment;
+            const std::uint32_t bottom_left  = top_left + row_length;
+            const std::uint32_t bottom_right = bottom_left + 1;
+            const std::uint32_t top_right    = top_left + 1;
+
+            // Two triangles per quad, counter-clockwise when seen from outside, as in sphere.
             indices.insert(indices.end(), { top_left, bottom_left, bottom_right, bottom_right, top_right, top_left });
         }
     }

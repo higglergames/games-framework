@@ -1,0 +1,64 @@
+#include "scene_object.hpp"
+
+SceneObject::SceneObject(const Model::object& object)
+    : m_object(object)
+    , m_position(object.bounds.centre())
+{
+}
+
+const std::string& SceneObject::name() const
+{
+    return m_object.name;
+}
+
+const std::deque<Model::part>& SceneObject::parts() const
+{
+    return m_object.parts;
+}
+
+const math::aabb& SceneObject::bounds() const
+{
+    return m_object.bounds;
+}
+
+const math::vec3& SceneObject::position() const
+{
+    return m_position;
+}
+
+void SceneObject::set_position(const math::vec3& position)
+{
+    m_position = position;
+}
+
+const math::mat4& SceneObject::rotation() const
+{
+    return m_rotation;
+}
+
+void SceneObject::set_rotation(const math::mat4& rotation)
+{
+    m_rotation = rotation;
+}
+
+math::mat4 SceneObject::transform() const
+{
+    // Read from the right: move the box's centre to the origin, turn around it, then move it into place.
+    return math::mat4::translation(m_position) * m_rotation * math::mat4::translation(m_object.bounds.centre() * -1.0f);
+}
+
+std::optional<float> SceneObject::raycast(const math::ray& ray) const
+{
+    // The box is in the model's own space, so the ray is moved into that space instead of moving the box into
+    // the world. A turned object then has a turned box. The direction keeps the length the transform gives it,
+    // so a distance along it is the same distance along the world ray.
+    const math::mat4 world_to_model = transform().inverse();
+
+    const math::ray model_ray
+    {
+        .origin    = world_to_model.transform_point(ray.origin),
+        .direction = world_to_model.transform_direction(ray.direction)
+    };
+
+    return m_object.bounds.intersect(model_ray);
+}

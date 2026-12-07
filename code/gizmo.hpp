@@ -1,0 +1,112 @@
+#pragma once
+
+#include "camera.hpp"
+#include "mathematics/mat4.hpp"
+#include "mathematics/ray.hpp"
+#include "mathematics/vec3.hpp"
+#include "mesh.hpp"
+#include "opengl_functions.hpp"
+#include "platforms/window_input.hpp"
+#include "renderer.hpp"
+#include "scene_object.hpp"
+
+// What dragging the gizmo's handles does.
+enum class GizmoMode
+{
+    // Arrows that move the object along an axis.
+    Translate,
+
+    // Rings that turn the object around an axis.
+    Rotate
+};
+
+// Moves and turns a scene object with the mouse, along and around the world's x, y and z axes, drawn in red,
+// green and blue. It sits on the object's position and keeps the same size in pixels, however far away the
+// object is and however big the window is.
+//
+//     W                            shows the arrows, for moving
+//     E                            shows the rings, for turning
+//     Left mouse drag on a handle  moves the object along the arrow, or turns it around the ring's axis
+class Gizmo
+{
+public:
+    struct settings
+    {
+        // The arrows' length and the rings' radius on screen.
+        float size_in_pixels { 75.0f };
+    };
+
+    Gizmo(const OpenGLFunctions& opengl, const settings& settings);
+
+    // It owns its meshes, which can't be copied.
+    Gizmo(const Gizmo&)            = delete;
+    Gizmo& operator=(const Gizmo&) = delete;
+
+    // The height of the area the camera draws into, in pixels, so the handles can keep their size in pixels.
+    void set_viewport_height(int height);
+
+    // Switches the mode with the keys, and moves or turns the object while a handle is dragged. mouse_ray goes
+    // through the mouse, and is nothing while the mouse hasn't been over the window. Returns true while the
+    // mouse is on a handle or dragging one, so the caller can leave the mouse alone.
+    bool update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, SceneObject& object);
+
+    // Draws the handles of the current mode on the object, with the unlit shader. The handle under the mouse or
+    // being dragged is yellow. Draw it last, over a cleared depth buffer, so it shows in front of everything.
+    void draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const;
+
+private:
+    // A handle being dragged, and the object as it was when the drag started.
+    struct drag
+    {
+        // 0, 1 or 2 for the x, y or z axis.
+        std::size_t axis { };
+
+        math::vec3 start_position;
+        math::mat4 start_rotation;
+
+        // When moving: how far along the axis, from start_position, the mouse ray came closest when the drag
+        // started.
+        float start_offset { };
+
+        // When turning: from the object towards where the mouse ray crossed the ring's plane at the last update,
+        // length 1, and the angle turned since the drag started.
+        math::vec3 previous_direction;
+        float      angle { };
+    };
+
+    // The arrows' length and the rings' radius in world units, so that on screen they are size_in_pixels long
+    // where the object is.
+    [[nodiscard]] float size(const Camera& camera, const SceneObject& object) const;
+
+    // Turns the handle meshes, made around the y axis, to the axis with this index.
+    [[nodiscard]] static math::mat4 orientation(std::size_t axis);
+
+    // From centre towards where the ray crosses the plane through centre that faces axis, with length 1.
+    // Nothing if the ray misses the plane or crosses it at centre.
+    [[nodiscard]] static std::optional<math::vec3> direction_on_plane(const math::ray& ray, const math::vec3& centre, const math::vec3& axis);
+
+    // How close the ray comes to the ring around axis through centre.
+    [[nodiscard]] static float distance_to_ring(const math::ray& ray, const math::vec3& centre, std::size_t axis, float radius);
+
+    // The axis of the handle of the current mode that the ray passes closest to, if it passes close enough to
+    // grab it.
+    [[nodiscard]] std::optional<std::size_t> handle_under(const math::ray& ray, const math::vec3& centre, float handle_size) const;
+
+    // Nothing if the drag can't start from this ray, such as when it runs along the arrow.
+    [[nodiscard]] std::optional<drag> begin_drag(std::size_t axis, const math::ray& ray, const SceneObject& object) const;
+
+    void continue_drag(const math::ray& ray, SceneObject& object);
+
+    // Prints what the drag did to the object.
+    void end_drag(const SceneObject& object);
+
+    Mesh m_arrow;
+    Mesh m_ring;
+
+    settings m_settings;
+    int      m_viewport_height { 1 };
+
+    GizmoMode                  m_mode { GizmoMode::Translate };
+    std::optional<std::size_t> m_hovered;
+    std::optional<drag>        m_drag;
+};
