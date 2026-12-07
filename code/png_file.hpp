@@ -8,20 +8,50 @@
 //
 // It reads every standard PNG: gray, gray with alpha, RGB, RGBA and palette images, with 1 to 16 bits per
 // channel, interlaced or not, and transparency from a tRNS chunk. 16-bit channels are rounded to 8 bits. Color
-// profiles, gamma and text (iCCP, gAMA, sRGB, tEXt and others) are skipped, so the pixels are taken as sRGB, as
-// almost every PNG is.
+// profiles and gamma (iCCP, gAMA, sRGB and others) are skipped, so the pixels are taken as sRGB, as almost every
+// PNG is.
+//
+// It also reads and writes text: pieces of Latin-1 text, each under a keyword, that image viewers ignore. They
+// let a file carry data about its image, such as where each glyph is in a font atlas.
 class PngFile
 {
 public:
+    // One piece of text, as a tEXt or zTXt chunk stores it.
+    struct text
+    {
+        // 1 to 79 printable Latin-1 characters, without spaces at either end, such as "Description".
+        std::string keyword;
+
+        // Any Latin-1 characters except the null character, with lines ending in a line feed.
+        std::string content;
+    };
+
     explicit PngFile(const BinaryFile& file);
 
     [[nodiscard]] const Image& image() const;
 
-    // Saves the image as an 8-bit RGBA PNG, choosing for each row the filter that should compress best.
-    static void write(const Image& image, const std::filesystem::path& path);
+    // Every piece of text, in the order the file has them. Damaged ones are left out.
+    [[nodiscard]] std::span<const text> texts() const;
+
+    // The content of the first piece of text with the keyword, if there is one.
+    [[nodiscard]] std::optional<std::string_view> find_text(std::string_view keyword) const;
+
+    // Saves the image as an 8-bit RGBA PNG, choosing for each row the filter that should compress best, with the
+    // texts compressed (as zTXt chunks) before the pixels. Throws if a keyword or content isn't valid.
+    static void write(const Image& image, const std::filesystem::path& path, std::span<const text> texts = { });
 
 private:
-    [[nodiscard]] static Image read(const BinaryFile& file);
+    // What a file holds.
+    struct contents
+    {
+        Image             image;
+        std::vector<text> texts;
+    };
 
-    Image m_image;
+    explicit PngFile(contents contents);
+
+    [[nodiscard]] static contents read(const BinaryFile& file);
+
+    Image             m_image;
+    std::vector<text> m_texts;
 };

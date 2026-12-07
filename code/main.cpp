@@ -14,7 +14,6 @@
 #include "shadow_map.hpp"
 #include "text_file.hpp"
 #include "text_renderer.hpp"
-#include "ttf_file.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
@@ -102,15 +101,25 @@ int main()
         // without one, so a fresh checkout works before a font is added.
         const std::filesystem::path font_path = executable_directory() / "fonts" / "default.ttf";
 
-        std::optional<TtfFile>   font;
+        const FontAtlas::settings font_settings { .pixel_size = 20.0f };
+
+        // The atlas made from the font, kept beside the app so later starts don't read the font again.
+        const std::filesystem::path font_cache_path = executable_directory() / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
+
         std::optional<FontAtlas> font_atlas;
 
         if (std::filesystem::exists(font_path))
         {
-            font.emplace(BinaryFile { font_path });
-            font_atlas.emplace(opengl, *font, FontAtlas::settings { .pixel_size = 20.0f });
+            font_atlas.emplace(opengl, BinaryFile { font_path }, font_settings, font_cache_path);
 
-            std::println("Loaded font {} with {} glyphs", font_path.string(), font->glyphs().size());
+            if (font_atlas->loaded_from_cache())
+            {
+                std::println("Loaded the atlas of font {} from {}", font_path.string(), font_cache_path.string());
+            }
+            else
+            {
+                std::println("Made the atlas of font {}", font_path.string());
+            }
         }
         else
         {

@@ -1,35 +1,212 @@
 #include "font_atlas.hpp"
 
 #include "glyph_rasterizer.hpp"
+#include "line_parser.hpp"
+#include "png_file.hpp"
 
-// The texture's width in pixels. Its height grows to fit the glyphs.
-constexpr int ATLAS_WIDTH = 512;
+namespace
+{
+    // The texture's width in pixels. Its height grows to fit the glyphs.
+    constexpr int ATLAS_WIDTH = 512;
 
-// Empty pixels around each glyph, so smooth filtering never blends in the glyph next to it.
-constexpr int PADDING = 1;
+    // Empty pixels around each glyph, so smooth filtering never blends in the glyph next to it.
+    constexpr int PADDING = 1;
 
-// The Latin-1 characters, without the control characters 127 to 159, which have no glyphs.
-constexpr char32_t FIRST_CHARACTER         = 32;
-constexpr char32_t LAST_CHARACTER          = 255;
-constexpr char32_t FIRST_CONTROL_CHARACTER = 127;
-constexpr char32_t LAST_CONTROL_CHARACTER  = 159;
+    // The Latin-1 characters, without the control characters 127 to 159, which have no glyphs.
+    constexpr char32_t FIRST_CHARACTER         = 32;
+    constexpr char32_t LAST_CHARACTER          = 255;
+    constexpr char32_t FIRST_CONTROL_CHARACTER = 127;
+    constexpr char32_t LAST_CONTROL_CHARACTER  = 159;
 
-// Text is drawn at the size the glyphs were filled at, so the texture needs no smaller copies.
-constexpr bool ATLAS_MIPMAPS = false;
+    // Text is drawn at the size the glyphs were filled at, so the texture needs no smaller copies.
+    constexpr bool ATLAS_MIPMAPS = false;
+
+    // The keyword of the PNG text that holds where each glyph is in a cache file.
+    constexpr std::string_view CACHE_KEYWORD = "Font atlas";
+
+    // The version of the cache files this class makes. Raise it whenever the glyphs are filled or placed
+    // differently, or the text changes, so older cache files are made again rather than used.
+    constexpr int CACHE_VERSION = 1;
+
+    // A number that changes whenever the font file does (64-bit FNV-1a), to tell whether a cache file was made
+    // from it, as 16 hexadecimal digits.
+    [[nodiscard]] std::string fingerprint(const std::span<const std::byte> data)
+    {
+        constexpr std::uint64_t OFFSET_BASIS = 0xCBF29CE484222325;
+        constexpr std::uint64_t PRIME        = 0x100000001B3;
+
+        std::uint64_t hash = OFFSET_BASIS;
+
+        for (const std::byte value : data)
+        {
+            hash = (hash ^ std::to_integer<std::uint64_t>(value)) * PRIME;
+        }
+
+        return std::format("{:016x}", hash);
+    }
+
+    // Reads a cache file's text, one line at a time:
+    //
+    //     version 1
+    //     font 9ad0c4b3e5f16a72
+    //     pixel_size 20
+    //     ascent 19.3
+    //     line_height 24
+    //     glyph <index> <x> <y> <width> <height> <left> <top> <advance>
+    //     character <code> <glyph index>
+    //
+    // with a glyph line for each glyph and a character line for each character.
+    class CacheReader : public LineParser
+    {
+    public:
+        // The glyphs and characters, without the texture's pixels.
+        struct result
+        {
+            std::string version;
+            std::string font_fingerprint;
+            float       pixel_size  { };
+            float       ascent      { };
+            float       line_height { };
+
+            std::unordered_map<std::uint32_t, FontAtlas::glyph_image> images;
+            std::unordered_map<char32_t, std::uint32_t>               glyph_indices;
+        };
+
+        CacheReader(std::filesystem::path path, const std::string_view text)
+            : LineParser(std::move(path))
+        {
+            parse(text);
+        }
+
+        [[nodiscard]] result take_result()
+        {
+            return std::move(m_result);
+        }
+
+    private:
+        void parse_line(std::string_view line) override
+        {
+            const std::string_view keyword = take_word(line);
+
+            if (keyword.empty())
+            {
+                return;
+            }
+
+            // A file from another version may lay its lines out differently, so nothing after its version is read.
+            if (m_other_version)
+            {
+                return;
+            }
+
+            if (m_result.version.empty() && keyword != "version")
+            {
+                fail("The first line isn't the version");
+            }
+
+            if (keyword == "version")
+            {
+                m_result.version = std::string { take_word(line) };
+                m_other_version  = m_result.version != std::format("{}", CACHE_VERSION);
+            }
+            else if (keyword == "font")
+            {
+                m_result.font_fingerprint = std::string { take_word(line) };
+            }
+            else if (keyword == "pixel_size")
+            {
+                m_result.pixel_size = parse_float(take_word(line));
+            }
+            else if (keyword == "ascent")
+            {
+                m_result.ascent = parse_float(take_word(line));
+            }
+            else if (keyword == "line_height")
+            {
+                m_result.line_height = parse_float(take_word(line));
+            }
+            else if (keyword == "glyph")
+            {
+                const auto glyph_index = parse_integer<std::uint32_t>(take_word(line));
+
+                FontAtlas::glyph_image image;
+
+                image.x       = parse_integer<int>(take_word(line));
+                image.y       = parse_integer<int>(take_word(line));
+                image.width   = parse_integer<int>(take_word(line));
+                image.height  = parse_integer<int>(take_word(line));
+                image.left    = parse_integer<int>(take_word(line));
+                image.top     = parse_integer<int>(take_word(line));
+                image.advance = parse_float(take_word(line));
+
+                if (!m_result.images.emplace(glyph_index, image).second)
+                {
+                    fail(std::format("Glyph {} is listed twice", glyph_index));
+                }
+            }
+            else if (keyword == "character")
+            {
+                const auto character   = static_cast<char32_t>(parse_integer<std::uint32_t>(take_word(line)));
+                const auto glyph_index = parse_integer<std::uint32_t>(take_word(line));
+
+                m_result.glyph_indices.emplace(character, glyph_index);
+            }
+            else
+            {
+                fail(std::format("Unknown keyword '{}'", keyword));
+            }
+
+            if (!trim(line).empty())
+            {
+                fail(std::format("'{}' is left over", trim(line)));
+            }
+        }
+
+        template <typename Integer>
+        [[nodiscard]] Integer parse_integer(const std::string_view text) const
+        {
+            Integer value { };
+
+            if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); text.empty() || error != std::errc { } || end != text.data() + text.size())
+            {
+                fail(std::format("'{}' is not a valid whole number", text));
+            }
+
+            return value;
+        }
+
+        result m_result;
+        bool   m_other_version { };
+    };
+}
 
 FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings)
-    : FontAtlas(opengl, font, settings, pack(font, settings.pixel_size))
+    : FontAtlas(opengl, fill(font, settings.pixel_size))
 {
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings, packed_glyphs packed)
-    : m_images(std::move(packed.images))
-    , m_glyph_indices(std::move(packed.glyph_indices))
-    , m_ascent(font.ascent() * settings.pixel_size)
-    , m_line_height(font.line_height() * settings.pixel_size)
-    , m_texture(opengl, { .width = ATLAS_WIDTH, .height = packed.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, packed.pixels)
+FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path)
+    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size, cache_path))
+{
+}
+
+FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents)
+    : m_images(std::move(contents.images))
+    , m_glyph_indices(std::move(contents.glyph_indices))
+    , m_ascent(contents.ascent)
+    , m_line_height(contents.line_height)
+    , m_loaded_from_cache(contents.from_cache)
+    , m_texture(opengl, { .width = ATLAS_WIDTH, .height = contents.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, contents.pixels)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
 {
+    const float texture_width  = static_cast<float>(ATLAS_WIDTH);
+    const float texture_height = static_cast<float>(contents.height);
+
+    for (glyph_image& image : m_images | std::views::values)
+    {
+        image.texture_minimum = { static_cast<float>(image.x) / texture_width, static_cast<float>(image.y) / texture_height };
+        image.texture_maximum = { static_cast<float>(image.x + image.width) / texture_width, static_cast<float>(image.y + image.height) / texture_height };
+    }
 }
 
 const FontAtlas::glyph_image& FontAtlas::glyph_for(const char32_t character) const
@@ -56,14 +233,180 @@ void FontAtlas::bind(const GLuint unit) const
     m_sampler.bind(unit);
 }
 
-FontAtlas::packed_glyphs FontAtlas::pack(const TtfFile& font, const float pixel_size)
+bool FontAtlas::loaded_from_cache() const
+{
+    return m_loaded_from_cache;
+}
+
+FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::filesystem::path& cache_path)
+{
+    const std::string font_fingerprint = fingerprint(font_file.content());
+
+    try
+    {
+        if (std::optional<contents> loaded = load(cache_path, font_fingerprint, pixel_size))
+        {
+            return std::move(*loaded);
+        }
+    }
+    catch (const std::runtime_error& error)
+    {
+        std::println("{}, so the font atlas will be made again", error.what());
+    }
+
+    contents filled = fill(TtfFile { font_file }, pixel_size);
+
+    try
+    {
+        save(filled, cache_path, font_fingerprint, pixel_size);
+    }
+    catch (const std::runtime_error& error)
+    {
+        std::println("Failed to save the font atlas to '{}': {}", cache_path.string(), error.what());
+    }
+
+    return filled;
+}
+
+std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& cache_path, const std::string_view font_fingerprint, const float pixel_size)
+{
+    if (!std::filesystem::exists(cache_path))
+    {
+        return std::nullopt;
+    }
+
+    const PngFile png { BinaryFile { cache_path } };
+
+    const std::optional<std::string_view> text = png.find_text(CACHE_KEYWORD);
+
+    if (!text)
+    {
+        throw std::runtime_error(std::format("'{}' has no font atlas text", cache_path.string()));
+    }
+
+    CacheReader::result cache = CacheReader { cache_path, *text }.take_result();
+
+    if (cache.version != std::format("{}", CACHE_VERSION) || cache.font_fingerprint != font_fingerprint || cache.pixel_size != pixel_size)
+    {
+        return std::nullopt;
+    }
+
+    const Image& image = png.image();
+
+    const auto fail = [&cache_path](const std::string_view message)
+    {
+        throw std::runtime_error(std::format("'{}' is damaged: {}", cache_path.string(), message));
+    };
+
+    if (image.width() != ATLAS_WIDTH || !std::has_single_bit(static_cast<unsigned int>(image.height())))
+    {
+        fail(std::format("it is {} x {} pixels", image.width(), image.height()));
+    }
+
+    if (!cache.images.contains(0))
+    {
+        fail("the missing glyph isn't in it");
+    }
+
+    for (const auto& [glyph_index, glyph] : cache.images)
+    {
+        if (glyph.x < 0 || glyph.y < 0 || glyph.width < 0 || glyph.height < 0 || glyph.x + glyph.width > image.width() || glyph.y + glyph.height > image.height())
+        {
+            fail(std::format("glyph {} is outside the image", glyph_index));
+        }
+    }
+
+    for (const auto& [character, glyph_index] : cache.glyph_indices)
+    {
+        if (!cache.images.contains(glyph_index))
+        {
+            fail(std::format("character {} has glyph {}, which isn't in it", static_cast<std::uint32_t>(character), glyph_index));
+        }
+    }
+
+    contents loaded
+    {
+        .images        = std::move(cache.images),
+        .glyph_indices = std::move(cache.glyph_indices),
+        .height        = image.height(),
+        .ascent        = cache.ascent,
+        .line_height   = cache.line_height,
+        .from_cache    = true
+    };
+
+    // The coverage was saved as gray, so any of the color channels holds it.
+    loaded.pixels.reserve(static_cast<std::size_t>(image.width()) * static_cast<std::size_t>(image.height()));
+
+    for (std::size_t index = 0; index < image.pixels().size(); index += Image::BYTES_PER_PIXEL)
+    {
+        loaded.pixels.push_back(image.pixels()[index]);
+    }
+
+    return loaded;
+}
+
+void FontAtlas::save(const contents& contents, const std::filesystem::path& cache_path, const std::string_view font_fingerprint, const float pixel_size)
+{
+    // The coverage as opaque gray, so image viewers show white glyphs on black.
+    std::vector<std::byte> pixels;
+
+    pixels.reserve(contents.pixels.size() * Image::BYTES_PER_PIXEL);
+
+    for (const std::byte coverage : contents.pixels)
+    {
+        pixels.insert(pixels.end(), { coverage, coverage, coverage, std::byte { 255 } });
+    }
+
+    std::string text = std::format("version {}\nfont {}\npixel_size {}\nascent {}\nline_height {}\n", CACHE_VERSION, font_fingerprint, pixel_size, contents.ascent, contents.line_height);
+
+    // In glyph and character order, so the same atlas always gives the same file.
+    std::vector<std::uint32_t> glyph_indices;
+
+    for (const std::uint32_t glyph_index : contents.images | std::views::keys)
+    {
+        glyph_indices.push_back(glyph_index);
+    }
+
+    std::ranges::sort(glyph_indices);
+
+    for (const std::uint32_t glyph_index : glyph_indices)
+    {
+        const glyph_image& glyph = contents.images.at(glyph_index);
+
+        text += std::format("glyph {} {} {} {} {} {} {} {}\n", glyph_index, glyph.x, glyph.y, glyph.width, glyph.height, glyph.left, glyph.top, glyph.advance);
+    }
+
+    std::vector<std::pair<char32_t, std::uint32_t>> characters { contents.glyph_indices.begin(), contents.glyph_indices.end() };
+
+    std::ranges::sort(characters);
+
+    for (const auto& [character, glyph_index] : characters)
+    {
+        text += std::format("character {} {}\n", static_cast<std::uint32_t>(character), glyph_index);
+    }
+
+    if (cache_path.has_parent_path())
+    {
+        std::filesystem::create_directories(cache_path.parent_path());
+    }
+
+    const std::array<PngFile::text, 1> texts { PngFile::text { .keyword = std::string { CACHE_KEYWORD }, .content = std::move(text) } };
+
+    PngFile::write(Image { ATLAS_WIDTH, contents.height, std::move(pixels) }, cache_path, texts);
+}
+
+FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 {
     if (pixel_size <= 0.0f)
     {
         throw std::runtime_error(std::format("A font can't be {} pixels", pixel_size));
     }
 
-    packed_glyphs packed;
+    contents packed
+    {
+        .ascent      = font.ascent() * pixel_size,
+        .line_height = font.line_height() * pixel_size
+    };
 
     // The glyphs to fill, each once, starting with the missing glyph.
     std::vector<std::uint32_t> glyph_indices { 0 };
@@ -204,9 +547,6 @@ FontAtlas::packed_glyphs FontAtlas::pack(const TtfFile& font, const float pixel_
     packed.height = static_cast<int>(std::bit_ceil(static_cast<unsigned int>(std::max(y + row_height, 1))));
     packed.pixels.resize(static_cast<std::size_t>(ATLAS_WIDTH) * static_cast<std::size_t>(packed.height));
 
-    const float texture_width  = static_cast<float>(ATLAS_WIDTH);
-    const float texture_height = static_cast<float>(packed.height);
-
     for (filled_glyph& glyph : filled)
     {
         const placement& place = placements.at(glyph.glyph_index);
@@ -219,8 +559,8 @@ FontAtlas::packed_glyphs FontAtlas::pack(const TtfFile& font, const float pixel_
             std::copy(source, source + glyph.image.width, destination);
         }
 
-        glyph.image.texture_minimum = { static_cast<float>(place.x) / texture_width, static_cast<float>(place.y) / texture_height };
-        glyph.image.texture_maximum = { static_cast<float>(place.x + glyph.image.width) / texture_width, static_cast<float>(place.y + glyph.image.height) / texture_height };
+        glyph.image.x = place.x;
+        glyph.image.y = place.y;
 
         packed.images.emplace(glyph.glyph_index, glyph.image);
     }

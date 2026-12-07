@@ -19,6 +19,14 @@ namespace
     constexpr std::uint32_t TRANSPARENCY = chunk_type("tRNS");
     constexpr std::uint32_t IMAGE_DATA   = chunk_type("IDAT");
     constexpr std::uint32_t END          = chunk_type("IEND");
+    constexpr std::uint32_t TEXT         = chunk_type("tEXt");
+    constexpr std::uint32_t ZIPPED_TEXT  = chunk_type("zTXt");
+
+    // A text's keyword is 1 to 79 bytes, ended by a null byte.
+    constexpr std::size_t MAXIMUM_KEYWORD_LENGTH = 79;
+
+    // The only compression method zTXt chunks have: zlib.
+    constexpr std::byte ZLIB_COMPRESSION { 0 };
 
     // A chunk whose type starts with a lowercase letter can be skipped. One with a capital is needed to show the
     // image right.
@@ -48,6 +56,22 @@ namespace
     // Images larger than this many pixels are taken as damaged files rather than tried, since they would need
     // gigabytes of memory.
     constexpr std::uint64_t MAXIMUM_PIXELS = std::uint64_t { 1 } << 28;
+
+    // Whether the keyword is one PNG allows: printable Latin-1 characters, with single spaces only between words.
+    [[nodiscard]] bool is_valid_keyword(const std::string_view keyword)
+    {
+        if (keyword.empty() || keyword.size() > MAXIMUM_KEYWORD_LENGTH || keyword.front() == ' ' || keyword.back() == ' ' || keyword.contains("  "))
+        {
+            return false;
+        }
+
+        return std::ranges::all_of(keyword, [](const char letter)
+        {
+            const auto value = static_cast<unsigned char>(letter);
+
+            return (value >= 32 && value <= 126) || value >= 161;
+        });
+    }
 
     // A pass of an interlaced image: the pixels from (x, y) every x_step across and y_step down.
     struct pass
@@ -161,6 +185,11 @@ namespace
             return { static_cast<int>(m_width), static_cast<int>(m_height), std::move(m_pixels) };
         }
 
+        [[nodiscard]] std::vector<PngFile::text> take_texts()
+        {
+            return std::move(m_texts);
+        }
+
     private:
         void read_chunks(BigEndianReader& reader, const std::span<const std::byte> data)
         {
@@ -205,6 +234,10 @@ namespace
                     const std::span<const std::byte> bytes = data.subspan(start + 4, length);
 
                     m_compressed.insert(m_compressed.end(), bytes.begin(), bytes.end());
+                }
+                else if (type == TEXT || type == ZIPPED_TEXT)
+                {
+                    read_text(data.subspan(start + 4, length), type == ZIPPED_TEXT);
                 }
                 else if (type == END)
                 {
@@ -306,6 +339,53 @@ namespace
                 default:
                     break;
             }
+        }
+
+        // Text isn't needed to show the image, so a damaged one is left out rather than failing the whole file.
+        void read_text(const std::span<const std::byte> content, const bool compressed)
+        {
+            const auto separator = std::ranges::find(content, std::byte { 0 });
+
+            if (separator == content.end())
+            {
+                return;
+            }
+
+            const auto keyword_length = static_cast<std::size_t>(separator - content.begin());
+
+            PngFile::text text { .keyword = { reinterpret_cast<const char*>(content.data()), keyword_length } };
+
+            if (!is_valid_keyword(text.keyword))
+            {
+                return;
+            }
+
+            std::span<const std::byte> rest = content.subspan(keyword_length + 1);
+
+            if (compressed)
+            {
+                if (rest.empty() || rest.front() != ZLIB_COMPRESSION)
+                {
+                    return;
+                }
+
+                try
+                {
+                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1));
+
+                    text.content.assign(reinterpret_cast<const char*>(decompressed.data()), decompressed.size());
+                }
+                catch (const std::runtime_error&)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                text.content.assign(reinterpret_cast<const char*>(rest.data()), rest.size());
+            }
+
+            m_texts.push_back(std::move(text));
         }
 
         void check_chunks() const
@@ -510,15 +590,16 @@ namespace
         // The gray level or RGB color at the image's bit depth that the tRNS chunk makes transparent.
         std::optional<std::array<std::uint16_t, 3>> m_transparent_color;
 
-        std::vector<std::byte> m_compressed;
-        std::vector<std::byte> m_pixels;
+        std::vector<std::byte>     m_compressed;
+        std::vector<std::byte>     m_pixels;
+        std::vector<PngFile::text> m_texts;
     };
 
     // Builds a PNG file's bytes, chunk by chunk.
     class PngWriter
     {
     public:
-        explicit PngWriter(const Image& image)
+        PngWriter(const Image& image, const std::span<const PngFile::text> texts)
         {
             for (const std::uint8_t value : SIGNATURE)
             {
@@ -537,6 +618,12 @@ namespace
             }
 
             write_chunk(HEADER, header);
+
+            for (const PngFile::text& text : texts)
+            {
+                write_text(text);
+            }
+
             write_chunk(IMAGE_DATA, Zlib::compress(filtered_rows(image)));
             write_chunk(END, { });
         }
@@ -565,6 +652,33 @@ namespace
             m_bytes.insert(m_bytes.end(), content.begin(), content.end());
 
             append_uint32(m_bytes, crc32(std::span { m_bytes }.subspan(start)));
+        }
+
+        // A zTXt chunk: the keyword, a null byte, the compression method and the compressed content.
+        void write_text(const PngFile::text& text)
+        {
+            if (!is_valid_keyword(text.keyword))
+            {
+                throw std::runtime_error(std::format("'{}' can't be a PNG text keyword", text.keyword));
+            }
+
+            if (text.content.contains('\0'))
+            {
+                throw std::runtime_error(std::format("The PNG text '{}' has a null character", text.keyword));
+            }
+
+            const std::span<const std::byte> keyword = std::as_bytes(std::span { text.keyword });
+
+            std::vector<std::byte> content { keyword.begin(), keyword.end() };
+
+            content.push_back(std::byte { 0 });
+            content.push_back(ZLIB_COMPRESSION);
+
+            const std::vector<std::byte> compressed = Zlib::compress(std::as_bytes(std::span { text.content }));
+
+            content.insert(content.end(), compressed.begin(), compressed.end());
+
+            write_chunk(ZIPPED_TEXT, content);
         }
 
         // Each row with the filter that leaves the smallest bytes, counting bytes above 127 as negative. Small
@@ -627,7 +741,13 @@ namespace
 }
 
 PngFile::PngFile(const BinaryFile& file)
-    : m_image(read(file))
+    : PngFile(read(file))
+{
+}
+
+PngFile::PngFile(contents contents)
+    : m_image(std::move(contents.image))
+    , m_texts(std::move(contents.texts))
 {
 }
 
@@ -636,9 +756,26 @@ const Image& PngFile::image() const
     return m_image;
 }
 
-void PngFile::write(const Image& image, const std::filesystem::path& path)
+std::span<const PngFile::text> PngFile::texts() const
 {
-    const PngWriter writer { image };
+    return m_texts;
+}
+
+std::optional<std::string_view> PngFile::find_text(const std::string_view keyword) const
+{
+    const auto found = std::ranges::find(m_texts, keyword, &text::keyword);
+
+    if (found == m_texts.end())
+    {
+        return std::nullopt;
+    }
+
+    return found->content;
+}
+
+void PngFile::write(const Image& image, const std::filesystem::path& path, const std::span<const text> texts)
+{
+    const PngWriter writer { image, texts };
 
     std::ofstream file { path, std::ios::binary };
 
@@ -657,11 +794,13 @@ void PngFile::write(const Image& image, const std::filesystem::path& path)
     }
 }
 
-Image PngFile::read(const BinaryFile& file)
+PngFile::contents PngFile::read(const BinaryFile& file)
 {
     try
     {
-        return PngReader { file.content() }.take_image();
+        PngReader reader { file.content() };
+
+        return { .image = reader.take_image(), .texts = reader.take_texts() };
     }
     catch (const std::runtime_error& error)
     {
