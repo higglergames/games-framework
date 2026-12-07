@@ -12,6 +12,7 @@
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
 #include "text_file.hpp"
+#include "ttf_file.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
@@ -90,6 +91,23 @@ int main()
         const Model house { opengl, models_directory / "house.obj" };
 
         std::println("Loaded models from {}", models_directory.string());
+
+        // The font text will be drawn with, which fonts/default.ttf in the repository holds. The app still runs
+        // without one, so a fresh checkout works before a font is added.
+        const std::filesystem::path font_path = executable_directory() / "fonts" / "default.ttf";
+
+        std::optional<TtfFile> font;
+
+        if (std::filesystem::exists(font_path))
+        {
+            font.emplace(BinaryFile { font_path });
+
+            std::println("Loaded font {} with {} glyphs", font_path.string(), font->glyphs().size());
+        }
+        else
+        {
+            std::println("No font at {}, so there will be no text", font_path.string());
+        }
 
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z.

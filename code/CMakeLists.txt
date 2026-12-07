@@ -1,8 +1,8 @@
 add_executable(${PROJECT_NAME})
 
-target_sources(${PROJECT_NAME} PRIVATE buffer.cpp camera.cpp commands.cpp framebuffer.cpp geometry.cpp gizmo.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp renderbuffer.cpp renderer.cpp
-        scene.cpp scene_object.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp text_file.cpp texture.cpp texture_sampler.cpp vertex_array.cpp
-        mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/vec3.cpp
+target_sources(${PROJECT_NAME} PRIVATE big_endian_reader.cpp binary_file.cpp buffer.cpp camera.cpp commands.cpp framebuffer.cpp geometry.cpp gizmo.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp renderbuffer.cpp renderer.cpp
+        scene.cpp scene_object.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp text_file.cpp texture.cpp texture_sampler.cpp ttf_file.cpp vertex_array.cpp
+        mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/vec2.cpp mathematics/vec3.cpp
         platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)
 
 target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
@@ -10,10 +10,11 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
      target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32 mathematics-module)
 
-# Copy the shaders and models next to the executable on every build, so edited files are picked up.
+# Copy the shaders, models and fonts next to the executable on every build, so edited files are picked up.
 add_custom_target(${PROJECT_NAME}-assets ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/models  $<TARGET_FILE_DIR:${PROJECT_NAME}>/models
-    COMMENT "Copying shaders and models")
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/fonts   $<TARGET_FILE_DIR:${PROJECT_NAME}>/fonts
+    COMMENT "Copying shaders, models and fonts")
 
 add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}-assets)
