@@ -44,7 +44,7 @@ void Renderer::draw(const Model& model, const math::mat4& transform) const
     }
 }
 
-void Renderer::draw_lines(const Mesh& mesh, const math::rgb& color, const math::mat4& model) const
+void Renderer::draw_lines(const Mesh& mesh, const core::rgb& color, const math::mat4& model) const
 {
     m_model_buffer.set({ .model = model });
     m_material_buffer.set({ .diffuse = color });

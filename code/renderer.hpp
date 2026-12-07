@@ -4,7 +4,7 @@
 #include "directional_light.hpp"
 #include "material.hpp"
 #include "mathematics/mat4.hpp"
-#include "mathematics/rgb.hpp"
+#include "core/rgb.hpp"
 #include "mathematics/vec3.hpp"
 #include "mesh.hpp"
 #include "model.hpp"
@@ -36,7 +36,7 @@ public:
 
     // Draws the mesh's indices as lines of one color, for shaders such as outline that take the color from the
     // Material block's diffuse.
-    void draw_lines(const Mesh& mesh, const math::rgb& color, const math::mat4& model) const;
+    void draw_lines(const Mesh& mesh, const core::rgb& color, const math::mat4& model) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
@@ -58,15 +58,15 @@ private:
     {
         math::vec3 direction;
         float      intensity { };
-        math::rgb  color;
+        core::rgb  color;
         float      ambient   { };
     };
 
     struct material_block
     {
-        math::rgb diffuse;
+        core::rgb diffuse;
         float     shininess { };
-        math::rgb specular;
+        core::rgb specular;
         float     unused    { };
     };
 

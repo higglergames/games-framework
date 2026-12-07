@@ -8,7 +8,7 @@ target_sources(${PROJECT_NAME} PRIVATE buffer.cpp camera.cpp commands.cpp geomet
 target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-     target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32)
+     target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32 mathematics-module)
 
 # Copy the shaders and models next to the executable on every build, so edited files are picked up.
 add_custom_target(${PROJECT_NAME}-assets ALL

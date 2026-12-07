@@ -1,6 +1,7 @@
 #include "mtl_file.hpp"
 
 #include "line_parser.hpp"
+#include "core/rgb.hpp"
 
 // The lowest shininess used, since Blender writes 0 for its roughest surfaces.
 constexpr float MINIMUM_SHININESS = 1.0f;
@@ -48,7 +49,7 @@ namespace
             }
             else if (keyword == "Ks")
             {
-                const math::rgb specular = take_color(line);
+                const core::rgb specular = take_color(line);
 
                 current().specular = { specular.r * BLENDER_SPECULAR_SCALE, specular.g * BLENDER_SPECULAR_SCALE, specular.b * BLENDER_SPECULAR_SCALE };
             }
@@ -70,7 +71,7 @@ namespace
             return *m_current;
         }
 
-        [[nodiscard]] math::rgb take_color(std::string_view& text) const
+        [[nodiscard]] core::rgb take_color(std::string_view& text) const
         {
             const math::vec3 values = take_vec3(text);
 

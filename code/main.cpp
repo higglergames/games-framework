@@ -92,7 +92,7 @@ int main()
         const Mesh box_edges { opengl, Geometry::box_edges() };
 
         // Yellow, in linear color.
-        constexpr math::rgb outline_color { 1.0f, 0.75f, 0.0f };
+        constexpr core::rgb outline_color { 1.0f, 0.75f, 0.0f };
 
         const Renderer renderer { opengl };
 
