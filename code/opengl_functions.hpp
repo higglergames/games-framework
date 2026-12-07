@@ -10,12 +10,16 @@ using GLintptr   = std::ptrdiff_t;
 
 constexpr GLenum GL_DYNAMIC_STORAGE_BIT = 0x0100;
 constexpr GLenum GL_SAMPLES             = 0x80A9;
+constexpr GLenum GL_CLAMP_TO_EDGE       = 0x812F;
+constexpr GLenum GL_MIRRORED_REPEAT     = 0x8370;
 constexpr GLenum GL_UNIFORM_BUFFER      = 0x8A11;
 constexpr GLenum GL_FRAGMENT_SHADER     = 0x8B30;
 constexpr GLenum GL_VERTEX_SHADER       = 0x8B31;
 constexpr GLenum GL_COMPILE_STATUS      = 0x8B81;
 constexpr GLenum GL_LINK_STATUS         = 0x8B82;
 constexpr GLenum GL_INFO_LOG_LENGTH     = 0x8B84;
+constexpr GLenum GL_SRGB8               = 0x8C41;
+constexpr GLenum GL_SRGB8_ALPHA8        = 0x8C43;
 constexpr GLenum GL_FRAMEBUFFER_SRGB    = 0x8DB9;
 
 // The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
@@ -58,4 +62,15 @@ public:
     void   (APIENTRY *vertex_array_attrib_format)(GLuint vertex_array, GLuint attribute, GLint size, GLenum type, GLboolean normalized, GLuint relative_offset);
     void   (APIENTRY *vertex_array_attrib_binding)(GLuint vertex_array, GLuint attribute, GLuint binding);
     void   (APIENTRY *delete_vertex_arrays)(GLsizei count, const GLuint* vertex_arrays);
+
+    void   (APIENTRY *create_textures)(GLenum target, GLsizei count, GLuint* textures);
+    void   (APIENTRY *texture_storage_2d)(GLuint texture, GLsizei levels, GLenum internal_format, GLsizei width, GLsizei height);
+    void   (APIENTRY *texture_sub_image_2d)(GLuint texture, GLint level, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, const void* pixels);
+    void   (APIENTRY *generate_texture_mipmap)(GLuint texture);
+    void   (APIENTRY *bind_texture_unit)(GLuint unit, GLuint texture);
+
+    void   (APIENTRY *create_samplers)(GLsizei count, GLuint* samplers);
+    void   (APIENTRY *sampler_parameter_i)(GLuint sampler, GLenum name, GLint value);
+    void   (APIENTRY *bind_sampler)(GLuint unit, GLuint sampler);
+    void   (APIENTRY *delete_samplers)(GLsizei count, const GLuint* samplers);
 };

@@ -53,4 +53,16 @@ OpenGLFunctions::OpenGLFunctions()
     load(vertex_array_attrib_format,  "glVertexArrayAttribFormat");
     load(vertex_array_attrib_binding, "glVertexArrayAttribBinding");
     load(delete_vertex_arrays,        "glDeleteVertexArrays");
+
+    // Textures are deleted with glDeleteTextures, which is OpenGL 1.1.
+    load(create_textures,         "glCreateTextures");
+    load(texture_storage_2d,      "glTextureStorage2D");
+    load(texture_sub_image_2d,    "glTextureSubImage2D");
+    load(generate_texture_mipmap, "glGenerateTextureMipmap");
+    load(bind_texture_unit,       "glBindTextureUnit");
+
+    load(create_samplers,     "glCreateSamplers");
+    load(sampler_parameter_i, "glSamplerParameteri");
+    load(bind_sampler,        "glBindSampler");
+    load(delete_samplers,     "glDeleteSamplers");
 }

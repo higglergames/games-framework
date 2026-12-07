@@ -1,0 +1,51 @@
+#pragma once
+
+#include "opengl_functions.hpp"
+#include "opengl_object.hpp"
+
+// How a texel's color is picked when a texture is drawn larger or smaller than its size.
+enum class TextureFilter
+{
+    // The closest texel of the closest mipmap level, which gives sharp, blocky pixels. For pixel art.
+    Nearest,
+
+    // A blend of the closest texels, and of the two closest mipmap levels, which gives smooth results.
+    Linear
+};
+
+// What happens to texture coordinates outside 0 to 1.
+enum class TextureWrap : GLint
+{
+    // The texture tiles.
+    Repeat         = GL_REPEAT,
+
+    // The texture tiles, mirrored every other time, so the tiles meet without a seam.
+    MirroredRepeat = GL_MIRRORED_REPEAT,
+
+    // The edge texels stretch outwards.
+    ClampToEdge    = GL_CLAMP_TO_EDGE
+};
+
+// How the shaders read a texture: its filtering and wrapping. It is separate from the texture, so one sampler
+// can be used with many textures, and one texture can be read in different ways.
+class TextureSampler : public OpenGLObject<TextureSampler>
+{
+public:
+    struct settings
+    {
+        TextureFilter filter { TextureFilter::Linear };
+        TextureWrap   wrap   { TextureWrap::Repeat };
+    };
+
+    TextureSampler(const OpenGLFunctions& opengl, const settings& settings);
+
+    // Makes the shaders read whatever texture is bound to this unit with this sampler, in place of the
+    // texture's own settings.
+    void bind(GLuint unit) const;
+
+private:
+    friend class OpenGLObject<TextureSampler>;
+
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+};

@@ -1,0 +1,63 @@
+#pragma once
+
+#include "opengl_functions.hpp"
+#include "opengl_object.hpp"
+
+// How the texture stores its 8-bit channels: red, green and blue, with or without alpha.
+//
+// The Rgb formats are for images without transparency, such as most model textures. Their pixels are 3 bytes
+// instead of 4, which makes the files and the pixel data smaller, though many GPUs still store them with 4.
+enum class TextureFormat : GLenum
+{
+    // The values are used as they are. For data such as normal maps, masks or roughness.
+    Rgb8        = GL_RGB8,
+    Rgba8       = GL_RGBA8,
+
+    // The color channels are in sRGB, like most images, and turned into linear color when the shaders sample
+    // them, so lighting works in linear color. Alpha stays linear.
+    Srgb8       = GL_SRGB8,
+    Srgb8Alpha8 = GL_SRGB8_ALPHA8
+};
+
+// A 2D OpenGL texture with 8 bits per channel, filled with pixels on creation. How the shaders filter and wrap
+// it comes from a TextureSampler bound to the same unit.
+class Texture : public OpenGLObject<Texture>
+{
+public:
+    struct settings
+    {
+        GLsizei width  { 1 };
+        GLsizei height { 1 };
+
+        TextureFormat format { TextureFormat::Srgb8Alpha8 };
+
+        // Smaller copies of the texture, each half the size of the one before, down to 1 x 1. They keep the
+        // texture from shimmering when it is drawn small or far away, for a third more memory.
+        bool mipmaps { true };
+    };
+
+    // pixels holds width x height pixels, row by row from the bottom row up, which is the order OpenGL expects.
+    // Each pixel is 3 bytes (red, green, blue) for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba
+    // ones, with no padding between rows. Throws if it holds a different number of bytes.
+    Texture(const OpenGLFunctions& opengl, const settings& settings, std::span<const std::byte> pixels);
+
+    // Replaces every pixel, laid out as for the constructor, and remakes the mipmaps.
+    void update(std::span<const std::byte> pixels) const;
+
+    // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
+    // Bind a TextureSampler to the same unit to set how it is read.
+    void bind(GLuint unit) const;
+
+    [[nodiscard]] GLsizei width() const;
+    [[nodiscard]] GLsizei height() const;
+
+private:
+    [[nodiscard]] bool has_alpha() const;
+
+    friend class OpenGLObject<Texture>;
+
+    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+
+    settings m_settings;
+};
