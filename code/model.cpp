@@ -44,6 +44,24 @@ const std::vector<collision_box>& Model::collision_boxes() const
 }
 
 // TODO maybe to move this into a physics class? it seems more appropriate than here
+math::aabb Model::bounds() const
+{
+    if (m_collision_boxes.empty())
+    {
+        return { };
+    }
+
+    math::aabb result = m_collision_boxes.front().bounds;
+
+    for (const collision_box& box : m_collision_boxes)
+    {
+        result.include(box.bounds.minimum);
+        result.include(box.bounds.maximum);
+    }
+
+    return result;
+}
+
 std::optional<ray_hit> Model::raycast(const math::ray& ray, const math::mat4& transform) const
 {
     // The boxes are in the model's own space, so the ray is moved into that space instead of moving every box

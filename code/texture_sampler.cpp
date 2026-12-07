@@ -18,6 +18,12 @@ TextureSampler::TextureSampler(const OpenGLFunctions& opengl, const settings& se
 
     opengl.sampler_parameter_i(id(), GL_TEXTURE_WRAP_S, static_cast<GLint>(settings.wrap));
     opengl.sampler_parameter_i(id(), GL_TEXTURE_WRAP_T, static_cast<GLint>(settings.wrap));
+
+    if (settings.compare_depth)
+    {
+        opengl.sampler_parameter_i(id(), GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        opengl.sampler_parameter_i(id(), GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    }
 }
 
 void TextureSampler::bind(const GLuint unit) const

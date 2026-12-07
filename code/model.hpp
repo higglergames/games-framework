@@ -32,6 +32,10 @@ public:
 
     [[nodiscard]] const std::vector<collision_box>& collision_boxes() const;
 
+    // The box around all the collision boxes, in the model's own space. Empty at the origin for a model without
+    // any.
+    [[nodiscard]] math::aabb bounds() const;
+
     // The nearest collision box the ray hits, with the model placed in the world by transform. The distance is
     // in lengths of the ray's direction, so it is in world units when the direction has length 1.
     [[nodiscard]] std::optional<ray_hit> raycast(const math::ray& ray, const math::mat4& transform) const;

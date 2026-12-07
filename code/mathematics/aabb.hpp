@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mat4.hpp"
 #include "ray.hpp"
 #include "vec3.hpp"
 
@@ -13,6 +14,11 @@ namespace math
         void include(const vec3& point);
 
         [[nodiscard]] vec3 size() const;
+        [[nodiscard]] vec3 centre() const;
+
+        // The smallest box around this one once matrix has moved, rotated or scaled it. A rotated box needs a
+        // larger box around it, since the result has its sides along the axes again.
+        [[nodiscard]] aabb transformed(const mat4& matrix) const;
 
         // How far along the ray it first touches the box, in lengths of the ray's direction. 0 if the ray
         // starts inside the box, and nothing if it misses.

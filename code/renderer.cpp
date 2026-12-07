@@ -21,9 +21,18 @@ void Renderer::set_camera(const Camera& camera) const
     m_camera_buffer.set({ .view = camera.view(), .projection = camera.projection(), .position = camera.position() });
 }
 
-void Renderer::set_light(const directional_light& light) const
+void Renderer::set_light(const directional_light& light, const ShadowMap& shadow_map) const
 {
-    m_light_buffer.set({ .direction = light.direction, .intensity = light.intensity, .color = light.color, .ambient = light.ambient });
+    m_light_buffer.set(
+    {
+        .view_projection      = shadow_map.view_projection(),
+        .direction            = light.direction,
+        .intensity            = light.intensity,
+        .color                = light.color,
+        .ambient              = light.ambient,
+        .shadow_normal_offset = shadow_map.texel_size() * 1.5f,
+        .shadow_bias          = shadow_map.depth_bias()
+    });
 }
 
 void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model) const

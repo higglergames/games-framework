@@ -24,6 +24,10 @@ namespace math
         // field_of_view is the vertical angle in radians.
         [[nodiscard]] static mat4 perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane);
 
+        // Projects without perspective: everything between left and right, bottom and top, and near_plane and
+        // far_plane in front of the camera fills the screen, at the same size whatever its distance.
+        [[nodiscard]] static mat4 orthographic(float left, float right, float bottom, float top, float near_plane, float far_plane);
+
         [[nodiscard]] static mat4 look_at(const vec3& eye, const vec3& target, const vec3& up);
 
         [[nodiscard]] mat4 operator*(const mat4& other) const;

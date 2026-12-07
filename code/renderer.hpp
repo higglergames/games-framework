@@ -9,6 +9,7 @@
 #include "mesh.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
+#include "shadow_map.hpp"
 #include "uniform_buffer.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
@@ -25,8 +26,8 @@ public:
     // Uploads the camera's matrices and position, used by every draw until the camera is set again.
     void set_camera(const Camera& camera) const;
 
-    // Uploads the light, used by every draw until the light is set again.
-    void set_light(const directional_light& light) const;
+    // Uploads the light and the shadow map's view of it, used by every draw until the light is set again.
+    void set_light(const directional_light& light, const ShadowMap& shadow_map) const;
 
     // Draws the mesh with the bound shader program and the given material, placed in the world by model.
     void draw(const Mesh& mesh, const material& material, const math::mat4& model) const;
@@ -56,10 +57,14 @@ private:
 
     struct light_block
     {
+        math::mat4 view_projection;
         math::vec3 direction;
-        float      intensity { };
+        float      intensity            { };
         core::rgb  color;
-        float      ambient   { };
+        float      ambient              { };
+        float      shadow_normal_offset { };
+        float      shadow_bias          { };
+        float      unused[2]            { };
     };
 
     struct material_block
@@ -72,7 +77,7 @@ private:
 
     static_assert(sizeof(camera_block)   == 36 * sizeof(float));
     static_assert(sizeof(model_block)    == 16 * sizeof(float));
-    static_assert(sizeof(light_block)    ==  8 * sizeof(float));
+    static_assert(sizeof(light_block)    == 28 * sizeof(float));
     static_assert(sizeof(material_block) ==  8 * sizeof(float));
 
     UniformBuffer<camera_block>   m_camera_buffer;

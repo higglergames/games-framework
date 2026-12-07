@@ -16,6 +16,33 @@ namespace math
         return maximum - minimum;
     }
 
+    vec3 aabb::centre() const
+    {
+        return (minimum + maximum) * 0.5f;
+    }
+
+    aabb aabb::transformed(const mat4& matrix) const
+    {
+        // Corner i takes x from maximum if bit 0 of i is set, y if bit 1 is, and z if bit 2 is.
+        const vec3 first = matrix.transform_point(minimum);
+
+        aabb result { .minimum = first, .maximum = first };
+
+        for (int corner = 1; corner < 8; ++corner)
+        {
+            const vec3 point
+            {
+                (corner & 1) != 0 ? maximum.x : minimum.x,
+                (corner & 2) != 0 ? maximum.y : minimum.y,
+                (corner & 4) != 0 ? maximum.z : minimum.z
+            };
+
+            result.include(matrix.transform_point(point));
+        }
+
+        return result;
+    }
+
     std::optional<float> aabb::intersect(const ray& ray) const
     {
         const std::array origin    { ray.origin.x, ray.origin.y, ray.origin.z };

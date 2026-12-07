@@ -1,5 +1,6 @@
 #include "camera.hpp"
 #include "commands.hpp"
+#include "framebuffer.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
 #include "orbit_camera_controller.hpp"
@@ -7,6 +8,7 @@
 #include "renderer.hpp"
 #include "shader_program.hpp"
 #include "shader_stage.hpp"
+#include "shadow_map.hpp"
 #include "text_file.hpp"
 #include "platforms/window_manager.hpp"
 
@@ -75,6 +77,10 @@ int main()
         const ShaderStage outline_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "outline.frag" } };
         const ShaderProgram outline_program { opengl, outline_vertex_stage, outline_fragment_stage };
 
+        const ShaderStage shadow_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "shadow_depth.vert" } };
+        const ShaderStage shadow_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "shadow_depth.frag" } };
+        const ShaderProgram shadow_program { opengl, shadow_vertex_stage, shadow_fragment_stage };
+
         std::println("Loaded shaders from {}", shaders_directory.string());
 
         const std::filesystem::path models_directory = executable_directory() / "models";
@@ -108,6 +114,13 @@ int main()
         // The house stands on the origin with its door facing +z.
         const math::mat4 house_model = math::mat4::identity();
 
+        // The sun and the house stay still, so the shadow map's view only needs fitting once.
+        ShadowMap shadow_map { opengl, { } };
+        shadow_map.fit(sun, house.bounds().transformed(house_model));
+
+        // The shadow map is read from texture unit 0, as the lit shader's layout(binding = 0) says.
+        constexpr GLuint SHADOW_MAP_UNIT = 0;
+
         const platform::WindowEvents& window_events = window_manager.events();
 
         const auto window_aspect_ratio = [&window_events]
@@ -139,7 +152,6 @@ int main()
 
             if (window_events.was_resized())
             {
-                Commands::set_viewport(window_events.width(), window_events.height());
                 camera.set_aspect_ratio(window_aspect_ratio());
             }
 
@@ -172,14 +184,23 @@ int main()
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
             pipeline.apply();
 
+            renderer.set_camera(camera);
+            renderer.set_light(sun, shadow_map);
+
+            // First the scene's depth as the sun sees it.
+            shadow_map.begin();
+            shadow_program.use();
+            renderer.draw(house, house_model);
+
+            // Then the scene from the camera, into the window, lit where the shadow map shows nothing in the way.
+            Framebuffer::bind_window(opengl, window_events.width(), window_events.height());
+
             // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
             glClearColor(0.434f, 0.554f, 0.729f, 1.0f);
             Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
 
             shader_program.use();
-
-            renderer.set_camera(camera);
-            renderer.set_light(sun);
+            shadow_map.bind(SHADOW_MAP_UNIT);
             renderer.draw(house, house_model);
 
             if (hovered)

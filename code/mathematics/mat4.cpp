@@ -60,6 +60,21 @@ namespace math
         return result;
     }
 
+    mat4 mat4::orthographic(const float left, const float right, const float bottom, const float top, const float near_plane, const float far_plane)
+    {
+        mat4 result;
+
+        // Scales each range to -1 to 1 and moves its middle to 0. The camera looks down -z, so z is flipped.
+        result[0, 0] = 2.0f / (right - left);
+        result[1, 1] = 2.0f / (top - bottom);
+        result[2, 2] = -2.0f / (far_plane - near_plane);
+        result[3, 0] = -(right + left) / (right - left);
+        result[3, 1] = -(top + bottom) / (top - bottom);
+        result[3, 2] = -(far_plane + near_plane) / (far_plane - near_plane);
+
+        return result;
+    }
+
     mat4 mat4::look_at(const vec3& eye, const vec3& target, const vec3& up)
     {
         const vec3 forward   = (target - eye).normalized();

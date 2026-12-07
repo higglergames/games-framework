@@ -35,6 +35,11 @@ public:
     {
         TextureFilter filter { TextureFilter::Linear };
         TextureWrap   wrap   { TextureWrap::Repeat };
+
+        // For depth textures read with a sampler2DShadow, such as shadow maps. Each read compares a depth with
+        // the stored one, giving 1 where it is nearer or equal and 0 where it is farther. With Linear filtering,
+        // the 4 closest comparisons are blended, which softens shadow edges.
+        bool compare_depth { };
     };
 
     TextureSampler(const OpenGLFunctions& opengl, const settings& settings);
