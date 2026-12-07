@@ -1,0 +1,670 @@
+#include "png_file.hpp"
+
+#include "big_endian_reader.hpp"
+#include "zlib.hpp"
+
+namespace
+{
+    // Every PNG file starts with these bytes.
+    constexpr std::array<std::uint8_t, 8> SIGNATURE { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
+
+    // A chunk's type as the number it is stored as: its 4 characters, the first one in the highest byte.
+    [[nodiscard]] constexpr std::uint32_t chunk_type(const char (&name)[5])
+    {
+        return static_cast<std::uint32_t>(name[0]) << 24 | static_cast<std::uint32_t>(name[1]) << 16 | static_cast<std::uint32_t>(name[2]) << 8 | static_cast<std::uint32_t>(name[3]);
+    }
+
+    constexpr std::uint32_t HEADER       = chunk_type("IHDR");
+    constexpr std::uint32_t PALETTE      = chunk_type("PLTE");
+    constexpr std::uint32_t TRANSPARENCY = chunk_type("tRNS");
+    constexpr std::uint32_t IMAGE_DATA   = chunk_type("IDAT");
+    constexpr std::uint32_t END          = chunk_type("IEND");
+
+    // A chunk whose type starts with a lowercase letter can be skipped. One with a capital is needed to show the
+    // image right.
+    constexpr std::uint32_t ANCILLARY_BIT = 0x20000000;
+
+    // How the pixels are stored.
+    enum class ColorType : std::uint8_t
+    {
+        Gray      = 0,
+        Rgb       = 2,
+        Palette   = 3,
+        GrayAlpha = 4,
+        Rgba      = 6
+    };
+
+    // What each row starts with: how its bytes were changed from the ones before and above them, to compress
+    // better.
+    enum class Filter : std::uint8_t
+    {
+        None    = 0,
+        Sub     = 1,
+        Up      = 2,
+        Average = 3,
+        Paeth   = 4
+    };
+
+    // Images larger than this many pixels are taken as damaged files rather than tried, since they would need
+    // gigabytes of memory.
+    constexpr std::uint64_t MAXIMUM_PIXELS = std::uint64_t { 1 } << 28;
+
+    // A pass of an interlaced image: the pixels from (x, y) every x_step across and y_step down.
+    struct pass
+    {
+        std::uint32_t x      { };
+        std::uint32_t y      { };
+        std::uint32_t x_step { };
+        std::uint32_t y_step { };
+    };
+
+    // Adam7 interlacing sends a coarse image first and fills it in over 7 passes.
+    constexpr std::array<pass, 7> ADAM7_PASSES
+    {{
+        { .x = 0, .y = 0, .x_step = 8, .y_step = 8 },
+        { .x = 4, .y = 0, .x_step = 8, .y_step = 8 },
+        { .x = 0, .y = 4, .x_step = 4, .y_step = 8 },
+        { .x = 2, .y = 0, .x_step = 4, .y_step = 4 },
+        { .x = 0, .y = 2, .x_step = 2, .y_step = 4 },
+        { .x = 1, .y = 0, .x_step = 2, .y_step = 2 },
+        { .x = 0, .y = 1, .x_step = 1, .y_step = 2 }
+    }};
+
+    constexpr pass WHOLE_IMAGE { .x = 0, .y = 0, .x_step = 1, .y_step = 1 };
+
+    // The CRC-32 of each byte value, for the checksum every chunk ends with.
+    constexpr std::array<std::uint32_t, 256> CRC_TABLE = []
+    {
+        std::array<std::uint32_t, 256> table { };
+
+        for (std::uint32_t value = 0; value < table.size(); ++value)
+        {
+            std::uint32_t crc = value;
+
+            for (int bit = 0; bit < 8; ++bit)
+            {
+                crc = crc & 1 ? 0xEDB88320 ^ crc >> 1 : crc >> 1;
+            }
+
+            table[value] = crc;
+        }
+
+        return table;
+    }();
+
+    [[nodiscard]] std::uint32_t crc32(const std::span<const std::byte> data)
+    {
+        std::uint32_t crc = 0xFFFFFFFF;
+
+        for (const std::byte value : data)
+        {
+            crc = CRC_TABLE[(crc ^ std::to_integer<std::uint32_t>(value)) & 0xFF] ^ crc >> 8;
+        }
+
+        return crc ^ 0xFFFFFFFF;
+    }
+
+    // The predictor the Paeth filter uses: whichever of left, above and above left is closest to
+    // left + above - above left.
+    [[nodiscard]] std::uint8_t paeth(const std::uint8_t left, const std::uint8_t above, const std::uint8_t above_left)
+    {
+        const int estimate          = left + above - above_left;
+        const int left_distance     = std::abs(estimate - left);
+        const int above_distance    = std::abs(estimate - above);
+        const int diagonal_distance = std::abs(estimate - above_left);
+
+        if (left_distance <= above_distance && left_distance <= diagonal_distance)
+        {
+            return left;
+        }
+
+        return above_distance <= diagonal_distance ? above : above_left;
+    }
+
+    // What a filter predicts a byte to be, from the byte bytes_per_pixel to its left, the one above it, and the
+    // one above that left one.
+    [[nodiscard]] std::uint8_t prediction(const Filter filter, const std::uint8_t left, const std::uint8_t above, const std::uint8_t above_left)
+    {
+        switch (filter)
+        {
+            case Filter::Sub:     return left;
+            case Filter::Up:      return above;
+            case Filter::Average: return static_cast<std::uint8_t>((left + above) / 2);
+            case Filter::Paeth:   return paeth(left, above, above_left);
+            default:              return 0;
+        }
+    }
+
+    // Reads a PNG file's chunks and turns its pixels into 8-bit RGBA.
+    class PngReader
+    {
+    public:
+        explicit PngReader(const std::span<const std::byte> data)
+        {
+            BigEndianReader reader { data };
+
+            for (const std::uint8_t expected : SIGNATURE)
+            {
+                if (reader.read_uint8() != expected)
+                {
+                    throw std::runtime_error("It isn't a PNG file");
+                }
+            }
+
+            read_chunks(reader, data);
+            check_chunks();
+            decode_pixels(Zlib::decompress(m_compressed));
+        }
+
+        [[nodiscard]] Image take_image()
+        {
+            return { static_cast<int>(m_width), static_cast<int>(m_height), std::move(m_pixels) };
+        }
+
+    private:
+        void read_chunks(BigEndianReader& reader, const std::span<const std::byte> data)
+        {
+            bool first = true;
+
+            while (true)
+            {
+                const std::uint32_t length = reader.read_uint32();
+                const std::size_t   start  = reader.position();
+                const std::uint32_t type   = reader.read_uint32();
+
+                BigEndianReader content = reader.part(reader.position(), length);
+                reader.skip(length);
+
+                // The checksum covers the type and the content.
+                if (reader.read_uint32() != crc32(data.subspan(start, length + std::size_t { 4 })))
+                {
+                    throw std::runtime_error(std::format("Its {} chunk is damaged", type_name(type)));
+                }
+
+                if (first != (type == HEADER))
+                {
+                    throw std::runtime_error("Its IHDR chunk isn't the first one");
+                }
+
+                first = false;
+
+                if (type == HEADER)
+                {
+                    read_header(content);
+                }
+                else if (type == PALETTE)
+                {
+                    read_palette(content, length);
+                }
+                else if (type == TRANSPARENCY)
+                {
+                    read_transparency(content, length);
+                }
+                else if (type == IMAGE_DATA)
+                {
+                    const std::span<const std::byte> bytes = data.subspan(start + 4, length);
+
+                    m_compressed.insert(m_compressed.end(), bytes.begin(), bytes.end());
+                }
+                else if (type == END)
+                {
+                    return;
+                }
+                else if (!(type & ANCILLARY_BIT))
+                {
+                    throw std::runtime_error(std::format("It has a {} chunk, which is needed to show it but isn't supported", type_name(type)));
+                }
+            }
+        }
+
+        void read_header(BigEndianReader& content)
+        {
+            m_width     = content.read_uint32();
+            m_height    = content.read_uint32();
+            m_bit_depth = content.read_uint8();
+            m_color     = static_cast<ColorType>(content.read_uint8());
+
+            const std::uint8_t compression = content.read_uint8();
+            const std::uint8_t filtering   = content.read_uint8();
+            const std::uint8_t interlace   = content.read_uint8();
+
+            if (m_width == 0 || m_height == 0 || std::uint64_t { m_width } * m_height > MAXIMUM_PIXELS)
+            {
+                throw std::runtime_error(std::format("It is {} x {} pixels", m_width, m_height));
+            }
+
+            if (compression != 0 || filtering != 0 || interlace > 1)
+            {
+                throw std::runtime_error("Its header has an unknown compression, filtering or interlace method");
+            }
+
+            m_interlaced = interlace == 1;
+
+            // The bit depths each color type allows.
+            const auto allows = [this](const std::initializer_list<std::uint8_t> depths)
+            {
+                return std::ranges::find(depths, m_bit_depth) != depths.end();
+            };
+
+            bool valid { };
+
+            switch (m_color)
+            {
+                case ColorType::Gray:      valid = allows({ 1, 2, 4, 8, 16 }); m_channels = 1; break;
+                case ColorType::Rgb:       valid = allows({ 8, 16 });          m_channels = 3; break;
+                case ColorType::Palette:   valid = allows({ 1, 2, 4, 8 });     m_channels = 1; break;
+                case ColorType::GrayAlpha: valid = allows({ 8, 16 });          m_channels = 2; break;
+                case ColorType::Rgba:      valid = allows({ 8, 16 });          m_channels = 4; break;
+                default:                   valid = false;                      break;
+            }
+
+            if (!valid)
+            {
+                throw std::runtime_error(std::format("It has color type {} with {} bits, which isn't a valid PNG", static_cast<int>(m_color), static_cast<int>(m_bit_depth)));
+            }
+        }
+
+        void read_palette(BigEndianReader& content, const std::uint32_t length)
+        {
+            if (length % 3 != 0 || length == 0 || length > 256 * 3)
+            {
+                throw std::runtime_error(std::format("Its palette is {} bytes", length));
+            }
+
+            for (std::uint32_t entry = 0; entry < length / 3; ++entry)
+            {
+                const std::uint8_t red   = content.read_uint8();
+                const std::uint8_t green = content.read_uint8();
+                const std::uint8_t blue  = content.read_uint8();
+
+                m_palette.push_back({ red, green, blue, 255 });
+            }
+        }
+
+        // For palette images, the alpha of the first palette entries. For gray and RGB images, the one color
+        // that is fully transparent.
+        void read_transparency(BigEndianReader& content, const std::uint32_t length)
+        {
+            switch (m_color)
+            {
+                case ColorType::Palette:
+                    for (std::uint32_t entry = 0; entry < length && entry < m_palette.size(); ++entry)
+                    {
+                        m_palette[entry][3] = content.read_uint8();
+                    }
+                    break;
+
+                case ColorType::Gray:
+                    m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), 0, 0 };
+                    break;
+
+                case ColorType::Rgb:
+                    m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), content.read_uint16(), content.read_uint16() };
+                    break;
+
+                // Images with alpha have no use for it.
+                default:
+                    break;
+            }
+        }
+
+        void check_chunks() const
+        {
+            if (m_width == 0)
+            {
+                throw std::runtime_error("It has no IHDR chunk");
+            }
+
+            if (m_compressed.empty())
+            {
+                throw std::runtime_error("It has no IDAT chunk");
+            }
+
+            if (m_color == ColorType::Palette && m_palette.empty())
+            {
+                throw std::runtime_error("It is a palette image without a PLTE chunk");
+            }
+        }
+
+        // Undoes each row's filter and turns its samples into RGBA, one pass at a time for interlaced images.
+        void decode_pixels(const std::vector<std::byte>& data)
+        {
+            m_pixels.resize(std::size_t { m_width } * m_height * Image::BYTES_PER_PIXEL);
+
+            const std::size_t bits_per_pixel = std::size_t { m_channels } * m_bit_depth;
+
+            // Filters work on whole bytes, comparing each byte with the one a pixel to the left, or one byte
+            // back for pixels smaller than a byte.
+            const std::size_t filter_distance = std::max<std::size_t>(bits_per_pixel / 8, 1);
+
+            std::size_t offset = 0;
+
+            for (const pass& current : m_interlaced ? std::span<const pass> { ADAM7_PASSES } : std::span<const pass> { &WHOLE_IMAGE, 1 })
+            {
+                // A small image has nothing in some passes.
+                const std::uint32_t pass_width  = m_width > current.x ? (m_width - current.x + current.x_step - 1) / current.x_step : 0;
+                const std::uint32_t pass_height = m_height > current.y ? (m_height - current.y + current.y_step - 1) / current.y_step : 0;
+
+                if (pass_width == 0 || pass_height == 0)
+                {
+                    continue;
+                }
+
+                const std::size_t row_bytes = (pass_width * bits_per_pixel + 7) / 8;
+
+                std::vector<std::uint8_t> previous(row_bytes);
+                std::vector<std::uint8_t> row(row_bytes);
+
+                for (std::uint32_t row_index = 0; row_index < pass_height; ++row_index)
+                {
+                    if (offset + 1 + row_bytes > data.size())
+                    {
+                        throw std::runtime_error("Its pixel data ends early");
+                    }
+
+                    const auto filter = static_cast<Filter>(data[offset]);
+
+                    if (static_cast<std::uint8_t>(filter) > static_cast<std::uint8_t>(Filter::Paeth))
+                    {
+                        throw std::runtime_error(std::format("A row has the unknown filter {}", static_cast<int>(filter)));
+                    }
+
+                    for (std::size_t index = 0; index < row_bytes; ++index)
+                    {
+                        const std::uint8_t left       = index >= filter_distance ? row[index - filter_distance] : 0;
+                        const std::uint8_t above_left = index >= filter_distance ? previous[index - filter_distance] : 0;
+
+                        row[index] = static_cast<std::uint8_t>(std::to_integer<std::uint8_t>(data[offset + 1 + index]) + prediction(filter, left, previous[index], above_left));
+                    }
+
+                    offset += 1 + row_bytes;
+
+                    for (std::uint32_t column = 0; column < pass_width; ++column)
+                    {
+                        const std::size_t x = current.x + std::size_t { column } * current.x_step;
+                        const std::size_t y = current.y + std::size_t { row_index } * current.y_step;
+
+                        write_pixel(row, column, (y * m_width + x) * Image::BYTES_PER_PIXEL);
+                    }
+
+                    std::swap(previous, row);
+                }
+            }
+        }
+
+        // The sample at index in an unfiltered row, at the image's bit depth.
+        [[nodiscard]] std::uint16_t sample(const std::vector<std::uint8_t>& row, const std::size_t index) const
+        {
+            if (m_bit_depth == 16)
+            {
+                return static_cast<std::uint16_t>(row[index * 2] << 8 | row[index * 2 + 1]);
+            }
+
+            if (m_bit_depth == 8)
+            {
+                return row[index];
+            }
+
+            // Samples smaller than a byte are packed from its highest bits down.
+            const std::size_t bit   = index * m_bit_depth;
+            const int         shift = 8 - m_bit_depth - static_cast<int>(bit % 8);
+
+            return static_cast<std::uint16_t>(row[bit / 8] >> shift & ((1 << m_bit_depth) - 1));
+        }
+
+        // A sample at the image's bit depth stretched or rounded to 0 to 255.
+        [[nodiscard]] std::uint8_t to_8_bits(const std::uint16_t value) const
+        {
+            if (m_bit_depth == 16)
+            {
+                return static_cast<std::uint8_t>((value + 128u) / 257u);
+            }
+
+            return static_cast<std::uint8_t>(value * 255u / ((1u << m_bit_depth) - 1));
+        }
+
+        // Turns the pixel at column of an unfiltered row into RGBA at offset in the image.
+        void write_pixel(const std::vector<std::uint8_t>& row, const std::size_t column, const std::size_t offset)
+        {
+            const std::size_t first = column * m_channels;
+
+            std::array<std::uint8_t, 4> rgba { };
+
+            switch (m_color)
+            {
+                case ColorType::Gray:
+                {
+                    const std::uint16_t gray  = sample(row, first);
+                    const std::uint8_t  level = to_8_bits(gray);
+
+                    rgba = { level, level, level, m_transparent_color && (*m_transparent_color)[0] == gray ? std::uint8_t { 0 } : std::uint8_t { 255 } };
+                    break;
+                }
+
+                case ColorType::Rgb:
+                {
+                    const std::array<std::uint16_t, 3> color { sample(row, first), sample(row, first + 1), sample(row, first + 2) };
+
+                    rgba = { to_8_bits(color[0]), to_8_bits(color[1]), to_8_bits(color[2]), m_transparent_color == color ? std::uint8_t { 0 } : std::uint8_t { 255 } };
+                    break;
+                }
+
+                case ColorType::Palette:
+                {
+                    const std::uint16_t index = sample(row, first);
+
+                    if (index >= m_palette.size())
+                    {
+                        throw std::runtime_error(std::format("A pixel uses palette entry {}, but the palette has {}", index, m_palette.size()));
+                    }
+
+                    rgba = m_palette[index];
+                    break;
+                }
+
+                case ColorType::GrayAlpha:
+                {
+                    const std::uint8_t level = to_8_bits(sample(row, first));
+
+                    rgba = { level, level, level, to_8_bits(sample(row, first + 1)) };
+                    break;
+                }
+
+                case ColorType::Rgba:
+                    rgba = { to_8_bits(sample(row, first)), to_8_bits(sample(row, first + 1)), to_8_bits(sample(row, first + 2)), to_8_bits(sample(row, first + 3)) };
+                    break;
+            }
+
+            for (std::size_t channel = 0; channel < rgba.size(); ++channel)
+            {
+                m_pixels[offset + channel] = static_cast<std::byte>(rgba[channel]);
+            }
+        }
+
+        // A chunk type's 4 letters, for messages.
+        [[nodiscard]] static std::string type_name(const std::uint32_t type)
+        {
+            std::string name;
+
+            for (int shift = 24; shift >= 0; shift -= 8)
+            {
+                const auto letter = static_cast<char>(type >> shift & 0xFF);
+
+                // Damaged files can have anything here, so only printable characters are shown.
+                name += letter >= ' ' && letter <= '~' ? letter : '?';
+            }
+
+            return name;
+        }
+
+        std::uint32_t m_width      { };
+        std::uint32_t m_height     { };
+        std::uint8_t  m_bit_depth  { };
+        std::uint8_t  m_channels   { };
+        ColorType     m_color      { };
+        bool          m_interlaced { };
+
+        // RGBA for each palette entry, with alpha from the tRNS chunk.
+        std::vector<std::array<std::uint8_t, 4>> m_palette;
+
+        // The gray level or RGB color at the image's bit depth that the tRNS chunk makes transparent.
+        std::optional<std::array<std::uint16_t, 3>> m_transparent_color;
+
+        std::vector<std::byte> m_compressed;
+        std::vector<std::byte> m_pixels;
+    };
+
+    // Builds a PNG file's bytes, chunk by chunk.
+    class PngWriter
+    {
+    public:
+        explicit PngWriter(const Image& image)
+        {
+            for (const std::uint8_t value : SIGNATURE)
+            {
+                m_bytes.push_back(static_cast<std::byte>(value));
+            }
+
+            std::vector<std::byte> header;
+
+            append_uint32(header, static_cast<std::uint32_t>(image.width()));
+            append_uint32(header, static_cast<std::uint32_t>(image.height()));
+
+            // 8 bits, RGBA, DEFLATE, the standard filters, not interlaced.
+            for (const std::uint8_t value : { std::uint8_t { 8 }, static_cast<std::uint8_t>(ColorType::Rgba), std::uint8_t { 0 }, std::uint8_t { 0 }, std::uint8_t { 0 } })
+            {
+                header.push_back(static_cast<std::byte>(value));
+            }
+
+            write_chunk(HEADER, header);
+            write_chunk(IMAGE_DATA, Zlib::compress(filtered_rows(image)));
+            write_chunk(END, { });
+        }
+
+        [[nodiscard]] std::span<const std::byte> bytes() const
+        {
+            return m_bytes;
+        }
+
+    private:
+        static void append_uint32(std::vector<std::byte>& bytes, const std::uint32_t value)
+        {
+            for (int shift = 24; shift >= 0; shift -= 8)
+            {
+                bytes.push_back(static_cast<std::byte>(value >> shift & 0xFF));
+            }
+        }
+
+        void write_chunk(const std::uint32_t type, const std::span<const std::byte> content)
+        {
+            append_uint32(m_bytes, static_cast<std::uint32_t>(content.size()));
+
+            const std::size_t start = m_bytes.size();
+
+            append_uint32(m_bytes, type);
+            m_bytes.insert(m_bytes.end(), content.begin(), content.end());
+
+            append_uint32(m_bytes, crc32(std::span { m_bytes }.subspan(start)));
+        }
+
+        // Each row with the filter that leaves the smallest bytes, counting bytes above 127 as negative. Small
+        // differences repeat more, so they compress better.
+        [[nodiscard]] static std::vector<std::byte> filtered_rows(const Image& image)
+        {
+            const std::size_t row_bytes = static_cast<std::size_t>(image.width()) * Image::BYTES_PER_PIXEL;
+
+            std::vector<std::byte>    filtered;
+            std::vector<std::uint8_t> previous(row_bytes);
+            std::vector<std::uint8_t> row(row_bytes);
+            std::vector<std::uint8_t> candidate(row_bytes);
+            std::vector<std::uint8_t> best(row_bytes);
+
+            for (int row_index = 0; row_index < image.height(); ++row_index)
+            {
+                const std::span<const std::byte> source = image.pixels().subspan(static_cast<std::size_t>(row_index) * row_bytes, row_bytes);
+
+                std::ranges::transform(source, row.begin(), [](const std::byte value) { return std::to_integer<std::uint8_t>(value); });
+
+                Filter        best_filter = Filter::None;
+                std::uint64_t best_score  = std::numeric_limits<std::uint64_t>::max();
+
+                for (const Filter filter : { Filter::None, Filter::Sub, Filter::Up, Filter::Average, Filter::Paeth })
+                {
+                    std::uint64_t score = 0;
+
+                    for (std::size_t index = 0; index < row_bytes; ++index)
+                    {
+                        const std::uint8_t left       = index >= Image::BYTES_PER_PIXEL ? row[index - Image::BYTES_PER_PIXEL] : 0;
+                        const std::uint8_t above_left = index >= Image::BYTES_PER_PIXEL ? previous[index - Image::BYTES_PER_PIXEL] : 0;
+
+                        candidate[index] = static_cast<std::uint8_t>(row[index] - prediction(filter, left, previous[index], above_left));
+                        score           += static_cast<std::uint64_t>(std::abs(static_cast<std::int8_t>(candidate[index])));
+                    }
+
+                    if (score < best_score)
+                    {
+                        best_score  = score;
+                        best_filter = filter;
+                        std::swap(best, candidate);
+                    }
+                }
+
+                filtered.push_back(static_cast<std::byte>(best_filter));
+
+                for (const std::uint8_t value : best)
+                {
+                    filtered.push_back(static_cast<std::byte>(value));
+                }
+
+                std::swap(previous, row);
+            }
+
+            return filtered;
+        }
+
+        std::vector<std::byte> m_bytes;
+    };
+}
+
+PngFile::PngFile(const BinaryFile& file)
+    : m_image(read(file))
+{
+}
+
+const Image& PngFile::image() const
+{
+    return m_image;
+}
+
+void PngFile::write(const Image& image, const std::filesystem::path& path)
+{
+    const PngWriter writer { image };
+
+    std::ofstream file { path, std::ios::binary };
+
+    if (!file)
+    {
+        throw std::runtime_error(std::format("Failed to create file '{}'", path.string()));
+    }
+
+    const std::span<const std::byte> bytes = writer.bytes();
+
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+
+    if (!file)
+    {
+        throw std::runtime_error(std::format("Failed to write file '{}'", path.string()));
+    }
+}
+
+Image PngFile::read(const BinaryFile& file)
+{
+    try
+    {
+        return PngReader { file.content() }.take_image();
+    }
+    catch (const std::runtime_error& error)
+    {
+        throw std::runtime_error(std::format("Failed to read PNG '{}': {}", file.path().string(), error.what()));
+    }
+}
