@@ -54,6 +54,8 @@ public:
     // being dragged is yellow. Draw it last, over a cleared depth buffer, so it shows in front of everything.
     void draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const;
 
+    [[nodiscard]] GizmoMode mode() const;
+
 private:
     // A handle being dragged, and the object as it was when the drag started.
     struct drag

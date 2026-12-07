@@ -43,6 +43,10 @@ public:
     // The glyph for the character, or the font's missing glyph (often an empty box) if it has none.
     [[nodiscard]] const glyph& glyph_for(char32_t character) const;
 
+    // Where glyph_for's glyph is in glyphs(): 0, the missing glyph, for characters the font has no glyph for.
+    // Different characters can share a glyph.
+    [[nodiscard]] std::uint32_t glyph_index(char32_t character) const;
+
     // Every glyph, in the font's order. The first one is the missing glyph.
     [[nodiscard]] const std::vector<glyph>& glyphs() const;
 

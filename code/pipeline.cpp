@@ -36,4 +36,15 @@ void Pipeline::apply() const
     {
         glDisable(GL_FRAMEBUFFER_SRGB);
     }
+
+    if (m_settings.alpha_blending)
+    {
+        // The new color times its alpha, plus the old color times 1 - alpha.
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
+    else
+    {
+        glDisable(GL_BLEND);
+    }
 }

@@ -754,9 +754,14 @@ TtfFile::TtfFile(const BinaryFile& file)
 
 const TtfFile::glyph& TtfFile::glyph_for(const char32_t character) const
 {
+    return m_glyphs[glyph_index(character)];
+}
+
+std::uint32_t TtfFile::glyph_index(const char32_t character) const
+{
     const auto found = m_glyph_indices.find(character);
 
-    return m_glyphs[found != m_glyph_indices.end() ? found->second : 0];
+    return found != m_glyph_indices.end() ? found->second : 0;
 }
 
 const std::vector<TtfFile::glyph>& TtfFile::glyphs() const

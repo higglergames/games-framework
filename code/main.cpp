@@ -1,5 +1,6 @@
 #include "camera.hpp"
 #include "commands.hpp"
+#include "font_atlas.hpp"
 #include "framebuffer.hpp"
 #include "gizmo.hpp"
 #include "model.hpp"
@@ -12,6 +13,7 @@
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
 #include "text_file.hpp"
+#include "text_renderer.hpp"
 #include "ttf_file.hpp"
 #include "platforms/window_manager.hpp"
 
@@ -84,6 +86,10 @@ int main()
         const ShaderStage shadow_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "shadow_depth.frag" } };
         const ShaderProgram shadow_program { opengl, shadow_vertex_stage, shadow_fragment_stage };
 
+        const ShaderStage text_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "text.vert" } };
+        const ShaderStage text_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "text.frag" } };
+        const ShaderProgram text_program { opengl, text_vertex_stage, text_fragment_stage };
+
         std::println("Loaded shaders from {}", shaders_directory.string());
 
         const std::filesystem::path models_directory = executable_directory() / "models";
@@ -96,11 +102,13 @@ int main()
         // without one, so a fresh checkout works before a font is added.
         const std::filesystem::path font_path = executable_directory() / "fonts" / "default.ttf";
 
-        std::optional<TtfFile> font;
+        std::optional<TtfFile>   font;
+        std::optional<FontAtlas> font_atlas;
 
         if (std::filesystem::exists(font_path))
         {
             font.emplace(BinaryFile { font_path });
+            font_atlas.emplace(opengl, *font, FontAtlas::settings { .pixel_size = 20.0f });
 
             std::println("Loaded font {} with {} glyphs", font_path.string(), font->glyphs().size());
         }
@@ -122,6 +130,9 @@ int main()
         // The gizmo is drawn over a cleared depth buffer, so it shows in front of the scene while its own handles
         // still hide each other. Its rings are seen from inside too, so no faces are culled.
         const Pipeline gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
+
+        // Text goes over everything, with its partly covered edge pixels blended into what is behind.
+        const Pipeline text_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
 
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
@@ -172,6 +183,24 @@ int main()
 
         gizmo.set_viewport_height(window_events.height());
 
+        TextRenderer text_renderer { opengl, { } };
+        text_renderer.set_viewport_size(window_events.width(), window_events.height());
+
+        // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
+        // linear color.
+        constexpr core::rgb text_color        { 1.0f, 1.0f, 1.0f };
+        constexpr core::rgb text_shadow_color { 0.0f, 0.0f, 0.0f };
+
+        const math::vec2 status_position { 16.0f, 12.0f };
+        const math::vec2 shadow_offset   { 1.0f, 1.0f };
+
+        // Frames are counted for half a second at a time, which keeps the number steady enough to read.
+        constexpr std::chrono::duration<float> FRAME_RATE_PERIOD { 0.5f };
+
+        auto  frame_count_start = std::chrono::steady_clock::now();
+        int   frame_count       = 0;
+        float frames_per_second = 0.0f;
+
         // Draws the object's box as lines, turned and moved with the object. The edges go from (0, 0, 0) to
         // (1, 1, 1), so they are stretched to the box's size and moved to its smallest corner, in the model's
         // space.
@@ -196,9 +225,19 @@ int main()
             {
                 camera.set_aspect_ratio(window_aspect_ratio());
                 gizmo.set_viewport_height(window_events.height());
+                text_renderer.set_viewport_size(window_events.width(), window_events.height());
             }
 
             camera_controller.update(window_manager.input(), camera);
+
+            ++frame_count;
+
+            if (const std::chrono::duration<float> counted = std::chrono::steady_clock::now() - frame_count_start; counted >= FRAME_RATE_PERIOD)
+            {
+                frames_per_second = static_cast<float>(frame_count) / counted.count();
+                frame_count       = 0;
+                frame_count_start = std::chrono::steady_clock::now();
+            }
 
             const platform::WindowInput& input = window_manager.input();
 
@@ -280,6 +319,21 @@ int main()
                 Commands::clear(ClearBuffer::Depth);
 
                 gizmo.draw(renderer, camera, *selected);
+            }
+
+            if (font_atlas)
+            {
+                text_pipeline.apply();
+                text_program.use();
+
+                const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}",
+                    frames_per_second,
+                    gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
+                    selected != nullptr ? selected->name() : "nothing",
+                    hovered ? hovered->object->name() : "nothing");
+
+                text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
+                text_renderer.draw(*font_atlas, status, status_position, text_color);
             }
 
             window_manager.context().swap_buffers();

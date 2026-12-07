@@ -16,6 +16,10 @@ public:
         // Turns the linear colors written to the framebuffer into sRGB for the screen. Needs a framebuffer that
         // supports it, which WindowContext asks for. The clear color is converted too, so give it in linear.
         bool srgb_framebuffer { };
+
+        // Mixes what is drawn with what is already there by its alpha: alpha 1 covers it, 0 leaves it, and 0.5
+        // gives half of each. For see-through things such as text, whose edges are partly covered pixels.
+        bool alpha_blending { };
     };
 
     explicit Pipeline(const settings& settings);

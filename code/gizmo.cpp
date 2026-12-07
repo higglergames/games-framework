@@ -104,6 +104,11 @@ void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObje
     }
 }
 
+GizmoMode Gizmo::mode() const
+{
+    return m_mode;
+}
+
 float Gizmo::size(const Camera& camera, const SceneObject& object) const
 {
     // How far in front of the camera the object is, along the way it looks. The perspective divides by this,

@@ -15,6 +15,7 @@ constexpr GLenum GL_CLAMP_TO_EDGE                             = 0x812F;
 constexpr GLenum GL_DEPTH_COMPONENT24                         = 0x81A6;
 constexpr GLenum GL_FRAMEBUFFER_UNDEFINED                     = 0x8219;
 constexpr GLenum GL_DEPTH_STENCIL_ATTACHMENT                  = 0x821A;
+constexpr GLenum GL_R8                                        = 0x8229;
 constexpr GLenum GL_MIRRORED_REPEAT                           = 0x8370;
 constexpr GLenum GL_RGBA16F                                   = 0x881A;
 constexpr GLenum GL_TEXTURE_COMPARE_MODE                      = 0x884C;

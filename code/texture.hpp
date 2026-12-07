@@ -6,6 +6,9 @@
 // How the texture stores each texel.
 enum class TextureFormat : GLenum
 {
+    // 8-bit red only, used as it is. For one channel masks, such as how much of each pixel a font glyph covers.
+    R8              = GL_R8,
+
     // 8-bit red, green and blue, with or without alpha, used as they are. For data such as normal maps, masks
     // or roughness. The Rgb formats are for images without transparency, such as most model textures. Their
     // pixels are 3 bytes instead of 4, which makes the files and the pixel data smaller, though many GPUs still
@@ -54,9 +57,9 @@ public:
     Texture(const OpenGLFunctions& opengl, const settings& settings, std::span<const std::byte> pixels);
 
     // Replaces every pixel and remakes the mipmaps. pixels holds width x height pixels, row by row from the
-    // bottom row up, which is the order OpenGL expects. Each pixel is 3 bytes (red, green, blue) for the Rgb
-    // formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding between rows. Throws if it
-    // holds a different number of bytes, or if the format isn't one of those 8-bit formats.
+    // bottom row up, which is the order OpenGL expects. Each pixel is 1 byte (red) for R8, 3 (red, green, blue)
+    // for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding between rows.
+    // Throws if it holds a different number of bytes, or if the format isn't one of those 8-bit formats.
     void update(std::span<const std::byte> pixels) const;
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).

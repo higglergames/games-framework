@@ -14,6 +14,9 @@ namespace
     {
         switch (format)
         {
+            case TextureFormat::R8:
+                return pixel_layout { .format = GL_RED, .bytes_per_pixel = 1 };
+
             case TextureFormat::Rgb8:
             case TextureFormat::Srgb8:
                 return pixel_layout { .format = GL_RGB, .bytes_per_pixel = 3 };
@@ -62,7 +65,7 @@ void Texture::update(const std::span<const std::byte> pixels) const
 
     if (!layout)
     {
-        throw std::runtime_error("Only 8-bit Rgb and Rgba textures can be filled with pixels");
+        throw std::runtime_error("Only 8-bit R, Rgb and Rgba textures can be filled with pixels");
     }
 
     const std::size_t expected = static_cast<std::size_t>(m_settings.width) * static_cast<std::size_t>(m_settings.height) * layout->bytes_per_pixel;
@@ -79,8 +82,8 @@ void Texture::update(const std::span<const std::byte> pixels) const
     }
     else
     {
-        // Rows of 3-byte pixels often don't, for example 5 pixels make 15 bytes, so the rows are read packed
-        // together instead. It is a global setting, so it is put back afterwards.
+        // Rows of 1 or 3-byte pixels often don't, for example 5 pixels make 15 bytes, so the rows are read
+        // packed together instead. It is a global setting, so it is put back afterwards.
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, GL_UNSIGNED_BYTE, pixels.data());
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
