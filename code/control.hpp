@@ -46,8 +46,8 @@ public:
     // Draws its sprites, with the sprite shaders in use.
     virtual void draw_sprites(const SpriteRenderer& renderer) const;
 
-    // Draws its text, with the text shaders in use.
-    virtual void draw_text(const TextRenderer& renderer) const;
+    // Adds its text to the renderer, which draws all of it at once in TextRenderer::draw().
+    virtual void draw_text(TextRenderer& renderer) const;
 
     [[nodiscard]] const math::vec2& position() const;
     [[nodiscard]] const math::vec2& size() const;

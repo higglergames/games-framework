@@ -3,6 +3,7 @@
 #include "clickable.hpp"
 #include "core/rgb.hpp"
 #include "font_atlas.hpp"
+#include "text_layout.hpp"
 #include "sprite_atlas.hpp"
 
 // A control that is on or off, shown as a box that is ticked or not, with a label beside it. Clicking the box or
@@ -47,7 +48,7 @@ public:
     void update(const platform::WindowInput& input) override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
-    void draw_text(const TextRenderer& renderer) const override;
+    void draw_text(TextRenderer& renderer) const override;
 
     [[nodiscard]] bool checked() const;
 
@@ -57,7 +58,7 @@ public:
     // Switches it without a click, which toggled() doesn't report.
     void set_checked(bool checked);
 
-    void set_label(std::string label);
+    void set_label(std::string_view label);
 
 private:
     // The box's size, from its sprite.
@@ -65,4 +66,7 @@ private:
 
     settings m_settings;
     style    m_style;
+
+    // The label laid out in the style's font, if there is one.
+    std::optional<TextLayout> m_label;
 };

@@ -1,21 +1,19 @@
 #include "label.hpp"
 
 Label::Label(const FontAtlas& font, const settings& settings)
-    : m_font(font)
-    , m_settings(settings)
+    : m_settings(settings)
+    , m_layout(font, settings.text)
 {
 }
 
 math::vec2 Label::preferred_size() const
 {
-    const math::vec2 text_size = TextRenderer::measure(m_font, m_settings.text);
-
-    return { std::ceil(text_size.x), std::ceil(text_size.y) };
+    return { std::ceil(m_layout.size().x), std::ceil(m_layout.size().y) };
 }
 
-void Label::draw_text(const TextRenderer& renderer) const
+void Label::draw_text(TextRenderer& renderer) const
 {
-    const float space = size().x - TextRenderer::measure(m_font, m_settings.text).x;
+    const float space = size().x - m_layout.size().x;
 
     float left = position().x;
 
@@ -26,11 +24,10 @@ void Label::draw_text(const TextRenderer& renderer) const
         case TextAlignment::Right:  left += space;        break;
     }
 
-    // On whole pixels, so the glyphs stay sharp.
-    renderer.draw(m_font, m_settings.text, { std::round(left), std::round(position().y) }, m_settings.color);
+    renderer.add(m_layout, { left, position().y }, m_settings.color);
 }
 
-void Label::set_text(std::string text)
+void Label::set_text(const std::string_view text)
 {
-    m_settings.text = std::move(text);
+    m_layout.set_text(text);
 }

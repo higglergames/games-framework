@@ -20,6 +20,7 @@
 #include "sprite_renderer.hpp"
 #include "text_field.hpp"
 #include "text_file.hpp"
+#include "text_layout.hpp"
 #include "text_renderer.hpp"
 #include "platforms/window_manager.hpp"
 
@@ -332,6 +333,15 @@ int main()
         gizmo.set_viewport_height(window_events.height());
 
         TextRenderer text_renderer { opengl, { } };
+
+        // The status in the top left corner, laid out again only when it changes, such as when the frame rate is
+        // counted twice a second.
+        std::optional<TextLayout> status_layout;
+
+        if (font_atlas)
+        {
+            status_layout.emplace(*font_atlas);
+        }
         text_renderer.set_viewport_size(window_events.width(), window_events.height());
 
         SpriteRenderer sprite_renderer { opengl, { } };
@@ -560,13 +570,18 @@ int main()
                     selected != nullptr ? selected->name() : "nothing",
                     hovered ? hovered->object->name() : "nothing");
 
+                status_layout->set_text(status);
+
                 if (show_status.checked())
                 {
-                    text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
-                    text_renderer.draw(*font_atlas, status, status_position, text_color);
+                    text_renderer.add(*status_layout, status_position + shadow_offset, text_shadow_color);
+                    text_renderer.add(*status_layout, status_position, text_color);
                 }
 
                 star_panel.draw_text(text_renderer);
+
+                // Everything added above, in one draw call.
+                text_renderer.draw();
             }
 
             window_manager.context().swap_buffers();

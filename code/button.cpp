@@ -8,16 +8,21 @@ Button::Button(const settings& settings, const style& style)
     {
         throw std::runtime_error(std::format("The button '{}' needs an atlas and a sprite for each state", settings.label));
     }
+
+    if (style.font != nullptr)
+    {
+        m_label.emplace(*style.font, settings.label);
+    }
 }
 
 math::vec2 Button::preferred_size() const
 {
-    if (m_style.font == nullptr)
+    if (!m_label)
     {
         return m_settings.minimum_size;
     }
 
-    const math::vec2 label_size = TextRenderer::measure(*m_style.font, m_settings.label);
+    const math::vec2& label_size = m_label->size();
 
     return
     {
@@ -40,14 +45,14 @@ void Button::draw_sprites(const SpriteRenderer& renderer) const
     renderer.draw_sliced(*m_style.atlas, *sprite, position(), size(), m_style.border);
 }
 
-void Button::draw_text(const TextRenderer& renderer) const
+void Button::draw_text(TextRenderer& renderer) const
 {
-    if (m_style.font == nullptr)
+    if (!m_label)
     {
         return;
     }
 
-    const math::vec2 label_size = TextRenderer::measure(*m_style.font, m_settings.label);
+    const math::vec2& label_size = m_label->size();
 
     // Centred, on whole pixels so the glyphs stay sharp.
     math::vec2 label_position
@@ -61,10 +66,15 @@ void Button::draw_text(const TextRenderer& renderer) const
         label_position = label_position + m_style.pressed_offset;
     }
 
-    renderer.draw(*m_style.font, m_settings.label, label_position, m_style.label_color);
+    renderer.add(*m_label, label_position, m_style.label_color);
 }
 
-void Button::set_label(std::string label)
+void Button::set_label(const std::string_view label)
 {
-    m_settings.label = std::move(label);
+    m_settings.label = label;
+
+    if (m_label)
+    {
+        m_label->set_text(label);
+    }
 }

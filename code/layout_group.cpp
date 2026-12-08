@@ -99,7 +99,7 @@ void LayoutGroup::draw_sprites(const SpriteRenderer& renderer) const
     }
 }
 
-void LayoutGroup::draw_text(const TextRenderer& renderer) const
+void LayoutGroup::draw_text(TextRenderer& renderer) const
 {
     for (const std::unique_ptr<Control>& control : m_controls)
     {

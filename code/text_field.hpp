@@ -4,6 +4,7 @@
 #include "core/rgb.hpp"
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
+#include "text_layout.hpp"
 
 // A control to type a line of text in. Clicking it gives it the keyboard (focus), with a blinking caret where
 // typing goes; clicking elsewhere or Escape takes the keyboard away again.
@@ -76,7 +77,7 @@ public:
     [[nodiscard]] bool has_keyboard() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
-    void draw_text(const TextRenderer& renderer) const override;
+    void draw_text(TextRenderer& renderer) const override;
 
     // The text, in UTF-8.
     [[nodiscard]] std::string text() const;
@@ -118,6 +119,13 @@ private:
     // Shows the caret again and restarts its blinking, after it moves.
     void show_caret();
 
+    // Lays out the characters that fit whole, from the first one shown, when the text, the scrolling or the
+    // field's width changed since the last time.
+    void lay_out_visible_text();
+
+    // The style's font, checked before the layouts are made with it. Throws if there is none.
+    [[nodiscard]] static const FontAtlas& font_of(const style& style);
+
     settings m_settings;
     style    m_style;
 
@@ -136,4 +144,14 @@ private:
 
     // When the caret last moved, which the blinking counts from.
     std::chrono::steady_clock::time_point m_caret_moved;
+
+    // Whether the text changed since it was last laid out, and where it was scrolled to and how wide the field
+    // was then.
+    bool        m_text_changed   { true };
+    std::size_t m_laid_out_first { };
+    float       m_laid_out_space { };
+
+    // The text that fits in the field, and the placeholder, laid out.
+    TextLayout m_visible_text;
+    TextLayout m_placeholder;
 };

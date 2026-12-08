@@ -3,6 +3,7 @@
 #include "control.hpp"
 #include "core/rgb.hpp"
 #include "font_atlas.hpp"
+#include "text_layout.hpp"
 
 // Where text goes across its control when the control is wider than the text.
 enum class TextAlignment
@@ -31,11 +32,11 @@ public:
 
     [[nodiscard]] math::vec2 preferred_size() const override;
 
-    void draw_text(const TextRenderer& renderer) const override;
+    void draw_text(TextRenderer& renderer) const override;
 
-    void set_text(std::string text);
+    void set_text(std::string_view text);
 
 private:
-    const FontAtlas& m_font;
-    settings         m_settings;
+    settings   m_settings;
+    TextLayout m_layout;
 };

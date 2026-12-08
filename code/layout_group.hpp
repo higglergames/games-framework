@@ -89,7 +89,7 @@ public:
     [[nodiscard]] bool has_keyboard() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
-    void draw_text(const TextRenderer& renderer) const override;
+    void draw_text(TextRenderer& renderer) const override;
 
 private:
     // How far along the direction, and across it, a size reaches.

@@ -5,10 +5,12 @@
 TextField::TextField(const settings& settings, const style& style)
     : m_settings(settings)
     , m_style(style)
+    , m_visible_text(font_of(style))
+    , m_placeholder(font_of(style), settings.placeholder)
 {
-    if (style.atlas == nullptr || style.normal == nullptr || style.focused == nullptr || style.caret == nullptr || style.font == nullptr)
+    if (style.atlas == nullptr || style.normal == nullptr || style.focused == nullptr || style.caret == nullptr)
     {
-        throw std::runtime_error("A text field needs an atlas, its sprites and a font");
+        throw std::runtime_error("A text field needs an atlas and its sprites");
     }
 
     set_text(settings.text);
@@ -56,6 +58,7 @@ void TextField::update(const platform::WindowInput& input)
     }
 
     scroll_to_caret();
+    lay_out_visible_text();
 }
 
 bool TextField::has_mouse() const
@@ -89,29 +92,16 @@ void TextField::draw_sprites(const SpriteRenderer& renderer) const
     }
 }
 
-void TextField::draw_text(const TextRenderer& renderer) const
+void TextField::draw_text(TextRenderer& renderer) const
 {
-    if (m_text.empty())
+    if (!m_text.empty())
     {
-        if (!m_focused)
-        {
-            renderer.draw(*m_style.font, m_settings.placeholder, text_position(), m_style.placeholder_color);
-        }
-
-        return;
+        renderer.add(m_visible_text, text_position(), m_style.text_color);
     }
-
-    // The characters that fit whole, from the first one shown.
-    std::size_t last_visible = m_first_visible;
-
-    while (last_visible < m_text.size() && text_width(m_first_visible, last_visible + 1) <= text_space())
+    else if (!m_focused)
     {
-        ++last_visible;
+        renderer.add(m_placeholder, text_position(), m_style.placeholder_color);
     }
-
-    const std::u32string_view visible = std::u32string_view { m_text }.substr(m_first_visible, last_visible - m_first_visible);
-
-    renderer.draw(*m_style.font, Utf8::encode(visible), text_position(), m_style.text_color);
 }
 
 std::string TextField::text() const
@@ -130,8 +120,10 @@ void TextField::set_text(const std::string_view text)
 
     m_caret         = m_text.size();
     m_first_visible = 0;
+    m_text_changed  = true;
 
     scroll_to_caret();
+    lay_out_visible_text();
 }
 
 bool TextField::submitted() const
@@ -221,6 +213,8 @@ void TextField::edit(const platform::WindowInput& input)
     {
         show_caret();
     }
+
+    m_text_changed = m_text_changed || m_changed;
 }
 
 std::size_t TextField::previous_word_start() const
@@ -327,4 +321,38 @@ float TextField::text_space() const
 void TextField::show_caret()
 {
     m_caret_moved = std::chrono::steady_clock::now();
+}
+
+void TextField::lay_out_visible_text()
+{
+    if (!m_text_changed && m_first_visible == m_laid_out_first && text_space() == m_laid_out_space)
+    {
+        return;
+    }
+
+    m_text_changed   = false;
+    m_laid_out_first = m_first_visible;
+    m_laid_out_space = text_space();
+
+    std::size_t last_visible = m_first_visible;
+
+    while (last_visible < m_text.size() && text_width(m_first_visible, last_visible + 1) <= text_space())
+    {
+        ++last_visible;
+    }
+
+    const std::u32string_view visible = std::u32string_view { m_text }.substr(m_first_visible, last_visible - m_first_visible);
+
+    // Only lays it out again if it differs.
+    m_visible_text.set_text(Utf8::encode(visible));
+}
+
+const FontAtlas& TextField::font_of(const style& style)
+{
+    if (style.font == nullptr)
+    {
+        throw std::runtime_error("A text field needs a font");
+    }
+
+    return *style.font;
 }

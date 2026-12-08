@@ -38,6 +38,7 @@ public:
     // Clears the given buffers. The color comes from glClearColor.
     static void clear(ClearBuffer buffers);
 
-    // Draws primitives from the bound vertex array's index buffer, which must hold 32-bit indices.
-    static void draw_indexed(Primitive primitive, GLsizei index_count);
+    // Draws primitives from the bound vertex array's index buffer, which must hold 32-bit indices, starting at
+    // the index first_index.
+    static void draw_indexed(Primitive primitive, GLsizei index_count, GLsizei first_index = 0);
 };

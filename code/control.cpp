@@ -29,7 +29,7 @@ void Control::draw_sprites(const SpriteRenderer&) const
 {
 }
 
-void Control::draw_text(const TextRenderer&) const
+void Control::draw_text(TextRenderer&) const
 {
 }
 

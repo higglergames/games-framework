@@ -8,18 +8,23 @@ Checkbox::Checkbox(const settings& settings, const style& style)
     {
         throw std::runtime_error(std::format("The checkbox '{}' needs an atlas and a sprite for each state", settings.label));
     }
+
+    if (style.font != nullptr)
+    {
+        m_label.emplace(*style.font, settings.label);
+    }
 }
 
 math::vec2 Checkbox::preferred_size() const
 {
     const math::vec2 box = box_size();
 
-    if (m_style.font == nullptr || m_settings.label.empty())
+    if (!m_label || m_settings.label.empty())
     {
         return box;
     }
 
-    const math::vec2 label_size = TextRenderer::measure(*m_style.font, m_settings.label);
+    const math::vec2& label_size = m_label->size();
 
     return { box.x + m_style.spacing + std::ceil(label_size.x), std::max(box.y, std::ceil(label_size.y)) };
 }
@@ -48,14 +53,14 @@ void Checkbox::draw_sprites(const SpriteRenderer& renderer) const
     renderer.draw(*m_style.atlas, sprite, { .position = corner, .pivot = { 0.0f, 0.0f } });
 }
 
-void Checkbox::draw_text(const TextRenderer& renderer) const
+void Checkbox::draw_text(TextRenderer& renderer) const
 {
-    if (m_style.font == nullptr || m_settings.label.empty())
+    if (!m_label || m_settings.label.empty())
     {
         return;
     }
 
-    const math::vec2 label_size = TextRenderer::measure(*m_style.font, m_settings.label);
+    const math::vec2& label_size = m_label->size();
 
     // Beside the box, centred down the control, on whole pixels so the glyphs stay sharp.
     const math::vec2 label_position
@@ -64,7 +69,7 @@ void Checkbox::draw_text(const TextRenderer& renderer) const
         std::round(position().y + (size().y - label_size.y) / 2.0f)
     };
 
-    renderer.draw(*m_style.font, m_settings.label, label_position, m_style.label_color);
+    renderer.add(*m_label, label_position, m_style.label_color);
 }
 
 bool Checkbox::checked() const
@@ -82,9 +87,14 @@ void Checkbox::set_checked(const bool checked)
     m_settings.checked = checked;
 }
 
-void Checkbox::set_label(std::string label)
+void Checkbox::set_label(const std::string_view label)
 {
-    m_settings.label = std::move(label);
+    m_settings.label = label;
+
+    if (m_label)
+    {
+        m_label->set_text(label);
+    }
 }
 
 math::vec2 Checkbox::box_size() const

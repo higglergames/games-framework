@@ -3,6 +3,7 @@
 #include "clickable.hpp"
 #include "core/rgb.hpp"
 #include "font_atlas.hpp"
+#include "text_layout.hpp"
 #include "sprite_atlas.hpp"
 
 // A control with a label that does something when it is clicked, as Clickable says.
@@ -51,11 +52,14 @@ public:
     [[nodiscard]] math::vec2 preferred_size() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
-    void draw_text(const TextRenderer& renderer) const override;
+    void draw_text(TextRenderer& renderer) const override;
 
-    void set_label(std::string label);
+    void set_label(std::string_view label);
 
 private:
     settings m_settings;
     style    m_style;
+
+    // The label laid out in the style's font, if there is one.
+    std::optional<TextLayout> m_label;
 };
