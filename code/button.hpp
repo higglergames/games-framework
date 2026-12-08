@@ -1,28 +1,14 @@
 #pragma once
 
-#include "control.hpp"
+#include "clickable.hpp"
 #include "core/rgb.hpp"
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 
-// How a button looks at the moment.
-enum class ButtonState
-{
-    // The mouse is elsewhere.
-    Normal,
-
-    // The mouse is over it, or it is held down with the mouse moved off, ready to click if the mouse comes back.
-    Hovered,
-
-    // The left mouse button went down on it and is still down, with the mouse over it.
-    Pressed
-};
-
-// A control with a label that does something when it is clicked: the left mouse button pressed and released over
-// it. Moving off before releasing cancels the click, as with buttons everywhere.
+// A control with a label that does something when it is clicked, as Clickable says.
 //
 // It is drawn with a sprite for each state, nine-sliced to its size, and its label centred on it.
-class Button : public Control
+class Button : public Clickable
 {
 public:
     // The sprites, font and colors of a button, which many buttons can share.
@@ -64,29 +50,12 @@ public:
 
     [[nodiscard]] math::vec2 preferred_size() const override;
 
-    void update(const platform::WindowInput& input) override;
-
-    [[nodiscard]] bool has_mouse() const override;
-
     void draw_sprites(const SpriteRenderer& renderer) const override;
     void draw_text(const TextRenderer& renderer) const override;
-
-    // Whether it was clicked at the last update.
-    [[nodiscard]] bool clicked() const;
-
-    [[nodiscard]] ButtonState state() const;
 
     void set_label(std::string label);
 
 private:
     settings m_settings;
     style    m_style;
-
-    // Over the button at the last update.
-    bool m_hovered { };
-
-    // The left mouse button went down on the button and hasn't been released since.
-    bool m_held { };
-
-    bool m_clicked { };
 };

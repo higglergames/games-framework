@@ -1,5 +1,6 @@
 #include "button.hpp"
 #include "camera.hpp"
+#include "checkbox.hpp"
 #include "commands.hpp"
 #include "font_atlas.hpp"
 #include "framebuffer.hpp"
@@ -173,7 +174,7 @@ int main()
 
         // A panel in the top right corner that controls the star: a column with a title, a row with a text field
         // and a button that rename it, a row of buttons that stop and turn it around, its speed, and a row of
-        // buttons that change the speed.
+        // buttons that change the speed, and checkboxes that show and hide the icons and the status text.
         const Button::style button_style
         {
             .atlas   = &sprite_atlas,
@@ -240,6 +241,21 @@ int main()
         LayoutGroup& speed_row     = star_panel.add<LayoutGroup>(button_row);
         Button&      slower_button = speed_row.add<Button>(Button::settings { .label = "Slower", .minimum_size = row_button_size }, button_style);
         Button&      faster_button = speed_row.add<Button>(Button::settings { .label = "Faster", .minimum_size = row_button_size }, button_style);
+
+        const Checkbox::style checkbox_style
+        {
+            .atlas             = &sprite_atlas,
+            .unchecked         = &sprite_atlas.find("ui/checkbox"),
+            .unchecked_hovered = &sprite_atlas.find("ui/checkbox_hovered"),
+            .checked           = &sprite_atlas.find("ui/checkbox_checked"),
+            .checked_hovered   = &sprite_atlas.find("ui/checkbox_checked_hovered"),
+            .font              = font_atlas ? &*font_atlas : nullptr
+        };
+
+        // Lined up on the left, in their own column.
+        LayoutGroup& options_column = star_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Vertical, .alignment = LayoutAlignment::Start, .spacing = 6.0f });
+        Checkbox&    show_icons     = options_column.add<Checkbox>(Checkbox::settings { .label = "Show the icons", .checked = true }, checkbox_style);
+        Checkbox&    show_status    = options_column.add<Checkbox>(Checkbox::settings { .label = "Show the status", .checked = true }, checkbox_style);
 
         // At its size, in the top right corner. Again after its labels change, since that can change its size.
         const auto arrange_star_panel = [&star_panel, &window_manager]
@@ -512,7 +528,10 @@ int main()
             overlay_pipeline.apply();
 
             // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
-            // mirrored, pointing at the panel, and the panel that controls the star.
+            // mirrored, pointing at the panel, when they are shown, and the panel that controls the star.
+            sprite_program.use();
+
+            if (show_icons.checked())
             {
                 const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
 
@@ -526,10 +545,10 @@ int main()
                     { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
                 }};
 
-                sprite_program.use();
                 sprite_renderer.draw(sprite_atlas, demo);
-                star_panel.draw_sprites(sprite_renderer);
             }
+
+            star_panel.draw_sprites(sprite_renderer);
 
             if (font_atlas)
             {
@@ -541,8 +560,11 @@ int main()
                     selected != nullptr ? selected->name() : "nothing",
                     hovered ? hovered->object->name() : "nothing");
 
-                text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
-                text_renderer.draw(*font_atlas, status, status_position, text_color);
+                if (show_status.checked())
+                {
+                    text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
+                    text_renderer.draw(*font_atlas, status, status_position, text_color);
+                }
 
                 star_panel.draw_text(text_renderer);
             }

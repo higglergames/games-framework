@@ -26,44 +26,15 @@ math::vec2 Button::preferred_size() const
     };
 }
 
-void Button::update(const platform::WindowInput& input)
-{
-    // A mouse button held down since before the mouse came over the button is dragging something else, such as
-    // the camera, which the button leaves alone.
-    const bool mouse_free = m_held || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
-
-    const std::optional<math::vec2> mouse = mouse_position(input);
-
-    m_hovered = mouse_free && mouse && contains(*mouse);
-    m_clicked = false;
-
-    if (m_hovered && input.was_mouse_button_pressed(platform::MouseButton::Left))
-    {
-        m_held = true;
-    }
-
-    // Released this frame: a click if the mouse is still over the button.
-    if (m_held && !input.is_mouse_button_down(platform::MouseButton::Left))
-    {
-        m_held    = false;
-        m_clicked = m_hovered;
-    }
-}
-
-bool Button::has_mouse() const
-{
-    return m_hovered || m_held;
-}
-
 void Button::draw_sprites(const SpriteRenderer& renderer) const
 {
     const SpriteAtlas::sprite* sprite { };
 
     switch (state())
     {
-        case ButtonState::Normal:  sprite = m_style.normal;  break;
-        case ButtonState::Hovered: sprite = m_style.hovered; break;
-        case ButtonState::Pressed: sprite = m_style.pressed; break;
+        case ClickState::Normal:  sprite = m_style.normal;  break;
+        case ClickState::Hovered: sprite = m_style.hovered; break;
+        case ClickState::Pressed: sprite = m_style.pressed; break;
     }
 
     renderer.draw_sliced(*m_style.atlas, *sprite, position(), size(), m_style.border);
@@ -85,27 +56,12 @@ void Button::draw_text(const TextRenderer& renderer) const
         std::round(position().y + (size().y - label_size.y) / 2.0f)
     };
 
-    if (state() == ButtonState::Pressed)
+    if (state() == ClickState::Pressed)
     {
         label_position = label_position + m_style.pressed_offset;
     }
 
     renderer.draw(*m_style.font, m_settings.label, label_position, m_style.label_color);
-}
-
-bool Button::clicked() const
-{
-    return m_clicked;
-}
-
-ButtonState Button::state() const
-{
-    if (m_held && m_hovered)
-    {
-        return ButtonState::Pressed;
-    }
-
-    return has_mouse() ? ButtonState::Hovered : ButtonState::Normal;
 }
 
 void Button::set_label(std::string label)
