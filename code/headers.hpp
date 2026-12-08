@@ -19,6 +19,7 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <optional>
 #include <print>
 #include <ranges>

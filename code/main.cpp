@@ -12,6 +12,8 @@
 #include "shader_program.hpp"
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
+#include "sprite_atlas.hpp"
+#include "sprite_renderer.hpp"
 #include "text_file.hpp"
 #include "text_renderer.hpp"
 #include "platforms/window_manager.hpp"
@@ -89,6 +91,10 @@ int main()
         const ShaderStage text_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "text.frag" } };
         const ShaderProgram text_program { opengl, text_vertex_stage, text_fragment_stage };
 
+        const ShaderStage sprite_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "sprite.vert" } };
+        const ShaderStage sprite_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "sprite.frag" } };
+        const ShaderProgram sprite_program { opengl, sprite_vertex_stage, sprite_fragment_stage };
+
         std::println("Loaded shaders from {}", shaders_directory.string());
 
         const std::filesystem::path models_directory = executable_directory() / "models";
@@ -126,6 +132,30 @@ int main()
             std::println("No font at {}, so there will be no text", font_path.string());
         }
 
+        // The images in the sprites folder, packed into one texture, kept beside the app so later starts don't
+        // pack them again.
+        const std::filesystem::path sprites_directory = executable_directory() / "sprites";
+        const std::filesystem::path sprite_cache_path  = executable_directory() / "cache" / "sprites.png";
+
+        const SpriteAtlas sprite_atlas { opengl, sprites_directory, sprite_cache_path, { } };
+
+        if (sprite_atlas.loaded_from_cache())
+        {
+            std::println("Loaded the atlas of {} sprites from {}", sprite_atlas.sprites().size(), sprite_cache_path.string());
+        }
+        else
+        {
+            std::println("Packed {} sprites from {} into a {} x {} atlas", sprite_atlas.sprites().size(), sprites_directory.string(), sprite_atlas.width(), sprite_atlas.height());
+        }
+
+        // The sprites the demo in the bottom left corner draws.
+        const SpriteAtlas::sprite& panel_sprite = sprite_atlas.find("ui/panel");
+        const SpriteAtlas::sprite& heart_sprite = sprite_atlas.find("icons/heart");
+        const SpriteAtlas::sprite& coin_sprite  = sprite_atlas.find("icons/coin");
+        const SpriteAtlas::sprite& gem_sprite   = sprite_atlas.find("icons/gem");
+        const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
+        const SpriteAtlas::sprite& arrow_sprite = sprite_atlas.find("icons/arrow");
+
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z.
         Scene scene;
@@ -140,8 +170,8 @@ int main()
         // still hide each other. Its rings are seen from inside too, so no faces are culled.
         const Pipeline gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
 
-        // Text goes over everything, with its partly covered edge pixels blended into what is behind.
-        const Pipeline text_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
+        // Sprites and text go over everything, with their partly covered edge pixels blended into what is behind.
+        const Pipeline overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
 
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
@@ -195,6 +225,14 @@ int main()
         TextRenderer text_renderer { opengl, { } };
         text_renderer.set_viewport_size(window_events.width(), window_events.height());
 
+        SpriteRenderer sprite_renderer { opengl, { } };
+        sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
+
+        // The star in the demo turns once every 4 seconds.
+        constexpr float STAR_TURNS_PER_SECOND = 0.25f;
+
+        const auto start_time = std::chrono::steady_clock::now();
+
         // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
         // linear color.
         constexpr core::rgb text_color        { 1.0f, 1.0f, 1.0f };
@@ -235,6 +273,7 @@ int main()
                 camera.set_aspect_ratio(window_aspect_ratio());
                 gizmo.set_viewport_height(window_events.height());
                 text_renderer.set_viewport_size(window_events.width(), window_events.height());
+                sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
             }
 
             camera_controller.update(window_manager.input(), camera);
@@ -330,9 +369,33 @@ int main()
                 gizmo.draw(renderer, camera, *selected);
             }
 
+            overlay_pipeline.apply();
+
+            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
+            // mirrored, pointing at the panel.
+            {
+                const float seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
+                const float bottom  = static_cast<float>(window_events.height()) - 16.0f;
+
+                const math::vec2 panel_corner { 16.0f, bottom - static_cast<float>(panel_sprite.height) };
+                const float      panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
+
+                const std::array<SpriteRenderer::sprite_draw, 6> demo
+                {{
+                    { .sprite = &panel_sprite, .placement = { .position = panel_corner, .pivot = { 0.0f, 0.0f } } },
+                    { .sprite = &heart_sprite, .placement = { .position = { panel_corner.x + 40.0f, panel_middle } } },
+                    { .sprite = &coin_sprite,  .placement = { .position = { panel_corner.x + 100.0f, panel_middle } } },
+                    { .sprite = &gem_sprite,   .placement = { .position = { panel_corner.x + 160.0f, panel_middle } } },
+                    { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = seconds * STAR_TURNS_PER_SECOND * 2.0f * std::numbers::pi_v<float> } },
+                    { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
+                }};
+
+                sprite_program.use();
+                sprite_renderer.draw(sprite_atlas, demo);
+            }
+
             if (font_atlas)
             {
-                text_pipeline.apply();
                 text_program.use();
 
                 const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}",

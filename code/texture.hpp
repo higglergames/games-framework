@@ -66,7 +66,7 @@ public:
     // Bind a TextureSampler to the same unit to set how it is read.
     void bind(GLuint unit) const;
 
-    [[nodiscard]] GLsizei       width() const;
+    [[nodiscard]] GLsizei        width() const;
     [[nodiscard]] GLsizei       height() const;
     [[nodiscard]] TextureFormat format() const;
 

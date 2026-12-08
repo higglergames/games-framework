@@ -1,5 +1,6 @@
 #include "font_atlas.hpp"
 
+#include "fingerprint.hpp"
 #include "glyph_rasterizer.hpp"
 #include "line_parser.hpp"
 #include "png_file.hpp"
@@ -27,23 +28,6 @@ namespace
     // The version of the cache files this class makes. Raise it whenever the glyphs are filled or placed
     // differently, or the text changes, so older cache files are made again rather than used.
     constexpr int CACHE_VERSION = 1;
-
-    // A number that changes whenever the font file does (64-bit FNV-1a), to tell whether a cache file was made
-    // from it, as 16 hexadecimal digits.
-    [[nodiscard]] std::string fingerprint(const std::span<const std::byte> data)
-    {
-        constexpr std::uint64_t OFFSET_BASIS = 0xCBF29CE484222325;
-        constexpr std::uint64_t PRIME        = 0x100000001B3;
-
-        std::uint64_t hash = OFFSET_BASIS;
-
-        for (const std::byte value : data)
-        {
-            hash = (hash ^ std::to_integer<std::uint64_t>(value)) * PRIME;
-        }
-
-        return std::format("{:016x}", hash);
-    }
 
     // Reads a cache file's text, one line at a time:
     //
@@ -240,7 +224,12 @@ bool FontAtlas::loaded_from_cache() const
 
 FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::filesystem::path& cache_path)
 {
-    const std::string font_fingerprint = fingerprint(font_file.content());
+    // Changes whenever the font file does.
+    Fingerprint fingerprint;
+
+    fingerprint.add(font_file.content());
+
+    const std::string font_fingerprint = fingerprint.to_string();
 
     try
     {
