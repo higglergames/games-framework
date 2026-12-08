@@ -18,6 +18,7 @@ namespace platform
         Right     = VK_RIGHT,
         Delete    = VK_DELETE,
         E         = 'E',
+        K         = 'K',
         W         = 'W'
     };
 

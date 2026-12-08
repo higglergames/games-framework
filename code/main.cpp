@@ -1,5 +1,6 @@
 #include "button.hpp"
 #include "camera.hpp"
+#include "camera_timeline.hpp"
 #include "checkbox.hpp"
 #include "commands.hpp"
 #include "font_atlas.hpp"
@@ -57,14 +58,20 @@ namespace
     }
 }
 
-int main()
+int main(const int argc, char* argv[])
 {
     try
     {
+        // --showcase flies the camera along cinematics/showcase.txt, with only the scene on the screen, as a demo
+        // reel of the framework.
+        const std::vector<std::string_view> arguments(argv + 1, argv + argc);
+
+        const bool showcase_mode = std::ranges::contains(arguments, std::string_view { "--showcase" });
+
         platform::WindowManager window_manager
         {
             {
-                .title   = L"Games Framework",
+                .title   = showcase_mode ? L"Games Framework - Showcase" : L"Games Framework",
                 .width   = 1920,
                 .height  = 1080,
                 .samples = 4
@@ -364,6 +371,24 @@ int main()
         // Middle mouse drag orbits, Shift + middle mouse drag pans and the wheel zooms.
         OrbitCameraController camera_controller { camera, { } };
 
+        // The showcase's camera moves. In the normal mode, K adds the camera where it is as a key at the end of the
+        // repository's copy, and of the one beside the executable so --showcase plays it without building again.
+        const std::filesystem::path showcase_path        = executable_directory() / "cinematics" / "showcase.txt";
+        const std::filesystem::path showcase_source_path = (std::filesystem::path { SOURCE_DIRECTORY } / "cinematics" / "showcase.txt").make_preferred();
+
+        // A new key goes this long after the last one, which can be changed in the file afterwards.
+        constexpr std::chrono::duration<float> RECORDED_KEY_GAP { 4.0f };
+
+        std::optional<CameraTimeline> showcase;
+        std::chrono::duration<float>  showcase_time { };
+
+        if (showcase_mode)
+        {
+            showcase.emplace(showcase_path);
+
+            std::println("Playing the showcase {}: {} keys over {:g} seconds{}", showcase_path.string(), showcase->key_count(), showcase->end().count(), showcase->loops() ? ", looping" : "");
+        }
+
         // Left click selects the object under the mouse, and the gizmo moves or turns it.
         Gizmo        gizmo { opengl, { } };
         SceneObject* selected { };
@@ -456,7 +481,10 @@ int main()
             // Fading out over the scene, which is already running.
             splash.update(window_manager.input());
 
-            camera_controller.update(window_manager.input(), camera);
+            if (!showcase)
+            {
+                camera_controller.update(window_manager.input(), camera);
+            }
 
             ++frame_count;
 
@@ -474,12 +502,50 @@ int main()
 
             last_frame = now;
 
+            // The showcase's camera, from when the scene starts to show.
+            if (showcase)
+            {
+                showcase_time += std::chrono::duration<float> { frame_seconds * showcase->speed() };
+
+                const CameraTimeline::pose pose = showcase->sample(showcase_time);
+
+                camera.set_position(pose.position);
+                camera.set_target(pose.target);
+
+                if (!showcase->loops() && showcase_time >= showcase->end())
+                {
+                    window_manager.events().request_close();
+                }
+            }
+
             // Where the demo's panel of icons goes, in the bottom left corner.
             const math::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
 
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
-            star_panel.update(input);
+
+            // The interface is hidden in the showcase, so it takes no input either.
+            if (!showcase)
+            {
+                star_panel.update(input);
+            }
+
+            if (!showcase && input.was_key_pressed(platform::Key::K) && !star_panel.has_keyboard())
+            {
+                try
+                {
+                    const std::chrono::duration<float> time = CameraTimeline::record(showcase_source_path, camera, RECORDED_KEY_GAP);
+
+                    std::filesystem::create_directories(showcase_path.parent_path());
+                    std::filesystem::copy_file(showcase_source_path, showcase_path, std::filesystem::copy_options::overwrite_existing);
+
+                    std::println("Recorded a showcase key at {:g} seconds in {}", time.count(), showcase_source_path.string());
+                }
+                catch (const std::exception& exception)
+                {
+                    std::println(stderr, "Couldn't record a showcase key: {}", exception.what());
+                }
+            }
 
             if (star_name_field != nullptr && (star_name_field->submitted() || rename_button->clicked()))
             {
@@ -520,7 +586,7 @@ int main()
             // From the camera through the mouse.
             std::optional<math::ray> mouse_ray;
 
-            if (input.has_mouse_position() && !star_panel.has_mouse())
+            if (!showcase && input.has_mouse_position() && !star_panel.has_mouse())
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
@@ -539,7 +605,7 @@ int main()
                 hovered = scene.raycast(*mouse_ray);
             }
 
-            if (!gizmo_has_mouse && !star_panel.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
+            if (!showcase && !gizmo_has_mouse && !star_panel.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
             {
                 selected = hovered ? hovered->object : nullptr;
 
@@ -600,77 +666,81 @@ int main()
 
             overlay_pipeline.apply();
 
-            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
-            // mirrored, pointing at the panel, when they are shown, and the panel that controls the star.
-            sprite_program.use();
-
-            if (show_icons.checked())
+            // The showcase shows only the scene.
+            if (!showcase)
             {
-                const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
+                // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
+                // mirrored, pointing at the panel, when they are shown, and the panel that controls the star.
+                sprite_program.use();
 
-                const std::array<SpriteRenderer::sprite_draw, 6> demo
-                {{
-                    { .sprite = &panel_sprite, .placement = { .position = panel_corner, .pivot = { 0.0f, 0.0f } } },
-                    { .sprite = &heart_sprite, .placement = { .position = { panel_corner.x + 40.0f, panel_middle } } },
-                    { .sprite = &coin_sprite,  .placement = { .position = { panel_corner.x + 100.0f, panel_middle } } },
-                    { .sprite = &gem_sprite,   .placement = { .position = { panel_corner.x + 160.0f, panel_middle } } },
-                    { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = star_angle } },
-                    { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
-                }};
-
-                sprite_renderer.draw(sprite_atlas, demo);
-            }
-
-            star_panel.draw_sprites(sprite_renderer);
-
-            if (font_atlas)
-            {
-                text_program.use();
-
-                const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}",
-                    frames_per_second,
-                    gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
-                    selected != nullptr ? selected->name() : "nothing",
-                    hovered ? hovered->object->name() : "nothing");
-
-                status_layout->set_text(status);
-
-                if (show_status.checked())
+                if (show_icons.checked())
                 {
-                    text_renderer.add(*status_layout, status_position + shadow_offset, text_shadow_color);
-                    text_renderer.add(*status_layout, status_position, text_color);
+                    const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
+
+                    const std::array<SpriteRenderer::sprite_draw, 6> demo
+                    {{
+                        { .sprite = &panel_sprite, .placement = { .position = panel_corner, .pivot = { 0.0f, 0.0f } } },
+                        { .sprite = &heart_sprite, .placement = { .position = { panel_corner.x + 40.0f, panel_middle } } },
+                        { .sprite = &coin_sprite,  .placement = { .position = { panel_corner.x + 100.0f, panel_middle } } },
+                        { .sprite = &gem_sprite,   .placement = { .position = { panel_corner.x + 160.0f, panel_middle } } },
+                        { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = star_angle } },
+                        { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
+                    }};
+
+                    sprite_renderer.draw(sprite_atlas, demo);
                 }
 
-                if (selected != nullptr)
+                star_panel.draw_sprites(sprite_renderer);
+
+                if (font_atlas)
                 {
-                    if (const std::optional<Gizmo::drag_amount> amount = gizmo.dragged(camera, *selected))
+                    text_program.use();
+
+                    const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}",
+                        frames_per_second,
+                        gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
+                        selected != nullptr ? selected->name() : "nothing",
+                        hovered ? hovered->object->name() : "nothing");
+
+                    status_layout->set_text(status);
+
+                    if (show_status.checked())
                     {
-                        if (const std::optional<math::vec2> point = camera.screen_point(amount->anchor))
+                        text_renderer.add(*status_layout, status_position + shadow_offset, text_shadow_color);
+                        text_renderer.add(*status_layout, status_position, text_color);
+                    }
+
+                    if (selected != nullptr)
+                    {
+                        if (const std::optional<Gizmo::drag_amount> amount = gizmo.dragged(camera, *selected))
                         {
-                            gizmo_label->set_text(amount->label());
-
-                            // Up and to the right of the handle, kept inside the window.
-                            const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
-                            const math::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
-                            const math::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
-
-                            const math::vec2 label_position
+                            if (const std::optional<math::vec2> point = camera.screen_point(amount->anchor))
                             {
-                                std::clamp(anchor.x + label_offset.x, 4.0f, std::max(4.0f, window_size.x - gizmo_label->size().x - 4.0f)),
-                                std::clamp(anchor.y + label_offset.y, 4.0f, std::max(4.0f, window_size.y - gizmo_label->size().y - 4.0f))
-                            };
+                                gizmo_label->set_text(amount->label());
 
-                            // Like the status text, which reads on the sky and the scene alike.
-                            text_renderer.add(*gizmo_label, label_position + shadow_offset, text_shadow_color);
-                            text_renderer.add(*gizmo_label, label_position, text_color);
+                                // Up and to the right of the handle, kept inside the window.
+                                const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
+                                const math::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
+                                const math::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
+
+                                const math::vec2 label_position
+                                {
+                                    std::clamp(anchor.x + label_offset.x, 4.0f, std::max(4.0f, window_size.x - gizmo_label->size().x - 4.0f)),
+                                    std::clamp(anchor.y + label_offset.y, 4.0f, std::max(4.0f, window_size.y - gizmo_label->size().y - 4.0f))
+                                };
+
+                                // Like the status text, which reads on the sky and the scene alike.
+                                text_renderer.add(*gizmo_label, label_position + shadow_offset, text_shadow_color);
+                                text_renderer.add(*gizmo_label, label_position, text_color);
+                            }
                         }
                     }
+
+                    star_panel.draw_text(text_renderer);
+
+                    // Everything added above, in one draw call.
+                    text_renderer.draw();
                 }
-
-                star_panel.draw_text(text_renderer);
-
-                // Everything added above, in one draw call.
-                text_renderer.draw();
             }
 
             if (!splash.finished())

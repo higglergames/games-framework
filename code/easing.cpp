@@ -11,6 +11,26 @@ namespace
     // How long each of ElasticOut's swings takes, for t going from 0 to 1 over 10 units.
     constexpr float ELASTIC_PERIOD = 2.0f * std::numbers::pi_v<float> / 3.0f;
 
+    constexpr std::array<std::pair<Easing, std::string_view>, 16> NAMES
+    {{
+        { Easing::Linear,     "linear"       },
+        { Easing::Smoothstep, "smoothstep"   },
+        { Easing::SineIn,     "sine_in"      },
+        { Easing::SineOut,    "sine_out"     },
+        { Easing::SineInOut,  "sine_in_out"  },
+        { Easing::QuadIn,     "quad_in"      },
+        { Easing::QuadOut,    "quad_out"     },
+        { Easing::QuadInOut,  "quad_in_out"  },
+        { Easing::CubicIn,    "cubic_in"     },
+        { Easing::CubicOut,   "cubic_out"    },
+        { Easing::CubicInOut, "cubic_in_out" },
+        { Easing::BackIn,     "back_in"      },
+        { Easing::BackOut,    "back_out"     },
+        { Easing::BackInOut,  "back_in_out"  },
+        { Easing::ElasticOut, "elastic_out"  },
+        { Easing::BounceOut,  "bounce_out"   }
+    }};
+
     // A Bounce's arcs, from the classic Penner curve.
     constexpr float BOUNCE_SCALE   = 7.5625f;
     constexpr float BOUNCE_DIVISOR = 2.75f;
@@ -71,6 +91,20 @@ float Ease::apply(const Easing easing, const float t)
     }
 
     return x;
+}
+
+std::string_view Ease::name(const Easing easing)
+{
+    const auto found = std::ranges::find(NAMES, easing, &std::pair<Easing, std::string_view>::first);
+
+    return found != NAMES.end() ? found->second : "linear";
+}
+
+std::optional<Easing> Ease::from_name(const std::string_view name)
+{
+    const auto found = std::ranges::find(NAMES, name, &std::pair<Easing, std::string_view>::second);
+
+    return found != NAMES.end() ? std::optional { found->first } : std::nullopt;
 }
 
 float Ease::bounce_out(const float t)

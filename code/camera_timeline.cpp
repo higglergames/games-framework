@@ -1,0 +1,236 @@
+#include "camera_timeline.hpp"
+
+#include "line_parser.hpp"
+#include "text_file.hpp"
+
+constexpr int FILE_VERSION = 1;
+
+namespace
+{
+    // Reads a camera timeline's file, as CameraTimeline describes.
+    class CameraTimelineReader : public LineParser
+    {
+    public:
+        struct key
+        {
+            std::chrono::duration<float> time { };
+
+            math::vec3 position;
+            math::vec3 target;
+
+            Easing easing { Easing::Linear };
+        };
+
+        struct result
+        {
+            TimelineCurve curve { TimelineCurve::Smooth };
+            bool          loop  { };
+            float         speed { 1.0f };
+
+            std::vector<key> keys;
+        };
+
+        explicit CameraTimelineReader(const TextFile& file)
+            : LineParser(file.path())
+        {
+            parse(file.content());
+        }
+
+        [[nodiscard]] result take_result()
+        {
+            return std::move(m_result);
+        }
+
+    private:
+        void parse_line(std::string_view line) override
+        {
+            const std::string_view keyword = take_word(line);
+
+            if (keyword.empty())
+            {
+                return;
+            }
+
+            if (!m_has_version && keyword != "version")
+            {
+                fail("The first line isn't the version");
+            }
+
+            if (keyword == "version")
+            {
+                if (const std::string_view version = take_word(line); version != std::format("{}", FILE_VERSION))
+                {
+                    fail(std::format("Version {} can't be read, only {}", version, FILE_VERSION));
+                }
+
+                m_has_version = true;
+            }
+            else if (keyword == "curve")
+            {
+                const std::string_view curve = take_word(line);
+
+                if (curve == "smooth")
+                {
+                    m_result.curve = TimelineCurve::Smooth;
+                }
+                else if (curve == "linear")
+                {
+                    m_result.curve = TimelineCurve::Linear;
+                }
+                else
+                {
+                    fail(std::format("Unknown curve '{}', which is smooth or linear", curve));
+                }
+            }
+            else if (keyword == "loop")
+            {
+                m_result.loop = true;
+            }
+            else if (keyword == "speed")
+            {
+                m_result.speed = parse_float(take_word(line));
+
+                if (m_result.speed <= 0.0f)
+                {
+                    fail("The speed has to be more than 0");
+                }
+            }
+            else if (keyword == "key")
+            {
+                key key;
+
+                key.time     = std::chrono::duration<float> { parse_float(take_word(line)) };
+                key.position = take_vec3(line);
+                key.target   = take_vec3(line);
+
+                if (const std::string_view easing = take_word(line); !easing.empty())
+                {
+                    const std::optional<Easing> found = Ease::from_name(easing);
+
+                    if (!found)
+                    {
+                        fail(std::format("Unknown easing '{}'", easing));
+                    }
+
+                    key.easing = *found;
+                }
+
+                if (key.time.count() < 0.0f)
+                {
+                    fail("A key's time can't be before 0");
+                }
+
+                m_result.keys.push_back(key);
+            }
+            else
+            {
+                fail(std::format("Unknown keyword '{}'", keyword));
+            }
+
+            if (!trim(line).empty())
+            {
+                fail(std::format("'{}' is left over", trim(line)));
+            }
+        }
+
+        result m_result;
+        bool   m_has_version { };
+    };
+
+    CameraTimelineReader::result read(const std::filesystem::path& path)
+    {
+        return CameraTimelineReader { TextFile { path } }.take_result();
+    }
+}
+
+CameraTimeline::CameraTimeline(const std::filesystem::path& path)
+{
+    const CameraTimelineReader::result result = read(path);
+
+    if (result.keys.empty())
+    {
+        throw std::runtime_error(std::format("The camera timeline {} has no keys", path.string()));
+    }
+
+    const Timeline<math::vec3>::settings settings { .curve = result.curve, .loop = result.loop };
+
+    m_positions = Timeline<math::vec3> { settings };
+    m_targets   = Timeline<math::vec3> { settings };
+    m_speed     = result.speed;
+
+    for (const CameraTimelineReader::key& key : result.keys)
+    {
+        m_positions.add({ .time = key.time, .value = key.position, .easing = key.easing });
+        m_targets.add({ .time = key.time, .value = key.target, .easing = key.easing });
+    }
+}
+
+CameraTimeline::pose CameraTimeline::sample(const std::chrono::duration<float> time) const
+{
+    return { .position = m_positions.sample(time), .target = m_targets.sample(time) };
+}
+
+float CameraTimeline::speed() const
+{
+    return m_speed;
+}
+
+bool CameraTimeline::loops() const
+{
+    return m_positions.timeline_settings().loop;
+}
+
+std::chrono::duration<float> CameraTimeline::end() const
+{
+    return m_positions.end();
+}
+
+std::size_t CameraTimeline::key_count() const
+{
+    return m_positions.keys().size();
+}
+
+std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path& path, const Camera& camera, const std::chrono::duration<float> gap)
+{
+    std::chrono::duration<float> time { };
+    std::string                  text;
+
+    if (std::filesystem::exists(path))
+    {
+        const CameraTimelineReader::result existing = read(path);
+
+        for (const CameraTimelineReader::key& key : existing.keys)
+        {
+            time = std::max(time, key.time + gap);
+        }
+
+        text = TextFile { path }.content();
+
+        if (!text.empty() && !text.ends_with('\n'))
+        {
+            text += '\n';
+        }
+    }
+    else
+    {
+        std::filesystem::create_directories(path.parent_path());
+
+        text = std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
+    }e
+
+    const math::vec3& position = camera.position();
+    const math::vec3& target   = camera.target();
+
+    text += std::format("key {:g}  {:.2f} {:.2f} {:.2f}  {:.2f} {:.2f} {:.2f}  linear\n", time.count(), position.x, position.y, position.z, target.x, target.y, target.z);
+
+    std::ofstream file { path, std::ios::binary };
+
+    file << text;
+
+    if (!file)
+    {
+        throw std::runtime_error(std::format("Couldn't write the camera timeline {}", path.string()));
+    }
+
+    return time;
+}

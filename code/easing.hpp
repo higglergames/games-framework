@@ -40,6 +40,12 @@ public:
     // at the start and 1 at the end, and may go past them on the way for Back and Elastic.
     [[nodiscard]] static float apply(Easing easing, float t);
 
+    // Its name in files, in lower case with underscores, such as "sine_in_out".
+    [[nodiscard]] static std::string_view name(Easing easing);
+
+    // The easing with the name, or nothing if there is none.
+    [[nodiscard]] static std::optional<Easing> from_name(std::string_view name);
+
 private:
     [[nodiscard]] static float bounce_out(float t);
 };

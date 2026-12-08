@@ -1,0 +1,17 @@
+# The showcase: the camera flies around the house in a loop, as CameraTimeline describes. Run the app with
+# --showcase to play it. In the normal mode, K adds the camera where it is as a key at the end of this file.
+#
+# key <seconds>  <camera x y z>  <looks at x y z>  <easing on the way to it>
+version 1
+curve smooth
+loop
+speed 1
+
+key 0    16 9 18      0 1.5 0      linear       # Wide, from the road
+key 6    -4 3 13      0 1.8 1      linear       # Down low by the road, towards the front
+key 10   1.2 1.8 7    0 1.4 2.5    sine_in_out  # Slowing to a stop at the front door
+key 14   -9 5 9       0 1.8 1      sine_in_out  # Pulling back
+key 18   -14 6 -3     0 2 0        linear       # Round the west side
+key 24   -2 13 -17    0 1 0        linear       # High over the back
+key 30   15 5 -6      1.5 3 -1     linear       # The east side, at the chimney
+key 36   16 9 18      0 1.5 0      linear       # Back to the start, which closes the loop
