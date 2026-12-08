@@ -1,0 +1,41 @@
+#pragma once
+
+#include "control.hpp"
+#include "core/rgb.hpp"
+#include "font_atlas.hpp"
+
+// Where text goes across its control when the control is wider than the text.
+enum class TextAlignment
+{
+    Left,
+    Centre,
+    Right
+};
+
+// A control that shows text, on one line or more.
+class Label : public Control
+{
+public:
+    struct settings
+    {
+        std::string text;
+
+        // In linear color, like the text renderer's.
+        core::rgb color { 1.0f, 1.0f, 1.0f };
+
+        TextAlignment alignment { TextAlignment::Left };
+    };
+
+    // The font must outlive the label.
+    Label(const FontAtlas& font, const settings& settings);
+
+    [[nodiscard]] math::vec2 preferred_size() const override;
+
+    void draw_text(const TextRenderer& renderer) const override;
+
+    void set_text(std::string text);
+
+private:
+    const FontAtlas& m_font;
+    settings         m_settings;
+};

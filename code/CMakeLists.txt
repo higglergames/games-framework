@@ -1,6 +1,6 @@
 add_executable(${PROJECT_NAME})
 
-target_sources(${PROJECT_NAME} PRIVATE big_endian_reader.cpp binary_file.cpp buffer.cpp button.cpp camera.cpp commands.cpp fingerprint.cpp font_atlas.cpp framebuffer.cpp geometry.cpp gizmo.cpp glyph_rasterizer.cpp image.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp png_file.cpp rectangle_packer.cpp renderbuffer.cpp renderer.cpp
+target_sources(${PROJECT_NAME} PRIVATE big_endian_reader.cpp binary_file.cpp buffer.cpp button.cpp camera.cpp commands.cpp control.cpp fingerprint.cpp font_atlas.cpp framebuffer.cpp geometry.cpp gizmo.cpp glyph_rasterizer.cpp image.cpp label.cpp layout_group.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp png_file.cpp rectangle_packer.cpp renderbuffer.cpp renderer.cpp
         scene.cpp scene_object.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp sprite_atlas.cpp sprite_renderer.cpp text_file.cpp text_renderer.cpp texture.cpp texture_sampler.cpp ttf_file.cpp vertex_array.cpp zlib.cpp
         mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/vec2.cpp mathematics/vec3.cpp
         platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)

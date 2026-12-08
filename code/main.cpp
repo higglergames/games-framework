@@ -4,6 +4,8 @@
 #include "font_atlas.hpp"
 #include "framebuffer.hpp"
 #include "gizmo.hpp"
+#include "label.hpp"
+#include "layout_group.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
 #include "orbit_camera_controller.hpp"
@@ -157,16 +159,74 @@ int main()
         const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
         const SpriteAtlas::sprite& arrow_sprite = sprite_atlas.find("icons/arrow");
 
-        // Above the panel, it stops and starts the star.
+        // The demo's star: how fast it turns, and which way.
+        constexpr float SLOWEST_STAR_SPEED = 1.0f / 16.0f;
+        constexpr float FASTEST_STAR_SPEED = 4.0f;
+
+        float star_angle     = 0.0f;
+        float star_speed     = 0.25f;
+        float star_direction = 1.0f;
+        bool  star_spinning  = true;
+
+        const auto star_speed_text = [&star_speed] { return std::format("{:g} turns per second", star_speed); };
+
+        // A panel in the top right corner that controls the star: a column with a title, a row of buttons that
+        // stop and turn it around, its speed, and a row of buttons that change the speed.
         const Button::style button_style
         {
+            .atlas   = &sprite_atlas,
             .normal  = &sprite_atlas.find("ui/button"),
             .hovered = &sprite_atlas.find("ui/button_hovered"),
             .pressed = &sprite_atlas.find("ui/button_pressed"),
-            .border  = 10.0f
+            .border  = 10.0f,
+            .font    = font_atlas ? &*font_atlas : nullptr
         };
 
-        Button star_button { { .label = "Stop the star", .size = { 160.0f, 40.0f } }, button_style };
+        // Buttons in a row are at least this size, so short labels give buttons of the same size.
+        const math::vec2 row_button_size { 100.0f, 36.0f };
+
+        LayoutGroup star_panel
+        {
+            {
+                .direction  = LayoutDirection::Vertical,
+                .alignment  = LayoutAlignment::Centre,
+                .spacing    = 10.0f,
+                .padding    = { 16.0f, 14.0f },
+                .atlas      = &sprite_atlas,
+                .background = &panel_sprite,
+                .border     = 10.0f
+            }
+        };
+
+        const LayoutGroup::settings button_row { .direction = LayoutDirection::Horizontal, .spacing = 8.0f };
+
+        Label* star_speed_label { };
+
+        if (font_atlas)
+        {
+            star_panel.add<Label>(*font_atlas, Label::settings { .text = "The star", .color = { 1.0f, 0.85f, 0.3f } });
+        }
+
+        LayoutGroup& spin_row       = star_panel.add<LayoutGroup>(button_row);
+        Button&      spin_button    = spin_row.add<Button>(Button::settings { .label = "Stop", .minimum_size = row_button_size }, button_style);
+        Button&      reverse_button = spin_row.add<Button>(Button::settings { .label = "Reverse", .minimum_size = row_button_size }, button_style);
+
+        if (font_atlas)
+        {
+            star_speed_label = &star_panel.add<Label>(*font_atlas, Label::settings { .text = star_speed_text() });
+        }
+
+        LayoutGroup& speed_row     = star_panel.add<LayoutGroup>(button_row);
+        Button&      slower_button = speed_row.add<Button>(Button::settings { .label = "Slower", .minimum_size = row_button_size }, button_style);
+        Button&      faster_button = speed_row.add<Button>(Button::settings { .label = "Faster", .minimum_size = row_button_size }, button_style);
+
+        // At its size, in the top right corner. Again after its labels change, since that can change its size.
+        const auto arrange_star_panel = [&star_panel, &window_manager]
+        {
+            const math::vec2 size = star_panel.preferred_size();
+
+            star_panel.arrange({ static_cast<float>(window_manager.events().width()) - 16.0f - size.x, 16.0f }, size);
+        };
 
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z.
@@ -240,12 +300,7 @@ int main()
         SpriteRenderer sprite_renderer { opengl, { } };
         sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
 
-        // The star in the demo turns once every 4 seconds while it spins.
-        constexpr float STAR_TURNS_PER_SECOND = 0.25f;
-
-        float star_angle    = 0.0f;
-        bool  star_spinning = true;
-        auto  last_frame    = std::chrono::steady_clock::now();
+        auto last_frame = std::chrono::steady_clock::now();
 
         // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
         // linear color.
@@ -308,27 +363,45 @@ int main()
 
             last_frame = now;
 
-            // Where the demo's panel goes, in the bottom left corner, and the button above it.
+            // Where the demo's panel of icons goes, in the bottom left corner.
             const math::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
 
-            star_button.set_position({ panel_corner.x, panel_corner.y - 12.0f - 40.0f });
+            // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
+            arrange_star_panel();
+            star_panel.update(input);
 
-            // The button gets the mouse first, so clicking it doesn't also select what is behind it.
-            if (star_button.update(input))
+            if (spin_button.clicked())
             {
                 star_spinning = !star_spinning;
-                star_button.set_label(star_spinning ? "Stop the star" : "Spin the star");
+                spin_button.set_label(star_spinning ? "Stop" : "Spin");
             }
+
+            if (reverse_button.clicked())
+            {
+                star_direction = -star_direction;
+            }
+
+            if (slower_button.clicked() || faster_button.clicked())
+            {
+                star_speed = std::clamp(slower_button.clicked() ? star_speed / 2.0f : star_speed * 2.0f, SLOWEST_STAR_SPEED, FASTEST_STAR_SPEED);
+
+                if (star_speed_label != nullptr)
+                {
+                    star_speed_label->set_text(star_speed_text());
+                }
+            }
+
+            arrange_star_panel();
 
             if (star_spinning)
             {
-                star_angle = std::fmod(star_angle + frame_seconds * STAR_TURNS_PER_SECOND * 2.0f * std::numbers::pi_v<float>, 2.0f * std::numbers::pi_v<float>);
+                star_angle = std::fmod(star_angle + star_direction * frame_seconds * star_speed * 2.0f * std::numbers::pi_v<float>, 2.0f * std::numbers::pi_v<float>);
             }
 
             // From the camera through the mouse.
             std::optional<math::ray> mouse_ray;
 
-            if (input.has_mouse_position() && !star_button.has_mouse())
+            if (input.has_mouse_position() && !star_panel.has_mouse())
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
@@ -336,7 +409,7 @@ int main()
             }
 
             // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
-            const bool gizmo_has_mouse = selected != nullptr && !star_button.has_mouse() && gizmo.update(input, mouse_ray, camera, *selected);
+            const bool gizmo_has_mouse = selected != nullptr && !star_panel.has_mouse() && gizmo.update(input, mouse_ray, camera, *selected);
 
             // The object under the mouse.
             std::optional<ray_hit> hovered;
@@ -346,7 +419,7 @@ int main()
                 hovered = scene.raycast(*mouse_ray);
             }
 
-            if (!gizmo_has_mouse && !star_button.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
+            if (!gizmo_has_mouse && !star_panel.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
             {
                 selected = hovered ? hovered->object : nullptr;
 
@@ -407,8 +480,8 @@ int main()
 
             overlay_pipeline.apply();
 
-            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it, an arrow,
-            // mirrored, pointing at the panel, and the button above it.
+            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
+            // mirrored, pointing at the panel, and the panel that controls the star.
             {
                 const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
 
@@ -424,7 +497,7 @@ int main()
 
                 sprite_program.use();
                 sprite_renderer.draw(sprite_atlas, demo);
-                star_button.draw(sprite_renderer, sprite_atlas);
+                star_panel.draw_sprites(sprite_renderer);
             }
 
             if (font_atlas)
@@ -440,7 +513,7 @@ int main()
                 text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
                 text_renderer.draw(*font_atlas, status, status_position, text_color);
 
-                star_button.draw_label(text_renderer, *font_atlas);
+                star_panel.draw_text(text_renderer);
             }
 
             window_manager.context().swap_buffers();
