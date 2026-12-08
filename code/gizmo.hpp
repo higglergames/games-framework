@@ -56,6 +56,27 @@ public:
 
     [[nodiscard]] GizmoMode mode() const;
 
+    // What the handle being dragged has done to the object so far.
+    struct drag_amount
+    {
+        GizmoMode   mode { };
+        std::size_t axis { };
+
+        // How far the object has moved along the axis, in world units, or turned around it, in radians,
+        // counter-clockwise looking from the axis's tip towards the object.
+        float amount { };
+
+        // Where the mouse holds the handle, in the world: the arrow's tip, or the point of the ring under the
+        // mouse. Labels go beside it.
+        math::vec3 anchor;
+
+        // Such as "x +1.25" or "y -45.0°", in UTF-8.
+        [[nodiscard]] std::string label() const;
+    };
+
+    // What the drag has done so far, or nothing if no handle is being dragged.
+    [[nodiscard]] std::optional<drag_amount> dragged(const Camera& camera, const SceneObject& object) const;
+
 private:
     // A handle being dragged, and the object as it was when the drag started.
     struct drag
@@ -67,8 +88,9 @@ private:
         math::mat4 start_rotation;
 
         // When moving: how far along the axis, from start_position, the mouse ray came closest when the drag
-        // started.
+        // started, and how far the object has moved since.
         float start_offset { };
+        float distance     { };
 
         // When turning: from the object towards where the mouse ray crossed the ring's plane at the last update,
         // length 1, and the angle turned since the drag started.

@@ -104,6 +104,46 @@ void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObje
     }
 }
 
+std::string Gizmo::drag_amount::label() const
+{
+    if (mode == GizmoMode::Translate)
+    {
+        return std::format("{} {:+.2f}", AXIS_NAMES[axis], amount);
+    }
+
+    // The degree sign spelled out in UTF-8, so it doesn't depend on how the compiler reads this file.
+    return std::format("{} {:+.1f}\xC2\xB0", AXIS_NAMES[axis], math::radians_to_degrees(amount));
+}
+
+std::optional<Gizmo::drag_amount> Gizmo::dragged(const Camera& camera, const SceneObject& object) const
+{
+    if (!m_drag)
+    {
+        return std::nullopt;
+    }
+
+    const float handle_size = size(camera, object);
+
+    if (m_mode == GizmoMode::Translate)
+    {
+        return drag_amount
+        {
+            .mode   = m_mode,
+            .axis   = m_drag->axis,
+            .amount = m_drag->distance,
+            .anchor = object.position() + AXES[m_drag->axis] * handle_size
+        };
+    }
+
+    return drag_amount
+    {
+        .mode   = m_mode,
+        .axis   = m_drag->axis,
+        .amount = m_drag->angle,
+        .anchor = m_drag->start_position + m_drag->previous_direction * handle_size
+    };
+}
+
 GizmoMode Gizmo::mode() const
 {
     return m_mode;
@@ -238,7 +278,9 @@ void Gizmo::continue_drag(const math::ray& ray, SceneObject& object)
         // The point of the axis under the mouse stays under the mouse.
         if (const std::optional<float> offset = ray.closest_on_line(current.start_position, axis))
         {
-            object.set_position(current.start_position + axis * (*offset - current.start_offset));
+            current.distance = *offset - current.start_offset;
+
+            object.set_position(current.start_position + axis * current.distance);
         }
 
         return;

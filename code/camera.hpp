@@ -2,6 +2,7 @@
 
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
+#include "mathematics/vec2.hpp"
 #include "mathematics/vec3.hpp"
 
 // A perspective camera looking from a position towards a target, with +y as up.
@@ -41,6 +42,11 @@ public:
     // The ray from the camera through a point on the screen, with a direction of length 1. x and y go from -1
     // to 1, from the left to the right edge and from the bottom to the top edge.
     [[nodiscard]] math::ray ray_through(float x, float y) const;
+
+    // Where a point of the world shows on the screen, as ray_through takes it: x and y from -1 to 1, from the
+    // left to the right edge and from the bottom to the top edge, or past them when it is off the screen. Nothing
+    // if the point is level with the camera or behind it.
+    [[nodiscard]] std::optional<math::vec2> screen_point(const math::vec3& point) const;
 
 private:
     settings m_settings;

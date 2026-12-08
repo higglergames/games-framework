@@ -65,3 +65,24 @@ math::ray Camera::ray_through(const float x, const float y) const
 
     return { .origin = m_settings.position, .direction = direction.normalized() };
 }
+
+std::optional<math::vec2> Camera::screen_point(const math::vec3& point) const
+{
+    // ray_through turned around: how far the point is forward, and across and up for each step forward.
+    const math::vec3 forward = (m_settings.target - m_settings.position).normalized();
+    const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
+    const math::vec3 up      = math::vec3::cross(right, forward);
+
+    const math::vec3 offset = point - m_settings.position;
+    const float      depth  = math::vec3::dot(offset, forward);
+
+    if (depth <= 0.0f)
+    {
+        return std::nullopt;
+    }
+
+    const float half_height = std::tan(math::degrees_to_radians(m_settings.field_of_view) / 2.0f);
+    const float half_width  = half_height * m_settings.aspect_ratio;
+
+    return math::vec2 { math::vec3::dot(offset, right) / (depth * half_width), math::vec3::dot(offset, up) / (depth * half_height) };
+}

@@ -376,9 +376,13 @@ int main()
         // counted twice a second.
         std::optional<TextLayout> status_layout;
 
+        // How far the gizmo has moved or turned the selected object, beside the handle being dragged.
+        std::optional<TextLayout> gizmo_label;
+
         if (font_atlas)
         {
             status_layout.emplace(*font_atlas);
+            gizmo_label.emplace(*font_atlas);
         }
         text_renderer.set_viewport_size(window_events.width(), window_events.height());
 
@@ -635,6 +639,32 @@ int main()
                 {
                     text_renderer.add(*status_layout, status_position + shadow_offset, text_shadow_color);
                     text_renderer.add(*status_layout, status_position, text_color);
+                }
+
+                if (selected != nullptr)
+                {
+                    if (const std::optional<Gizmo::drag_amount> amount = gizmo.dragged(camera, *selected))
+                    {
+                        if (const std::optional<math::vec2> point = camera.screen_point(amount->anchor))
+                        {
+                            gizmo_label->set_text(amount->label());
+
+                            // Up and to the right of the handle, kept inside the window.
+                            const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
+                            const math::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
+                            const math::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
+
+                            const math::vec2 label_position
+                            {
+                                std::clamp(anchor.x + label_offset.x, 4.0f, std::max(4.0f, window_size.x - gizmo_label->size().x - 4.0f)),
+                                std::clamp(anchor.y + label_offset.y, 4.0f, std::max(4.0f, window_size.y - gizmo_label->size().y - 4.0f))
+                            };
+
+                            // Like the status text, which reads on the sky and the scene alike.
+                            text_renderer.add(*gizmo_label, label_position + shadow_offset, text_shadow_color);
+                            text_renderer.add(*gizmo_label, label_position, text_color);
+                        }
+                    }
                 }
 
                 star_panel.draw_text(text_renderer);
