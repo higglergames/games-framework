@@ -4,6 +4,7 @@
 // at the top of every source file, so the sources don't include them themselves.
 
 #include <algorithm>
+#include <any>
 #include <array>
 #include <bit>
 #include <charconv>
@@ -16,6 +17,7 @@
 #include <deque>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <fstream>
 #include <iterator>
 #include <limits>

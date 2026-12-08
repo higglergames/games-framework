@@ -1,0 +1,89 @@
+#pragma once
+
+namespace behaviour
+{
+    // What a behaviour tree's nodes know and share, by name: where the player was last seen, which door to open,
+    // how many arrows are left. Each value keeps its type, and is read back as that type only.
+    class Blackboard
+    {
+    public:
+        // Sets the value with the name, replacing any there was, of any type.
+        template <typename T>
+        void set(const std::string_view key, T value)
+        {
+            if (const auto found = m_values.find(key); found != m_values.end())
+            {
+                found->second = std::move(value);
+                return;
+            }
+
+            m_values.emplace(std::string { key }, std::move(value));
+        }
+
+        // The value with the name, or null if there is none or it is of another type.
+        template <typename T>
+        [[nodiscard]] T* find(const std::string_view key)
+        {
+            const auto found = m_values.find(key);
+
+            return found != m_values.end() ? std::any_cast<T>(&found->second) : nullptr;
+        }
+
+        template <typename T>
+        [[nodiscard]] const T* find(const std::string_view key) const
+        {
+            const auto found = m_values.find(key);
+
+            return found != m_values.end() ? std::any_cast<T>(&found->second) : nullptr;
+        }
+
+        // The value with the name. Throws if there is none or it is of another type.
+        template <typename T>
+        [[nodiscard]] T& get(const std::string_view key)
+        {
+            return checked(find<T>(key), key);
+        }
+
+        template <typename T>
+        [[nodiscard]] const T& get(const std::string_view key) const
+        {
+            return checked(find<T>(key), key);
+        }
+
+        // The value with the name, or fallback if there is none or it is of another type.
+        template <typename T>
+        [[nodiscard]] T get_or(const std::string_view key, T fallback) const
+        {
+            const T* value = find<T>(key);
+
+            return value != nullptr ? *value : std::move(fallback);
+        }
+
+        [[nodiscard]] bool contains(std::string_view key) const;
+
+        void erase(std::string_view key);
+        void clear();
+
+    private:
+        // Lets the values be looked up by a string_view without making a string first.
+        struct key_hash
+        {
+            using is_transparent = void;
+
+            [[nodiscard]] std::size_t operator()(std::string_view key) const;
+        };
+
+        template <typename T>
+        [[nodiscard]] static T& checked(T* const value, const std::string_view key)
+        {
+            if (value == nullptr)
+            {
+                throw std::runtime_error(std::format("The blackboard has no '{}' of the type asked for", key));
+            }
+
+            return *value;
+        }
+
+        std::unordered_map<std::string, std::any, key_hash, std::equal_to<>> m_values;
+    };
+}
