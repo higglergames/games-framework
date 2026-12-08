@@ -26,7 +26,9 @@ namespace
 SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings)
     : m_settings(settings)
     , m_started(std::chrono::steady_clock::now())
-    , m_phase_started(m_started)
+    , m_last_update(m_started)
+    , m_logo_opacity(0.0f, 1.0f, { .duration = settings.fade_in, .easing = settings.easing })
+    , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
     , m_logo(load_logo(opengl, logo_path))
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_vertex_array(opengl)
@@ -47,14 +49,19 @@ void SplashScreen::finish_loading()
 
 void SplashScreen::update(const platform::WindowInput& input)
 {
-    const auto now = std::chrono::steady_clock::now();
+    const auto                         now     = std::chrono::steady_clock::now();
+    const std::chrono::duration<float> elapsed = now - m_last_update;
+
+    m_last_update = now;
 
     switch (m_phase)
     {
         case SplashPhase::FadingIn:
-            if (now - m_phase_started >= m_settings.fade_in)
+            m_logo_opacity.update(elapsed);
+
+            if (m_logo_opacity.finished())
             {
-                enter(SplashPhase::Showing);
+                m_phase = SplashPhase::Showing;
             }
             break;
 
@@ -64,15 +71,17 @@ void SplashScreen::update(const platform::WindowInput& input)
 
             if (m_loaded && (skipped || now - m_started >= m_settings.minimum_time))
             {
-                enter(SplashPhase::FadingOut);
+                m_phase = SplashPhase::FadingOut;
             }
             break;
         }
 
         case SplashPhase::FadingOut:
-            if (now - m_phase_started >= m_settings.fade_out)
+            m_opacity.update(elapsed);
+
+            if (m_opacity.finished())
             {
-                enter(SplashPhase::Finished);
+                m_phase = SplashPhase::Finished;
             }
             break;
 
@@ -104,8 +113,8 @@ void SplashScreen::draw() const
     }
 
     // The background and the logo fade out together, and before that the logo fades in over the background.
-    const float opacity      = m_phase == SplashPhase::FadingOut ? 1.0f - progress(m_settings.fade_out) : 1.0f;
-    const float logo_opacity = m_phase == SplashPhase::FadingIn ? progress(m_settings.fade_in) : 1.0f;
+    const float opacity      = m_opacity.value();
+    const float logo_opacity = m_logo_opacity.value();
 
     const math::vec2 viewport { static_cast<float>(m_viewport_width), static_cast<float>(m_viewport_height) };
 
@@ -123,25 +132,6 @@ void SplashScreen::draw() const
 
     draw_quad({ 0.0f, 0.0f }, viewport, m_settings.background, opacity, false);
     draw_quad(corner, corner + size, { 1.0f, 1.0f, 1.0f }, opacity * logo_opacity, true);
-}
-
-float SplashScreen::progress(const std::chrono::duration<float> length) const
-{
-    if (length.count() <= 0.0f)
-    {
-        return 1.0f;
-    }
-
-    const float linear = std::clamp((std::chrono::steady_clock::now() - m_phase_started) / length, 0.0f, 1.0f);
-
-    // Smoothstep: starts and ends gently.
-    return linear * linear * (3.0f - 2.0f * linear);
-}
-
-void SplashScreen::enter(const SplashPhase phase)
-{
-    m_phase         = phase;
-    m_phase_started = std::chrono::steady_clock::now();
 }
 
 void SplashScreen::draw_quad(const math::vec2& minimum, const math::vec2& maximum, const core::rgb& color, const float opacity, const bool textured) const

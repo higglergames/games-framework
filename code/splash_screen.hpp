@@ -5,6 +5,7 @@
 #include "opengl_functions.hpp"
 #include "platforms/window_input.hpp"
 #include "texture.hpp"
+#include "tween.hpp"
 #include "texture_sampler.hpp"
 #include "uniform_buffer.hpp"
 #include "vertex_array.hpp"
@@ -46,6 +47,9 @@ public:
         std::chrono::duration<float> minimum_time { 2.0f };
 
         std::chrono::duration<float> fade_out { 0.5f };
+
+        // How the fades speed up and slow down.
+        Easing easing { Easing::Smoothstep };
 
         // The largest part of the window's width and height the logo takes. Larger logos are shrunk to fit, and
         // smaller ones are shown at their own size, on whole pixels, so they stay sharp.
@@ -98,12 +102,6 @@ private:
 
     static_assert(sizeof(splash_block) == 12 * sizeof(float));
 
-    // How far through the current phase it is, from 0 to 1, eased in and out.
-    [[nodiscard]] float progress(std::chrono::duration<float> length) const;
-
-    // Starts the phase now.
-    void enter(SplashPhase phase);
-
     // Draws a quad over the rectangle, in pixels from the window's top left corner.
     void draw_quad(const math::vec2& minimum, const math::vec2& maximum, const core::rgb& color, float opacity, bool textured) const;
 
@@ -112,8 +110,13 @@ private:
     SplashPhase m_phase  { SplashPhase::FadingIn };
     bool        m_loaded { };
 
+    // When it started, which the minimum time counts from, and when it was last updated.
     std::chrono::steady_clock::time_point m_started;
-    std::chrono::steady_clock::time_point m_phase_started;
+    std::chrono::steady_clock::time_point m_last_update;
+
+    // The logo fading in, then everything fading out.
+    Tween<float> m_logo_opacity;
+    Tween<float> m_opacity;
 
     int m_viewport_width  { 1 };
     int m_viewport_height { 1 };

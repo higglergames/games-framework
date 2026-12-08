@@ -1,0 +1,97 @@
+#include "easing.hpp"
+
+namespace
+{
+    // How far Back eases overshoot: about 10%.
+    constexpr float BACK_OVERSHOOT = 1.70158f;
+
+    // For BackInOut, which overshoots at both ends by the same amount.
+    constexpr float BACK_IN_OUT_OVERSHOOT = BACK_OVERSHOOT * 1.525f;
+
+    // How long each of ElasticOut's swings takes, for t going from 0 to 1 over 10 units.
+    constexpr float ELASTIC_PERIOD = 2.0f * std::numbers::pi_v<float> / 3.0f;
+
+    // A Bounce's arcs, from the classic Penner curve.
+    constexpr float BOUNCE_SCALE   = 7.5625f;
+    constexpr float BOUNCE_DIVISOR = 2.75f;
+}
+
+float Ease::apply(const Easing easing, const float t)
+{
+    const float x = std::clamp(t, 0.0f, 1.0f);
+
+    constexpr float PI = std::numbers::pi_v<float>;
+
+    switch (easing)
+    {
+        case Easing::Linear:     return x;
+        case Easing::Smoothstep: return x * x * (3.0f - 2.0f * x);
+
+        case Easing::SineIn:    return 1.0f - std::cos(x * PI / 2.0f);
+        case Easing::SineOut:   return std::sin(x * PI / 2.0f);
+        case Easing::SineInOut: return (1.0f - std::cos(x * PI)) / 2.0f;
+
+        case Easing::QuadIn:    return x * x;
+        case Easing::QuadOut:   return 1.0f - (1.0f - x) * (1.0f - x);
+        case Easing::QuadInOut: return x < 0.5f ? 2.0f * x * x : 1.0f - std::pow(-2.0f * x + 2.0f, 2.0f) / 2.0f;
+
+        case Easing::CubicIn:    return x * x * x;
+        case Easing::CubicOut:   return 1.0f - std::pow(1.0f - x, 3.0f);
+        case Easing::CubicInOut: return x < 0.5f ? 4.0f * x * x * x : 1.0f - std::pow(-2.0f * x + 2.0f, 3.0f) / 2.0f;
+
+        case Easing::BackIn:
+            return (BACK_OVERSHOOT + 1.0f) * x * x * x - BACK_OVERSHOOT * x * x;
+
+        case Easing::BackOut:
+        {
+            const float y = x - 1.0f;
+
+            return 1.0f + (BACK_OVERSHOOT + 1.0f) * y * y * y + BACK_OVERSHOOT * y * y;
+        }
+
+        case Easing::BackInOut:
+        {
+            const float c = BACK_IN_OUT_OVERSHOOT;
+
+            return x < 0.5f
+                ? std::pow(2.0f * x, 2.0f) * ((c + 1.0f) * 2.0f * x - c) / 2.0f
+                : (std::pow(2.0f * x - 2.0f, 2.0f) * ((c + 1.0f) * (2.0f * x - 2.0f) + c) + 2.0f) / 2.0f;
+        }
+
+        case Easing::ElasticOut:
+            if (x == 0.0f || x == 1.0f)
+            {
+                return x;
+            }
+
+            return std::pow(2.0f, -10.0f * x) * std::sin((x * 10.0f - 0.75f) * ELASTIC_PERIOD) + 1.0f;
+
+        case Easing::BounceOut:
+            return bounce_out(x);
+    }
+
+    return x;
+}
+
+float Ease::bounce_out(const float t)
+{
+    if (t < 1.0f / BOUNCE_DIVISOR)
+    {
+        return BOUNCE_SCALE * t * t;
+    }
+
+    if (t < 2.0f / BOUNCE_DIVISOR)
+    {
+        const float x = t - 1.5f / BOUNCE_DIVISOR;
+        return BOUNCE_SCALE * x * x + 0.75f;
+    }
+
+    if (t < 2.5f / BOUNCE_DIVISOR)
+    {
+        const float x = t - 2.25f / BOUNCE_DIVISOR;
+        return BOUNCE_SCALE * x * x + 0.9375f;
+    }
+
+    const float x = t - 2.625f / BOUNCE_DIVISOR;
+    return BOUNCE_SCALE * x * x + 0.984375f;
+}
