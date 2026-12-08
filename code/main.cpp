@@ -17,6 +17,7 @@
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
 #include "sprite_atlas.hpp"
+#include "splash_screen.hpp"
 #include "sprite_renderer.hpp"
 #include "text_field.hpp"
 #include "text_file.hpp"
@@ -80,6 +81,46 @@ int main()
         std::println("Samples {}", samples);
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";
+
+        // The splash screen goes up first, with only its own shaders and logo, so there is something to see while
+        // everything else loads.
+        const ShaderStage splash_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "splash.vert" } };
+        const ShaderStage splash_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "splash.frag" } };
+        const ShaderProgram splash_program { opengl, splash_vertex_stage, splash_fragment_stage };
+
+        // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended
+        // into what is behind.
+        const Pipeline overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
+
+        SplashScreen splash { opengl, executable_directory() / "splash" / "logo.png", { } };
+
+        splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
+
+        const auto draw_splash = [&overlay_pipeline, &splash_program, &splash]
+        {
+            overlay_pipeline.apply();
+            splash_program.use();
+            splash.draw();
+        };
+
+        window_manager.window().show();
+
+        // Nothing can be drawn while loading, so the logo fades in first, and stays on the screen while the rest
+        // loads.
+        while (splash.phase() == SplashPhase::FadingIn)
+        {
+            if (!window_manager.events().process())
+            {
+                return 0;
+            }
+
+            splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
+            splash.update(window_manager.input());
+
+            draw_splash();
+
+            window_manager.context().swap_buffers();
+        }
 
         const ShaderStage vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "blinn_phong.vert" } };
         const ShaderStage fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
@@ -280,9 +321,6 @@ int main()
         // still hide each other. Its rings are seen from inside too, so no faces are culled.
         const Pipeline gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
 
-        // Sprites and text go over everything, with their partly covered edge pixels blended into what is behind.
-        const Pipeline overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
-
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
 
@@ -374,12 +412,13 @@ int main()
             renderer.draw_unlit(box_edges, Primitive::Lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
         };
 
-        window_manager.window().show();
+        // Everything is loaded, so the splash screen can fade out into the scene once it has been up long enough.
+        splash.finish_loading();
 
         while (window_manager.events().process())
         {
-            // Escape quits, unless it is taking the keyboard away from a text field.
-            if (window_manager.input().was_key_pressed(platform::Key::Escape) && !star_panel.has_keyboard())
+            // Escape quits, unless it is skipping the splash screen or taking the keyboard away from a text field.
+            if (window_manager.input().was_key_pressed(platform::Key::Escape) && !splash.covers_window() && !star_panel.has_keyboard())
             {
                 window_manager.events().request_close();
                 continue;
@@ -391,7 +430,27 @@ int main()
                 gizmo.set_viewport_height(window_events.height());
                 text_renderer.set_viewport_size(window_events.width(), window_events.height());
                 sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
+                splash.set_viewport_size(window_events.width(), window_events.height());
             }
+
+            // While the splash screen hides the scene, it takes the input, and the scene stands still.
+            if (splash.covers_window())
+            {
+                splash.update(window_manager.input());
+
+                draw_splash();
+
+                window_manager.context().swap_buffers();
+
+                // The scene's clock and frame rate start when it shows.
+                last_frame        = std::chrono::steady_clock::now();
+                frame_count_start = last_frame;
+                frame_count       = 0;
+                continue;
+            }
+
+            // Fading out over the scene, which is already running.
+            splash.update(window_manager.input());
 
             camera_controller.update(window_manager.input(), camera);
 
@@ -582,6 +641,11 @@ int main()
 
                 // Everything added above, in one draw call.
                 text_renderer.draw();
+            }
+
+            if (!splash.finished())
+            {
+                draw_splash();
             }
 
             window_manager.context().swap_buffers();

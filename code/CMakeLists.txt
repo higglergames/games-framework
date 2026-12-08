@@ -1,7 +1,7 @@
 add_executable(${PROJECT_NAME})
 
 target_sources(${PROJECT_NAME} PRIVATE big_endian_reader.cpp binary_file.cpp buffer.cpp button.cpp camera.cpp checkbox.cpp clickable.cpp commands.cpp control.cpp fingerprint.cpp font_atlas.cpp framebuffer.cpp geometry.cpp gizmo.cpp glyph_rasterizer.cpp image.cpp label.cpp layout_group.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp opengl_functions.cpp orbit_camera_controller.cpp pipeline.cpp png_file.cpp rectangle_packer.cpp renderbuffer.cpp renderer.cpp
-        scene.cpp scene_object.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp sprite_atlas.cpp sprite_renderer.cpp text_field.cpp text_file.cpp text_layout.cpp text_renderer.cpp texture.cpp texture_sampler.cpp ttf_file.cpp utf8.cpp vertex_array.cpp zlib.cpp
+        scene.cpp scene_object.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp sprite_atlas.cpp sprite_renderer.cpp splash_screen.cpp text_field.cpp text_file.cpp text_layout.cpp text_renderer.cpp texture.cpp texture_sampler.cpp ttf_file.cpp utf8.cpp vertex_array.cpp zlib.cpp
         mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/vec2.cpp mathematics/vec3.cpp
         platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)
 
@@ -10,12 +10,13 @@ target_sources(${PROJECT_NAME} PRIVATE big_endian_reader.cpp binary_file.cpp buf
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
      target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32 mathematics-module)
 
-# Copy the shaders, models, fonts and sprites next to the executable on every build, so edited files are picked up.
+# Copy the shaders, models, fonts, sprites and splash screen next to the executable on every build, so edited files are picked up.
 add_custom_target(${PROJECT_NAME}-assets ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/models  $<TARGET_FILE_DIR:${PROJECT_NAME}>/models
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/fonts   $<TARGET_FILE_DIR:${PROJECT_NAME}>/fonts
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/sprites $<TARGET_FILE_DIR:${PROJECT_NAME}>/sprites
-    COMMENT "Copying shaders, models, fonts and sprites")
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/splash  $<TARGET_FILE_DIR:${PROJECT_NAME}>/splash
+    COMMENT "Copying shaders, models, fonts, sprites and the splash screen")
 
 add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}-assets)

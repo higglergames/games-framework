@@ -1,10 +1,10 @@
 #include "text_renderer.hpp"
 
 #include "commands.hpp"
-#include "utf8.hpp"
 
 constexpr GLuint POSITION_LOCATION           = 0;
 constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
+constexpr GLuint COLOR_LOCATION              = 2;
 
 // The binding points in the text shaders' layout(binding = ...). The shadow map has unit 0.
 constexpr GLuint TEXT_BINDING = 4;
@@ -15,17 +15,15 @@ constexpr std::size_t VERTICES_PER_QUAD = 4;
 constexpr std::size_t INDICES_PER_QUAD  = 6;
 
 TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settings)
-    : m_settings(settings)
-    , m_vertex_buffer(opengl, std::vector<std::byte>(settings.glyphs_per_draw * VERTICES_PER_QUAD * sizeof(text_vertex)), BufferStorage::Dynamic)
-    , m_index_buffer(opengl, std::as_bytes(std::span<const std::uint32_t> { quad_indices(settings.glyphs_per_draw) }))
+    : m_opengl(opengl)
     , m_vertex_array(opengl)
     , m_text_buffer(opengl, TEXT_BINDING)
 {
-    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(text_vertex));
-    m_vertex_array.set_index_buffer(m_index_buffer);
-
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(text_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(text_vertex, texture_coordinate));
+    m_vertex_array.add_float_attribute(COLOR_LOCATION, 3, offsetof(text_vertex, color));
+
+    reserve(std::max(settings.glyph_capacity, std::size_t { 1 }));
 }
 
 void TextRenderer::set_viewport_size(const int width, const int height)
@@ -34,80 +32,90 @@ void TextRenderer::set_viewport_size(const int width, const int height)
     m_projection = math::mat4::orthographic(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
 }
 
-void TextRenderer::draw(const FontAtlas& atlas, const std::string_view text, const math::vec2& position, const core::rgb& color) const
+void TextRenderer::add(const TextLayout& layout, const math::vec2& position, const core::rgb& color)
 {
-    std::vector<text_vertex> vertices;
-
-    // The pen moves along the baseline. Glyphs start on whole pixels, so they line up with the screen's pixels
-    // as they did when they were filled.
-    math::vec2 pen { position.x, position.y + atlas.ascent() };
-
-    for (const char32_t character : Utf8::decode(text))
+    if (layout.quads().empty())
     {
-        if (character == U'\n')
-        {
-            pen = { position.x, pen.y + atlas.line_height() };
-            continue;
-        }
-
-        const FontAtlas::glyph_image& image = atlas.glyph_for(character);
-
-        if (image.width > 0)
-        {
-            const float left   = std::round(pen.x) + static_cast<float>(image.left);
-            const float top    = std::round(pen.y) + static_cast<float>(image.top);
-            const float right  = left + static_cast<float>(image.width);
-            const float bottom = top + static_cast<float>(image.height);
-
-            const math::vec2& texture_minimum = image.texture_minimum;
-            const math::vec2& texture_maximum = image.texture_maximum;
-
-            vertices.push_back({ .position = { left, top },     .texture_coordinate = texture_minimum });
-            vertices.push_back({ .position = { right, top },    .texture_coordinate = { texture_maximum.x, texture_minimum.y } });
-            vertices.push_back({ .position = { right, bottom }, .texture_coordinate = texture_maximum });
-            vertices.push_back({ .position = { left, bottom },  .texture_coordinate = { texture_minimum.x, texture_maximum.y } });
-        }
-
-        pen.x += image.advance;
+        return;
     }
 
-    m_text_buffer.set({ .projection = m_projection, .color = color });
-
-    atlas.bind(ATLAS_UNIT);
-    m_vertex_array.bind();
-
-    const std::size_t vertices_per_draw = m_settings.glyphs_per_draw * VERTICES_PER_QUAD;
-
-    for (std::size_t first = 0; first < vertices.size(); first += vertices_per_draw)
+    // A new run when the font changes.
+    if (m_runs.empty() || m_runs.back().font != &layout.font())
     {
-        const std::size_t count = std::min(vertices_per_draw, vertices.size() - first);
+        m_runs.push_back({ .font = &layout.font(), .first_glyph = m_vertices.size() / VERTICES_PER_QUAD });
+    }
 
-        m_vertex_buffer.update(std::as_bytes(std::span { vertices }.subspan(first, count)));
+    m_runs.back().glyphs += layout.quads().size();
 
-        Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(count / VERTICES_PER_QUAD * INDICES_PER_QUAD));
+    const math::vec2 origin { std::round(position.x), std::round(position.y) };
+
+    for (const TextLayout::glyph_quad& quad : layout.quads())
+    {
+        const math::vec2 minimum = origin + quad.minimum;
+        const math::vec2 maximum = origin + quad.maximum;
+
+        // Top left, top right, bottom right, bottom left.
+        m_vertices.push_back({ .position = minimum,                  .texture_coordinate = quad.texture_minimum, .color = color });
+        m_vertices.push_back({ .position = { maximum.x, minimum.y }, .texture_coordinate = { quad.texture_maximum.x, quad.texture_minimum.y }, .color = color });
+        m_vertices.push_back({ .position = maximum,                  .texture_coordinate = quad.texture_maximum, .color = color });
+        m_vertices.push_back({ .position = { minimum.x, maximum.y }, .texture_coordinate = { quad.texture_minimum.x, quad.texture_maximum.y }, .color = color });
     }
 }
 
-math::vec2 TextRenderer::measure(const FontAtlas& atlas, const std::string_view text)
+void TextRenderer::draw()
 {
-    float widest     = 0.0f;
-    float line_width = 0.0f;
-    int   lines      = 1;
-
-    for (const char32_t character : Utf8::decode(text))
+    if (!m_vertices.empty())
     {
-        if (character == U'\n')
+        reserve(m_vertices.size() / VERTICES_PER_QUAD);
+
+        // Text that didn't change since the last frame is already in the buffer.
+        const bool same = m_vertices.size() == m_uploaded.size() && std::memcmp(m_vertices.data(), m_uploaded.data(), m_vertices.size() * sizeof(text_vertex)) == 0;
+
+        if (!same)
         {
-            widest     = std::max(widest, line_width);
-            line_width = 0.0f;
-            ++lines;
-            continue;
+            m_vertex_buffer->update(std::as_bytes(std::span { m_vertices }));
+            m_uploaded = m_vertices;
         }
 
-        line_width += atlas.glyph_for(character).advance;
+        m_text_buffer.set({ .projection = m_projection });
+        m_vertex_array.bind();
+
+        for (const font_run& run : m_runs)
+        {
+            run.font->bind(ATLAS_UNIT);
+
+            Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<GLsizei>(run.first_glyph * INDICES_PER_QUAD));
+        }
     }
 
-    return { std::max(widest, line_width), static_cast<float>(lines) * atlas.line_height() };
+    m_vertices.clear();
+    m_runs.clear();
+}
+
+void TextRenderer::reserve(const std::size_t glyphs)
+{
+    if (glyphs <= m_capacity)
+    {
+        return;
+    }
+
+    std::size_t capacity = std::max(m_capacity, std::size_t { 1 });
+
+    while (capacity < glyphs)
+    {
+        capacity *= 2;
+    }
+
+    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * VERTICES_PER_QUAD * sizeof(text_vertex)), BufferStorage::Dynamic);
+    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { quad_indices(capacity) }));
+
+    m_vertex_array.set_vertex_buffer(*m_vertex_buffer, sizeof(text_vertex));
+    m_vertex_array.set_index_buffer(*m_index_buffer);
+
+    m_capacity = capacity;
+
+    // The new buffer holds nothing yet.
+    m_uploaded.clear();
 }
 
 std::vector<std::uint32_t> TextRenderer::quad_indices(const std::size_t quads)

@@ -1,0 +1,31 @@
+#version 460 core
+
+layout(location = 0) in vec2 in_texture_coordinate;
+
+layout(std140, binding = 6) uniform Splash
+{
+    vec4 rectangle;
+
+    // In linear color, with how opaque it is.
+    vec4 color;
+
+    // Whether to multiply the color by the logo's.
+    int textured;
+} splash;
+
+// The logo, in sRGB, which the texture turns into linear color when it is read.
+layout(binding = 3) uniform sampler2D logo;
+
+layout(location = 0) out vec4 out_color;
+
+void main()
+{
+    vec4 color = splash.color;
+
+    if (splash.textured != 0)
+    {
+        color *= texture(logo, in_texture_coordinate);
+    }
+
+    out_color = color;
+}

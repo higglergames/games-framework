@@ -41,4 +41,8 @@ public:
     // Draws primitives from the bound vertex array's index buffer, which must hold 32-bit indices, starting at
     // the index first_index.
     static void draw_indexed(Primitive primitive, GLsizei index_count, GLsizei first_index = 0);
+
+    // Draws primitives from vertex_count vertices in order, without an index buffer. With a vertex array that has
+    // no attributes, the vertex shader makes the vertices itself from gl_VertexID.
+    static void draw(Primitive primitive, GLsizei vertex_count);
 };
