@@ -1,0 +1,139 @@
+#pragma once
+
+#include "control.hpp"
+#include "core/rgb.hpp"
+#include "font_atlas.hpp"
+#include "sprite_atlas.hpp"
+
+// A control to type a line of text in. Clicking it gives it the keyboard (focus), with a blinking caret where
+// typing goes; clicking elsewhere or Escape takes the keyboard away again.
+//
+// While it has the keyboard:
+//
+//     typing                   inserts at the caret
+//     Backspace, Delete        delete the character before or after the caret
+//     Left, Right              move the caret, by a word with Control held
+//     Home, End                move the caret to the start or end
+//     Enter                    submits the text, as submitted() reports
+//
+// Text longer than the field scrolls to keep the caret in view. When it is empty and doesn't have the keyboard,
+// it shows a placeholder, such as "Type a name".
+class TextField : public Control
+{
+public:
+    // The sprites, font and colors of a text field, which many text fields can share.
+    struct style
+    {
+        // The atlas the sprites are in, which must outlive the text field, like the font.
+        const SpriteAtlas*         atlas   { };
+        const SpriteAtlas::sprite* normal  { };
+        const SpriteAtlas::sprite* focused { };
+
+        // A white sprite, stretched into the caret.
+        const SpriteAtlas::sprite* caret { };
+
+        // How many pixels in from each side the sprites' corners reach.
+        float border { 6.0f };
+
+        const FontAtlas* font { };
+
+        // In linear color, like the text renderer's.
+        core::rgb text_color        { 1.0f, 1.0f, 1.0f };
+        core::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
+
+        // The space between the text and the field's edges, across and down, in pixels.
+        math::vec2 padding { 10.0f, 6.0f };
+
+        float caret_width { 1.0f };
+
+        // How long the caret shows, and then hides, while nothing is typed.
+        std::chrono::duration<float> caret_blink { 0.53f };
+    };
+
+    struct settings
+    {
+        // What it starts with, in UTF-8.
+        std::string text;
+
+        // Shown in place of the text while it is empty and doesn't have the keyboard.
+        std::string placeholder;
+
+        // The most characters it takes. Typing more does nothing.
+        std::size_t maximum_length { 64 };
+
+        // The smallest size it takes, in pixels. It is always tall enough for a line of text.
+        math::vec2 minimum_size { 200.0f, 36.0f };
+    };
+
+    // Throws if the style is missing its atlas, a sprite or the font.
+    TextField(const settings& settings, const style& style);
+
+    [[nodiscard]] math::vec2 preferred_size() const override;
+
+    void update(const platform::WindowInput& input) override;
+
+    [[nodiscard]] bool has_mouse() const override;
+    [[nodiscard]] bool has_keyboard() const override;
+
+    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_text(const TextRenderer& renderer) const override;
+
+    // The text, in UTF-8.
+    [[nodiscard]] std::string text() const;
+
+    // Replaces the text and puts the caret at its end. Longer text is cut to the maximum length.
+    void set_text(std::string_view text);
+
+    // Whether Enter was pressed in it at the last update.
+    [[nodiscard]] bool submitted() const;
+
+    // Whether the text changed at the last update.
+    [[nodiscard]] bool changed() const;
+
+    // Gives it the keyboard, or takes it away, as clicking it or elsewhere does.
+    void focus();
+    void unfocus();
+
+private:
+    // Follows the editing keys and typed text while it has the keyboard.
+    void edit(const platform::WindowInput& input);
+
+    // Where a caret index ends up when moving a word to the left or right: past any spaces, then past the word.
+    [[nodiscard]] std::size_t previous_word_start() const;
+    [[nodiscard]] std::size_t next_word_end() const;
+
+    // How wide the characters from first up to last are drawn, in pixels.
+    [[nodiscard]] float text_width(std::size_t first, std::size_t last) const;
+
+    // The caret index nearest to the x position, in pixels from the window's left edge.
+    [[nodiscard]] std::size_t caret_index_at(float x) const;
+
+    // Scrolls the text so the caret is in view, showing as much text as fits.
+    void scroll_to_caret();
+
+    // Where the text starts, on whole pixels, and how wide it can be.
+    [[nodiscard]] math::vec2 text_position() const;
+    [[nodiscard]] float      text_space() const;
+
+    // Shows the caret again and restarts its blinking, after it moves.
+    void show_caret();
+
+    settings m_settings;
+    style    m_style;
+
+    std::u32string m_text;
+
+    // Where typing goes: the characters before it.
+    std::size_t m_caret { };
+
+    // The first character shown, when the text is scrolled.
+    std::size_t m_first_visible { };
+
+    bool m_focused   { };
+    bool m_hovered   { };
+    bool m_submitted { };
+    bool m_changed   { };
+
+    // When the caret last moved, which the blinking counts from.
+    std::chrono::steady_clock::time_point m_caret_moved;
+};

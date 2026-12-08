@@ -121,6 +121,11 @@ namespace platform
                 m_input.set_key_down(w_param, false);
                 return 0;
 
+            // The characters TranslateMessage makes from the keys, after the keyboard layout.
+            case WM_CHAR:
+                m_input.type_utf16(static_cast<wchar_t>(w_param));
+                return 0;
+
             // Keys pressed with Alt (and F10) arrive as system keys. They still go to DefWindowProcW
             // so shortcuts such as Alt+F4 keep working.
             case WM_SYSKEYDOWN:

@@ -1,6 +1,7 @@
 #include "text_renderer.hpp"
 
 #include "commands.hpp"
+#include "utf8.hpp"
 
 constexpr GLuint POSITION_LOCATION           = 0;
 constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
@@ -12,8 +13,6 @@ constexpr GLuint ATLAS_UNIT   = 1;
 // Corners of a glyph's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
 constexpr std::size_t INDICES_PER_QUAD  = 6;
-
-constexpr char32_t REPLACEMENT_CHARACTER = 0xFFFD;
 
 TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_settings(settings)
@@ -43,7 +42,7 @@ void TextRenderer::draw(const FontAtlas& atlas, const std::string_view text, con
     // as they did when they were filled.
     math::vec2 pen { position.x, position.y + atlas.ascent() };
 
-    for (const char32_t character : decode_utf8(text))
+    for (const char32_t character : Utf8::decode(text))
     {
         if (character == U'\n')
         {
@@ -95,7 +94,7 @@ math::vec2 TextRenderer::measure(const FontAtlas& atlas, const std::string_view 
     float line_width = 0.0f;
     int   lines      = 1;
 
-    for (const char32_t character : decode_utf8(text))
+    for (const char32_t character : Utf8::decode(text))
     {
         if (character == U'\n')
         {
@@ -109,63 +108,6 @@ math::vec2 TextRenderer::measure(const FontAtlas& atlas, const std::string_view 
     }
 
     return { std::max(widest, line_width), static_cast<float>(lines) * atlas.line_height() };
-}
-
-std::u32string TextRenderer::decode_utf8(const std::string_view text)
-{
-    std::u32string characters;
-
-    for (std::size_t index = 0; index < text.size(); )
-    {
-        const auto lead = static_cast<unsigned char>(text[index]);
-
-        // The lead byte says how many bytes the character has, and holds its highest bits.
-        std::size_t length    { };
-        char32_t    character { };
-
-        if (lead < 0x80)
-        {
-            length    = 1;
-            character = lead;
-        }
-        else if ((lead & 0xE0) == 0xC0)
-        {
-            length    = 2;
-            character = lead & 0x1F;
-        }
-        else if ((lead & 0xF0) == 0xE0)
-        {
-            length    = 3;
-            character = lead & 0x0F;
-        }
-        else if ((lead & 0xF8) == 0xF0)
-        {
-            length    = 4;
-            character = lead & 0x07;
-        }
-        else
-        {
-            characters.push_back(REPLACEMENT_CHARACTER);
-            index += 1;
-            continue;
-        }
-
-        // Each following byte starts with the bits 10 and holds 6 more bits.
-        bool valid = index + length <= text.size();
-
-        for (std::size_t offset = 1; valid && offset < length; ++offset)
-        {
-            const auto next = static_cast<unsigned char>(text[index + offset]);
-
-            valid     = (next & 0xC0) == 0x80;
-            character = character << 6 | (next & 0x3F);
-        }
-
-        characters.push_back(valid ? character : REPLACEMENT_CHARACTER);
-        index += valid ? length : 1;
-    }
-
-    return characters;
 }
 
 std::vector<std::uint32_t> TextRenderer::quad_indices(const std::size_t quads)

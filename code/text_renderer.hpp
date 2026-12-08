@@ -57,9 +57,6 @@ private:
     static_assert(sizeof(text_vertex) == 4 * sizeof(float));
     static_assert(sizeof(text_block) == 20 * sizeof(float));
 
-    // The characters of UTF-8 text. Broken byte sequences become U+FFFD, which draws as the missing glyph.
-    [[nodiscard]] static std::u32string decode_utf8(std::string_view text);
-
     // The two triangles of every quad, which never change: each glyph's 4 corners make 6 indices.
     [[nodiscard]] static std::vector<std::uint32_t> quad_indices(std::size_t quads);
 

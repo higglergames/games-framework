@@ -20,6 +20,11 @@ bool Control::has_mouse() const
     return false;
 }
 
+bool Control::has_keyboard() const
+{
+    return false;
+}
+
 void Control::draw_sprites(const SpriteRenderer&) const
 {
 }

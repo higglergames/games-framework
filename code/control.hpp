@@ -39,6 +39,10 @@ public:
     // is behind it.
     [[nodiscard]] virtual bool has_mouse() const;
 
+    // Whether the control takes the keyboard, such as a text field being typed in, so keys meant as shortcuts
+    // elsewhere, such as W and E for the gizmo or Escape to quit, should be left alone.
+    [[nodiscard]] virtual bool has_keyboard() const;
+
     // Draws its sprites, with the sprite shaders in use.
     virtual void draw_sprites(const SpriteRenderer& renderer) const;
 

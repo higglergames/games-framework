@@ -81,6 +81,11 @@ bool LayoutGroup::has_mouse() const
     return m_hovered || std::ranges::any_of(m_controls, [](const std::unique_ptr<Control>& control) { return control->has_mouse(); });
 }
 
+bool LayoutGroup::has_keyboard() const
+{
+    return std::ranges::any_of(m_controls, [](const std::unique_ptr<Control>& control) { return control->has_keyboard(); });
+}
+
 void LayoutGroup::draw_sprites(const SpriteRenderer& renderer) const
 {
     if (m_settings.atlas != nullptr && m_settings.background != nullptr)

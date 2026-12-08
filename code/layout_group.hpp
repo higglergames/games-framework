@@ -85,6 +85,9 @@ public:
     // controls don't fall through to the scene.
     [[nodiscard]] bool has_mouse() const override;
 
+    // Whether any of its controls takes the keyboard.
+    [[nodiscard]] bool has_keyboard() const override;
+
     void draw_sprites(const SpriteRenderer& renderer) const override;
     void draw_text(const TextRenderer& renderer) const override;
 

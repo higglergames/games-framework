@@ -17,6 +17,7 @@
 #include "shadow_map.hpp"
 #include "sprite_atlas.hpp"
 #include "sprite_renderer.hpp"
+#include "text_field.hpp"
 #include "text_file.hpp"
 #include "text_renderer.hpp"
 #include "platforms/window_manager.hpp"
@@ -170,8 +171,9 @@ int main()
 
         const auto star_speed_text = [&star_speed] { return std::format("{:g} turns per second", star_speed); };
 
-        // A panel in the top right corner that controls the star: a column with a title, a row of buttons that
-        // stop and turn it around, its speed, and a row of buttons that change the speed.
+        // A panel in the top right corner that controls the star: a column with a title, a row with a text field
+        // and a button that rename it, a row of buttons that stop and turn it around, its speed, and a row of
+        // buttons that change the speed.
         const Button::style button_style
         {
             .atlas   = &sprite_atlas,
@@ -200,11 +202,30 @@ int main()
 
         const LayoutGroup::settings button_row { .direction = LayoutDirection::Horizontal, .spacing = 8.0f };
 
-        Label* star_speed_label { };
+        constexpr std::string_view DEFAULT_STAR_NAME = "The star";
+
+        Label*     star_title_label { };
+        Label*     star_speed_label { };
+        TextField* star_name_field  { };
+        Button*    rename_button    { };
 
         if (font_atlas)
         {
-            star_panel.add<Label>(*font_atlas, Label::settings { .text = "The star", .color = { 1.0f, 0.85f, 0.3f } });
+            star_title_label = &star_panel.add<Label>(*font_atlas, Label::settings { .text = std::string { DEFAULT_STAR_NAME }, .color = { 1.0f, 0.85f, 0.3f } });
+
+            const TextField::style text_field_style
+            {
+                .atlas   = &sprite_atlas,
+                .normal  = &sprite_atlas.find("ui/text_field"),
+                .focused = &sprite_atlas.find("ui/text_field_focused"),
+                .caret   = &sprite_atlas.find("ui/pixel"),
+                .font    = &*font_atlas
+            };
+
+            LayoutGroup& name_row = star_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .spacing = 8.0f });
+
+            star_name_field = &name_row.add<TextField>(TextField::settings { .placeholder = "Name the star", .maximum_length = 32, .minimum_size = { 150.0f, 36.0f } }, text_field_style);
+            rename_button   = &name_row.add<Button>(Button::settings { .label = "Rename", .minimum_size = { 90.0f, 36.0f } }, button_style);
         }
 
         LayoutGroup& spin_row       = star_panel.add<LayoutGroup>(button_row);
@@ -331,7 +352,8 @@ int main()
 
         while (window_manager.events().process())
         {
-            if (window_manager.input().is_key_down(platform::Key::Escape))
+            // Escape quits, unless it is taking the keyboard away from a text field.
+            if (window_manager.input().was_key_pressed(platform::Key::Escape) && !star_panel.has_keyboard())
             {
                 window_manager.events().request_close();
                 continue;
@@ -369,6 +391,14 @@ int main()
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
             star_panel.update(input);
+
+            if (star_name_field != nullptr && (star_name_field->submitted() || rename_button->clicked()))
+            {
+                const std::string name = star_name_field->text();
+
+                star_title_label->set_text(name.empty() ? std::string { DEFAULT_STAR_NAME } : name);
+                std::println("Named the star '{}'", name);
+            }
 
             if (spin_button.clicked())
             {
@@ -409,7 +439,8 @@ int main()
             }
 
             // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
-            const bool gizmo_has_mouse = selected != nullptr && !star_panel.has_mouse() && gizmo.update(input, mouse_ray, camera, *selected);
+            // Typing in a text field leaves the gizmo's keys alone too.
+            const bool gizmo_has_mouse = selected != nullptr && !star_panel.has_mouse() && !star_panel.has_keyboard() && gizmo.update(input, mouse_ray, camera, *selected);
 
             // The object under the mouse.
             std::optional<ray_hit> hovered;
