@@ -89,6 +89,28 @@ void TextRenderer::draw(const FontAtlas& atlas, const std::string_view text, con
     }
 }
 
+math::vec2 TextRenderer::measure(const FontAtlas& atlas, const std::string_view text)
+{
+    float widest     = 0.0f;
+    float line_width = 0.0f;
+    int   lines      = 1;
+
+    for (const char32_t character : decode_utf8(text))
+    {
+        if (character == U'\n')
+        {
+            widest     = std::max(widest, line_width);
+            line_width = 0.0f;
+            ++lines;
+            continue;
+        }
+
+        line_width += atlas.glyph_for(character).advance;
+    }
+
+    return { std::max(widest, line_width), static_cast<float>(lines) * atlas.line_height() };
+}
+
 std::u32string TextRenderer::decode_utf8(const std::string_view text)
 {
     std::u32string characters;

@@ -59,6 +59,13 @@ public:
     // Draws the sprites, which must all be from the atlas, in order, in as few draw calls as fit.
     void draw(const SpriteAtlas& atlas, std::span<const sprite_draw> sprites) const;
 
+    // Draws the sprite stretched over a rectangle without stretching its corners (nine-slicing), so one small
+    // image with rounded corners or a border makes panels and buttons of any size. border is how many pixels
+    // the corners reach in from each side of the sprite: its edges between them stretch along the rectangle's
+    // sides and its middle both ways. The rectangle's top left corner is at position, in pixels from the
+    // window's top left corner. Rectangles smaller than two borders shrink the corners to fit.
+    void draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const math::vec2& position, const math::vec2& size, float border) const;
+
 private:
     struct sprite_vertex
     {
@@ -77,6 +84,12 @@ private:
 
     static_assert(sizeof(sprite_vertex) == 4 * sizeof(float));
     static_assert(sizeof(sprite_block) == 16 * sizeof(float));
+
+    // Adds a quad's 4 corners, from the top left one clockwise on the screen, with their texture coordinates.
+    static void add_quad(std::vector<sprite_vertex>& vertices, const std::array<math::vec2, 4>& positions, const std::array<math::vec2, 4>& texture_coordinates);
+
+    // Draws the quads, with the atlas, in as few draw calls as fit.
+    void draw_quads(const SpriteAtlas& atlas, std::span<const sprite_vertex> vertices) const;
 
     // The two triangles of every quad, which never change: each sprite's 4 corners make 6 indices.
     [[nodiscard]] static std::vector<std::uint32_t> quad_indices(std::size_t quads);

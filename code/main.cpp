@@ -1,3 +1,4 @@
+#include "button.hpp"
 #include "camera.hpp"
 #include "commands.hpp"
 #include "font_atlas.hpp"
@@ -156,6 +157,17 @@ int main()
         const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
         const SpriteAtlas::sprite& arrow_sprite = sprite_atlas.find("icons/arrow");
 
+        // Above the panel, it stops and starts the star.
+        const Button::style button_style
+        {
+            .normal  = &sprite_atlas.find("ui/button"),
+            .hovered = &sprite_atlas.find("ui/button_hovered"),
+            .pressed = &sprite_atlas.find("ui/button_pressed"),
+            .border  = 10.0f
+        };
+
+        Button star_button { { .label = "Stop the star", .size = { 160.0f, 40.0f } }, button_style };
+
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z.
         Scene scene;
@@ -228,10 +240,12 @@ int main()
         SpriteRenderer sprite_renderer { opengl, { } };
         sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
 
-        // The star in the demo turns once every 4 seconds.
+        // The star in the demo turns once every 4 seconds while it spins.
         constexpr float STAR_TURNS_PER_SECOND = 0.25f;
 
-        const auto start_time = std::chrono::steady_clock::now();
+        float star_angle    = 0.0f;
+        bool  star_spinning = true;
+        auto  last_frame    = std::chrono::steady_clock::now();
 
         // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
         // linear color.
@@ -289,10 +303,32 @@ int main()
 
             const platform::WindowInput& input = window_manager.input();
 
+            const auto  now           = std::chrono::steady_clock::now();
+            const float frame_seconds = std::chrono::duration<float> { now - last_frame }.count();
+
+            last_frame = now;
+
+            // Where the demo's panel goes, in the bottom left corner, and the button above it.
+            const math::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
+
+            star_button.set_position({ panel_corner.x, panel_corner.y - 12.0f - 40.0f });
+
+            // The button gets the mouse first, so clicking it doesn't also select what is behind it.
+            if (star_button.update(input))
+            {
+                star_spinning = !star_spinning;
+                star_button.set_label(star_spinning ? "Stop the star" : "Spin the star");
+            }
+
+            if (star_spinning)
+            {
+                star_angle = std::fmod(star_angle + frame_seconds * STAR_TURNS_PER_SECOND * 2.0f * std::numbers::pi_v<float>, 2.0f * std::numbers::pi_v<float>);
+            }
+
             // From the camera through the mouse.
             std::optional<math::ray> mouse_ray;
 
-            if (input.has_mouse_position())
+            if (input.has_mouse_position() && !star_button.has_mouse())
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
@@ -300,7 +336,7 @@ int main()
             }
 
             // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
-            const bool gizmo_has_mouse = selected != nullptr && gizmo.update(input, mouse_ray, camera, *selected);
+            const bool gizmo_has_mouse = selected != nullptr && !star_button.has_mouse() && gizmo.update(input, mouse_ray, camera, *selected);
 
             // The object under the mouse.
             std::optional<ray_hit> hovered;
@@ -310,7 +346,7 @@ int main()
                 hovered = scene.raycast(*mouse_ray);
             }
 
-            if (!gizmo_has_mouse && input.was_mouse_button_pressed(platform::MouseButton::Left))
+            if (!gizmo_has_mouse && !star_button.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
             {
                 selected = hovered ? hovered->object : nullptr;
 
@@ -371,14 +407,10 @@ int main()
 
             overlay_pipeline.apply();
 
-            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
-            // mirrored, pointing at the panel.
+            // The demo: a panel in the bottom left corner with icons on it, a turning star beside it, an arrow,
+            // mirrored, pointing at the panel, and the button above it.
             {
-                const float seconds = std::chrono::duration<float> { std::chrono::steady_clock::now() - start_time }.count();
-                const float bottom  = static_cast<float>(window_events.height()) - 16.0f;
-
-                const math::vec2 panel_corner { 16.0f, bottom - static_cast<float>(panel_sprite.height) };
-                const float      panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
+                const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
 
                 const std::array<SpriteRenderer::sprite_draw, 6> demo
                 {{
@@ -386,12 +418,13 @@ int main()
                     { .sprite = &heart_sprite, .placement = { .position = { panel_corner.x + 40.0f, panel_middle } } },
                     { .sprite = &coin_sprite,  .placement = { .position = { panel_corner.x + 100.0f, panel_middle } } },
                     { .sprite = &gem_sprite,   .placement = { .position = { panel_corner.x + 160.0f, panel_middle } } },
-                    { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = seconds * STAR_TURNS_PER_SECOND * 2.0f * std::numbers::pi_v<float> } },
+                    { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = star_angle } },
                     { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
                 }};
 
                 sprite_program.use();
                 sprite_renderer.draw(sprite_atlas, demo);
+                star_button.draw(sprite_renderer, sprite_atlas);
             }
 
             if (font_atlas)
@@ -406,6 +439,8 @@ int main()
 
                 text_renderer.draw(*font_atlas, status, status_position + shadow_offset, text_shadow_color);
                 text_renderer.draw(*font_atlas, status, status_position, text_color);
+
+                star_button.draw_label(text_renderer, *font_atlas);
             }
 
             window_manager.context().swap_buffers();

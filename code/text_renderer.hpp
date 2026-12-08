@@ -33,6 +33,9 @@ public:
     // corner. \n starts a new line. color is in linear color, like the lit shader's.
     void draw(const FontAtlas& atlas, std::string_view text, const math::vec2& position, const core::rgb& color) const;
 
+    // How wide and tall the text would be drawn: the width of its widest line, and its lines' height, in pixels.
+    [[nodiscard]] static math::vec2 measure(const FontAtlas& atlas, std::string_view text);
+
 private:
     struct text_vertex
     {

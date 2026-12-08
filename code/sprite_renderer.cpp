@@ -74,16 +74,78 @@ void SpriteRenderer::draw(const SpriteAtlas& atlas, const std::span<const sprite
         const float cosine = std::cos(placement.rotation);
         const float sine   = std::sin(placement.rotation);
 
+        std::array<math::vec2, VERTICES_PER_QUAD> positions;
+
         for (std::size_t corner = 0; corner < VERTICES_PER_QUAD; ++corner)
         {
             const math::vec2& offset = corners[corner];
 
-            const math::vec2 turned { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
+            positions[corner] = placement.position + math::vec2 { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
+        }
 
-            vertices.push_back({ .position = placement.position + turned, .texture_coordinate = texture_coordinates[corner] });
+        add_quad(vertices, positions, texture_coordinates);
+    }
+
+    draw_quads(atlas, vertices);
+}
+
+void SpriteRenderer::draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const math::vec2& position, const math::vec2& size, const float border) const
+{
+    // Corners can't reach past the sprite's middle.
+    const float sprite_border = std::min({ border, static_cast<float>(sprite.width) / 2.0f, static_cast<float>(sprite.height) / 2.0f });
+
+    // The corners keep their size, unless two of them don't fit side by side.
+    const float border_across = std::min(sprite_border, size.x / 2.0f);
+    const float border_down   = std::min(sprite_border, size.y / 2.0f);
+
+    // Where the three columns and rows start and end, on the screen and in the texture.
+    const std::array<float, 4> screen_x { position.x, position.x + border_across, position.x + size.x - border_across, position.x + size.x };
+    const std::array<float, 4> screen_y { position.y, position.y + border_down, position.y + size.y - border_down, position.y + size.y };
+
+    const math::vec2 texel_size
+    {
+        (sprite.texture_maximum.x - sprite.texture_minimum.x) / static_cast<float>(sprite.width),
+        (sprite.texture_maximum.y - sprite.texture_minimum.y) / static_cast<float>(sprite.height)
+    };
+
+    const std::array<float, 4> texture_x { sprite.texture_minimum.x, sprite.texture_minimum.x + sprite_border * texel_size.x, sprite.texture_maximum.x - sprite_border * texel_size.x, sprite.texture_maximum.x };
+    const std::array<float, 4> texture_y { sprite.texture_minimum.y, sprite.texture_minimum.y + sprite_border * texel_size.y, sprite.texture_maximum.y - sprite_border * texel_size.y, sprite.texture_maximum.y };
+
+    std::vector<sprite_vertex> vertices;
+
+    for (std::size_t row = 0; row < 3; ++row)
+    {
+        for (std::size_t column = 0; column < 3; ++column)
+        {
+            add_quad(vertices,
+                {
+                    math::vec2 { screen_x[column], screen_y[row] },
+                    math::vec2 { screen_x[column + 1], screen_y[row] },
+                    math::vec2 { screen_x[column + 1], screen_y[row + 1] },
+                    math::vec2 { screen_x[column], screen_y[row + 1] }
+                },
+                {
+                    math::vec2 { texture_x[column], texture_y[row] },
+                    math::vec2 { texture_x[column + 1], texture_y[row] },
+                    math::vec2 { texture_x[column + 1], texture_y[row + 1] },
+                    math::vec2 { texture_x[column], texture_y[row + 1] }
+                });
         }
     }
 
+    draw_quads(atlas, vertices);
+}
+
+void SpriteRenderer::add_quad(std::vector<sprite_vertex>& vertices, const std::array<math::vec2, 4>& positions, const std::array<math::vec2, 4>& texture_coordinates)
+{
+    for (std::size_t corner = 0; corner < VERTICES_PER_QUAD; ++corner)
+    {
+        vertices.push_back({ .position = positions[corner], .texture_coordinate = texture_coordinates[corner] });
+    }
+}
+
+void SpriteRenderer::draw_quads(const SpriteAtlas& atlas, const std::span<const sprite_vertex> vertices) const
+{
     m_sprite_buffer.set({ .projection = m_projection });
 
     atlas.bind(ATLAS_UNIT);
@@ -95,7 +157,7 @@ void SpriteRenderer::draw(const SpriteAtlas& atlas, const std::span<const sprite
     {
         const std::size_t count = std::min(vertices_per_draw, vertices.size() - first);
 
-        m_vertex_buffer.update(std::as_bytes(std::span { vertices }.subspan(first, count)));
+        m_vertex_buffer.update(std::as_bytes(vertices.subspan(first, count)));
 
         Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(count / VERTICES_PER_QUAD * INDICES_PER_QUAD));
     }
