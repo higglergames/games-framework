@@ -38,6 +38,10 @@ void GlyphRasterizer::add_line(const math::vec2& from, const math::vec2& to)
 
     const float x_per_y = (bottom.x - top.x) / (bottom.y - top.y);
 
+    // Both ends are inside the image, so the whole line is. Adding up x row by row can still drift a little past
+    // them, to column -1 for a line ending at x = 0, so x is kept within them too.
+    const float right_most = static_cast<float>(m_width - 1);
+
     float x = top.x;
 
     const int first_row = static_cast<int>(top.y);
@@ -47,7 +51,7 @@ void GlyphRasterizer::add_line(const math::vec2& from, const math::vec2& to)
     {
         // The part of the line within this row.
         const float height = std::min(static_cast<float>(row + 1), bottom.y) - std::max(static_cast<float>(row), top.y);
-        const float next_x = x + x_per_y * height;
+        const float next_x = std::clamp(x + x_per_y * height, 0.0f, right_most);
         const float area   = height * sign;
 
         const float left  = std::min(x, next_x);

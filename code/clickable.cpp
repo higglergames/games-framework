@@ -11,6 +11,13 @@ void Clickable::update(const platform::WindowInput& input)
     m_hovered = mouse_free && mouse && contains(*mouse);
     m_clicked = false;
 
+    // Losing focus lets go of the button without the user releasing it, such as pressing Alt+Tab while holding a
+    // button down, so the control is let go without a click.
+    if (input.was_focus_lost())
+    {
+        m_held = false;
+    }
+
     if (m_hovered && input.was_mouse_button_pressed(platform::MouseButton::Left))
     {
         m_held = true;
@@ -58,10 +65,11 @@ bool Clickable::clicked() const
 
 ClickState Clickable::state() const
 {
-    if (m_held && m_hovered)
+    if (m_hovered)
     {
-        return ClickState::Pressed;
+        return m_held ? ClickState::Pressed : ClickState::Hovered;
     }
 
-    return has_mouse() ? ClickState::Hovered : ClickState::Normal;
+    // Held with the mouse moved off it looks as it will once released there, so letting go changes nothing.
+    return ClickState::Normal;
 }

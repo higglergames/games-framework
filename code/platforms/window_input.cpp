@@ -32,6 +32,11 @@ namespace platform
         return m_mouse_buttons_pressed[static_cast<std::size_t>(button)];
     }
 
+    bool WindowInput::was_focus_lost() const
+    {
+        return m_focus_lost;
+    }
+
     bool WindowInput::has_mouse_position() const
     {
         return m_has_mouse_position;
@@ -150,6 +155,7 @@ namespace platform
         m_mouse_delta_x = 0;
         m_mouse_delta_y = 0;
         m_wheel_delta   = 0.0f;
+        m_focus_lost    = false;
 
         m_mouse_buttons_pressed.fill(false);
         m_keys_pressed.fill(false);
@@ -161,6 +167,8 @@ namespace platform
     {
         m_keys_down.fill(false);
         m_mouse_buttons_down.fill(false);
+
+        m_focus_lost = true;
     }
 
     bool WindowInput::any_mouse_button_down() const

@@ -775,10 +775,14 @@ int main(const int argc, char* argv[])
                 star_angle = std::fmod(star_angle + star_direction * frame_seconds * star_speed * 2.0f * std::numbers::pi_v<float>, 2.0f * std::numbers::pi_v<float>);
             }
 
+            // A drag started on the gizmo keeps the mouse until it ends, even over the interface, so it sees the
+            // button released wherever that happens.
+            const bool gizmo_dragging = selected != nullptr && gizmo.dragging();
+
             // From the camera through the mouse.
             std::optional<math::ray> mouse_ray;
 
-            if (!showcase && input.has_mouse_position() && !interface_has_mouse)
+            if (!showcase && input.has_mouse_position() && (!interface_has_mouse || gizmo_dragging))
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
@@ -787,7 +791,7 @@ int main(const int argc, char* argv[])
 
             // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
             // Typing in a text field leaves the gizmo's keys alone too.
-            const bool gizmo_has_mouse = selected != nullptr && !interface_has_mouse && !interface_has_keyboard && gizmo.update(input, mouse_ray, camera, *selected);
+            const bool gizmo_has_mouse = selected != nullptr && (gizmo_dragging || (!interface_has_mouse && !interface_has_keyboard)) && gizmo.update(input, mouse_ray, camera, *selected);
 
             // The object under the mouse.
             std::optional<ray_hit> hovered;

@@ -123,7 +123,8 @@ GLuint Texture::create(const OpenGLFunctions& opengl)
     return id;
 }
 
-void Texture::destroy(const OpenGLFunctions& opengl, const GLuint id)
+// glDeleteTextures is OpenGL 1.1, which opengl32 exports directly, so it isn't in the function table.
+void Texture::destroy([[maybe_unused]] const OpenGLFunctions& opengl, const GLuint id)
 {
     glDeleteTextures(1, &id);
 }

@@ -54,6 +54,10 @@ namespace platform
         // True if the button went down during the last WindowEvents::process().
         [[nodiscard]] bool was_mouse_button_pressed(MouseButton button) const;
 
+        // True if the window lost focus during the last WindowEvents::process(). The keys and buttons that were
+        // down then are released without the user letting go of them, so that release isn't a click.
+        [[nodiscard]] bool was_focus_lost() const;
+
         // False until the mouse first moves over the window.
         [[nodiscard]] bool has_mouse_position() const;
 
@@ -87,7 +91,7 @@ namespace platform
         void begin_frame();
 
         // Releases every key and mouse button, for when the window loses focus and stops receiving the messages
-        // that release them.
+        // that release them. was_focus_lost() then says so until the next frame.
         void release_all();
 
         [[nodiscard]] bool any_mouse_button_down() const;
@@ -107,6 +111,8 @@ namespace platform
         int   m_mouse_delta_x { };
         int   m_mouse_delta_y { };
         float m_wheel_delta   { };
+
+        bool m_focus_lost { };
 
         std::u32string m_typed_text;
 

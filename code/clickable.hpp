@@ -5,10 +5,11 @@
 // How a clickable control looks at the moment.
 enum class ClickState
 {
-    // The mouse is elsewhere.
+    // The mouse is elsewhere, including while it is held down with the mouse moved off, as buttons usually look
+    // then. Moving back over it makes it pressed again.
     Normal,
 
-    // The mouse is over it, or it is held down with the mouse moved off, ready to click if the mouse comes back.
+    // The mouse is over it, with the left mouse button up.
     Hovered,
 
     // The left mouse button went down on it and is still down, with the mouse over it.
@@ -16,7 +17,8 @@ enum class ClickState
 };
 
 // A control that is clicked: the left mouse button pressed and released over it. Moving off before releasing
-// cancels the click, as with buttons everywhere. Buttons and checkboxes build on it.
+// cancels the click, as with buttons everywhere, and so does the window losing focus. Buttons and checkboxes
+// build on it.
 class Clickable : public Control
 {
 public:

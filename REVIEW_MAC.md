@@ -2,7 +2,7 @@
 
 This review covers the `0.0.1` branch at `fc43f94` ("Add a showcase mode that flies the camera along a timeline") and its five submodules. It lists **improvements to the existing code only**. It proposes no new features.
 
-Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two of the findings below were confirmed by running them: the rasterizer underflow and the UTF-8 decoding.
+Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow, since fixed, and the UTF-8 decoding (`M-FMT-03`).
 
 Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-01` is the first finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
 
@@ -27,10 +27,9 @@ The code is careful and well commented:
 
 Most of the real problems sit at the edges:
 
-- one committed typo that breaks the build;
 - input routing between the UI, the gizmo and the camera;
 - unchecked degenerate input, such as NaN or infinite values, zero sizes and hostile files;
-- no warnings, no GL error reporting and no tests, so mistakes stay silent.
+- no GL error reporting and no tests, so mistakes stay silent.
 
 The main structural debt is the 700-line `main()`, plus code copied between the renderers, the atlases and the UI controls.
 
@@ -38,10 +37,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | # | IDs | What |
 | --- | --- | --- |
-| 1 | `M-BLD-01` | The branch doesn't compile. |
-| 2 | `M-BLD-03` | Turn on warnings for every target, and keep the build at 0 warnings. |
-| 3 | `M-FMT-01`, `M-UI-04` | The out-of-bounds write in the rasterizer and the out-of-bounds read in `Timeline::sample`. |
-| 4 | `M-UI-01`, `M-LOOP-01`, `M-LOOP-02` | Input routing: a click fires when focus is lost, a gizmo drag gets stuck over the panel, and the camera zooms and orbits through the panel. |
+| 1 | `M-LOOP-02` | Input routing: the camera zooms and orbits through the panel. |
 
 ---
 
@@ -49,9 +45,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-BLD-01` | The branch doesn't compile: there is a stray `e` after a closing brace (`    }e`). (`camera_timeline.cpp:219`) | Delete it. |
 | `M-BLD-02` | The C++ standard is only set in the preset. Configuring without it falls back to the compiler's default, and `<print>`, `<format>` and `std::ranges::contains` then fail to compile. (`CMakePresets.json`) | Put `target_compile_features(games-framework PRIVATE cxx_std_23)` on the target, and keep the preset for the build folder only. |
-| `M-BLD-03` | No warning flags are set, which is why slips such as the unused parameter in `Texture::destroy` (`texture.cpp:126`) compile quietly. (`code/CMakeLists.txt`) | Turn on `/W4` or `-Wall -Wextra -Wpedantic` for every target, and keep the build at 0 warnings. |
 | `M-BLD-04` | The project is Windows-only, but CMake doesn't say so. `target_link_libraries(... user32 gdi32 opengl32 ...)` is unconditional, so a configure on macOS or Linux fails at link time with an unclear error. (`code/CMakeLists.txt`) | Guard it with `if(WIN32)`, or fail early with `message(FATAL_ERROR ...)`. |
 | `M-BLD-05` | The executable is a console program: `add_executable` has no `WIN32` flag, so a console window always opens next to the game. (`code/CMakeLists.txt`) | If that is intended, add a comment saying so. |
 | `M-BLD-06` | Most submodule commits reuse the parent repository's messages. For example, `physics-module`'s "Update the house model with a road, flower beds and grass" only adds an empty `CMakeLists.txt`, so their history is meaningless. (submodules) | Give the submodule commits their own messages. |
@@ -71,7 +65,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-01` | A gizmo drag gets stuck over the panel. `gizmo.update()` is skipped whenever `star_panel.has_mouse()`, including during a drag. Releasing over the panel leaves `m_drag` set, so the handle stays highlighted, and the next press continues the old drag and the object jumps to the mouse. (`main.cpp:598`) | Always update the gizmo while it has a drag; let the panel block only hover and the start of a drag. |
 | `M-LOOP-02` | The camera ignores the UI. `camera_controller.update` runs before the UI and regardless of it, so the wheel over the panel zooms and a middle-drag starting on it orbits. The comment "The interface gets the mouse first" is only true for selection. (`main.cpp:486`, `:524`) | Skip the controller when the panel has the mouse. |
 | `M-LOOP-03` | The splash viewport is never set. Only `Framebuffer::bind()` and `bind_window()` call `glViewport`, and the splash calls neither, so after a resize during the splash it draws into the old-size rectangle. (`main.cpp:106-130`, `466-477`) | Set the viewport in `draw_splash`. |
 | `M-LOOP-04` | The frame delta is never clamped. Dragging or resizing the window runs a modal loop inside `DispatchMessageW`, so one frame can last seconds: a looping showcase jumps, and a non-looping one ends the app. (`main.cpp:501`, `:515`) | Clamp it, for example `std::min(frame_seconds, 0.1f)`. |
@@ -112,7 +105,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-FMT-01` | The rasterizer can write before its buffer: float error can put a line clamped to x = 0 at index -1 on row 0. Confirmed with ASan (heap-buffer-overflow 4 bytes before the allocation). font-rs has a guard the port dropped. `FontAtlas` pads its boxes, so it doesn't hit this today. (`glyph_rasterizer.cpp:56-81`) | Clamp `left` and `right` to `[0, width-1]`. |
 | `M-FMT-02` | `m_differences` is sized in the member initialiser, before the `width <= 0` check, so a negative size throws `length_error` or `bad_alloc` instead of `runtime_error`, which `font_atlas` doesn't catch. (`glyph_rasterizer.cpp:10-18`) | Validate before allocating. |
 | `M-FMT-03` | `utf8::decode` accepts overlong forms, surrogates and values above U+10FFFF, although the header promises U+FFFD. `"\xC0\xAF"` decodes to `/`. `encode` rejects the same values, so a round trip changes text silently. (`utf8.cpp:24-63`) | Reject values below the minimum for their length, D800–DFFF, and above 0x10FFFF. |
 | `M-FMT-04` | OBJ smooth normals are averaged per `PartBuilder` (object plus material), so a model without `vn` and with two materials gets a hard seam along the material border. (`obj_file.cpp:58-96`, `257`) | Average across the whole object, or document it. |
@@ -138,10 +130,8 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-UI-01` | Losing focus fires a click. `WM_KILLFOCUS` calls `release_all()`, so the held button looks released while the mouse is over it. Pressing a button then Alt+Tab activates it. (`clickable.cpp:20-24`) | Cancel the held state instead of clicking. |
 | `M-UI-02` | `TextField::has_mouse()` drops out while the button is held: its `mouse_free` test has no "held" term, unlike `Clickable`. From the second frame of holding, hover picking and the gizmo run underneath the field. (`text_field.cpp:34-38`) | Add the held term (see `M-UI-12`). |
 | `M-UI-03` | `sprites_per_draw = 0` creates a zero-size buffer (a GL error), then loops forever with `first += 0`. `TextRenderer` clamps the same setting (`text_renderer.cpp:26`). (`sprite_renderer.cpp:19`, `154-163`, `:95`) | Clamp it to at least 1, and clamp `border >= 0` in `draw_sliced`. |
-| `M-UI-04` | `Timeline::sample` reads past the end on NaN. A NaN time, or an infinite time while looping (`fmod(inf, span)` is NaN, and `speed inf` in a cinematic produces it), skips both endpoint checks; `upper_bound` returns `end()` and `m_keys[size()]` is read. (`timeline.hpp:101-126`) | Return an endpoint for non-finite times. |
 | `M-UI-05` | The font atlas height has no limit (unlike `SpriteAtlas`), so a large pixel size fails at the GL level instead of with a clear error. (`font_atlas.cpp:511-536`) | Reuse `RectanglePacker` with the same grow-to-fit loop. |
 | `M-UI-06` | Cache validation computes `x + width` in `int`, so a damaged cache near `INT_MAX` overflows (undefined behaviour). (`font_atlas.cpp:302`, `sprite_atlas.cpp:356`) | Compare as `width > image.width() - x`. |
 | `M-UI-07` | The `.png` check is case-sensitive: on Windows `Heart.PNG` is skipped silently, and the later `find("heart")` throws. (`sprite_atlas.cpp:261`) | Compare case-insensitively. |
@@ -165,7 +155,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-CORE-01` | `asin(offset.y / offset.length())` is 0/0 when the camera starts at its target, and `clamp` passes the NaN through, so every later position is NaN. (`orbit_camera_controller.cpp:18`) | Use `atan2(offset.y, hypot(offset.x, offset.z))`. |
-| `M-CORE-02` | The cinematic file accepts NaN and inf: `from_chars` parses them and they pass the `<= 0` and `< 0` checks. They break `Timeline` ordering or make time infinite (`M-UI-04`). (`camera_timeline.cpp:91-95`, `102`, `118`) | Reject non-finite numbers in `LineParser::parse_float`. |
+| `M-CORE-02` | The cinematic file accepts NaN and inf: `from_chars` parses them and they pass the `<= 0` and `< 0` checks. They break `Timeline` ordering or make time infinite. (`camera_timeline.cpp:91-95`, `102`, `118`) | Reject non-finite numbers in `LineParser::parse_float`. |
 | `M-CORE-03` | `look_at` breaks when looking straight up or down, or when the eye is at the target: `cross(...).normalized()` is zero (`normalized()` silently returns `*this`) and the view collapses. The orbit controller clamps its pitch, but `CameraTimeline` doesn't. (`mat4.cpp:106-108`, `camera.cpp:55-57`, `72-74`) | Choose another up axis when forward is near-parallel to it. |
 | `M-CORE-04` | `mat4::inverse` doesn't check the determinant, so a zero scale produces inf and NaN in picking. (`mat4.cpp:183-189`) | Check against an epsilon and return `std::optional`, or assert. |
 | `M-CORE-05` | `Blackboard` deduces the stored type: `set("target", "door")` stores a `const char*`, so `get<std::string>` throws, and `get_or("speed", 0)` returns the fallback when a `float` is stored. (`behaviour/blackboard.hpp:12`, `55`) | Use `std::type_identity_t<T>` so the type must be stated. |

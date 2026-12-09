@@ -54,6 +54,10 @@ bool Gizmo::update(const platform::WindowInput& input, const std::optional<math:
         {
             end_drag(object);
             m_drag.reset();
+
+            // The handle under the mouse is found again at the next update, which may not come while the mouse
+            // is over the interface, where the drag may have ended.
+            m_hovered.reset();
         }
         else if (mouse_ray)
         {
@@ -86,6 +90,11 @@ bool Gizmo::update(const platform::WindowInput& input, const std::optional<math:
     }
 
     return m_hovered.has_value();
+}
+
+bool Gizmo::dragging() const
+{
+    return m_drag.has_value();
 }
 
 void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const

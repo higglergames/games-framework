@@ -86,7 +86,8 @@ public:
     }
 
     // The value at the time. Before the first key it is the first key's value, and after the last it is the
-    // last's, or it plays again when it loops. Throws if there are no keys.
+    // last's, or it plays again when it loops. A time that isn't a number gives the first key's value, and so
+    // does an infinite one when it loops. Throws if there are no keys.
     [[nodiscard]] T sample(const std::chrono::duration<float> time) const
     {
         if (m_keys.empty())
@@ -99,6 +100,13 @@ public:
         const float span  = last - first;
 
         float t = time.count();
+
+        // A time that isn't a number, or an infinite one while looping, has no place on the timeline. It would
+        // get past both ends below, and the search would then read past the last key.
+        if (std::isnan(t) || (std::isinf(t) && m_settings.loop))
+        {
+            return m_keys.front().value;
+        }
 
         if (m_settings.loop && span > 0.0f)
         {

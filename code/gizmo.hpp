@@ -50,6 +50,10 @@ public:
     // mouse is on a handle or dragging one, so the caller can leave the mouse alone.
     bool update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, SceneObject& object);
 
+    // Whether a handle is being dragged. Keep updating it until the drag ends, even with the mouse over the
+    // interface, or it never sees the button released.
+    [[nodiscard]] bool dragging() const;
+
     // Draws the handles of the current mode on the object, with the unlit shader. The handle under the mouse or
     // being dragged is yellow. Draw it last, over a cleared depth buffer, so it shows in front of everything.
     void draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const;

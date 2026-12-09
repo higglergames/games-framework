@@ -10,6 +10,13 @@ target_sources(${PROJECT_NAME} PRIVATE audio.cpp big_endian_reader.cpp binary_fi
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
+# Warnings, so slips such as an unused parameter don't compile quietly. Keep the build at 0 of them.
+if(MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
 # The repository's folder, so tools in the app, such as recording the showcase's camera keys, can write to its
 # files rather than to the copies next to the executable.
 target_compile_definitions(${PROJECT_NAME} PRIVATE "SOURCE_DIRECTORY=\"${PROJECT_SOURCE_DIR}\"")

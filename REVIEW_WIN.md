@@ -22,7 +22,7 @@ Unlike the Mac review, this one could build and run everything:
 | Build with `/W4 /permissive-` (plus the off-by-default C4265, C4062 and C4826) | 1 real warning: the unused `opengl` parameter in `texture.cpp:126` (`M-GL-14`). 3 C4265 notes on parser classes; they are harmless, because the base destructor is protected. |
 | Corrupted files fed to the decoders. A Debug build with checked iterators, so every `std::vector`/`std::span` access is bounds-checked. Random byte flips, overwritten runs and truncation. | **No crash and no hang** in 1,500 Vorbis files (`music.ogg`), 800 fonts (`default.ttf`), 3,000 WAV files and 3,400 PNG files (the PNG chunk CRCs were recomputed after mutating, so the damage reached the decoder). |
 | Tapping the real Alt key, then F10, with the game in front | **Confirmed: the game freezes** (`M-GL-01`). Frames stop changing until the next key is pressed. A posted `WM_SYSKEYUP` doesn't trigger it; real input does. |
-| Holding the options menu's Quit button, then losing focus | **Confirmed: the game quits** (`M-UI-01`). |
+| Holding the options menu's Quit button, then losing focus | **Confirmed: the game quits.** Since fixed. |
 | CPU use while minimised (`M-LOOP-06`) | **Not confirmed here.** 0.14 s of CPU in 3 s while minimised, against 0.09 s while shown. The NVIDIA driver still throttles `SwapBuffers`. Other drivers may not, so `WaitMessage` while minimised is still worth adding. |
 | AddressSanitizer | Not run. Only the 32-bit ASan runtime is installed with Visual Studio 18, and the project builds x64. Installing the x64 "C++ AddressSanitizer" component would let it run. |
 
@@ -44,18 +44,17 @@ The problems are the same kind the Mac review found, at the edges:
 - unchecked header fields in a file format;
 - the audio thread, where an exception or a high sample rate isn't contained.
 
-Of the Mac review, two items are fixed (the build typo and the splash viewport), three are partly fixed, one isn't reproducible here, and the rest still stand. `main()` has grown to about 900 lines.
+Of the Mac review, one item is fixed (the splash viewport), two are partly fixed, one isn't reproducible here, and the rest still stand. `main()` has grown to about 900 lines.
 
 ## Fix first
 
 | # | IDs | What |
 | --- | --- | --- |
 | 1 | `M-GL-01` | Alt and F10 freeze the game. Confirmed with the real keyboard. |
-| 2 | `M-UI-01`, `W-UI-01` | Losing focus clicks whatever is held, and can now quit the game or switch fullscreen. |
+| 2 | `W-UI-01` | A control still held when the menu closes clicks when it reopens, which can quit the game. |
 | 3 | `W-AUD-01` | Music at more than twice the output rate erases past the end of its buffer. |
 | 4 | `W-AUD-02`, `W-AUD-03` | The Vorbis setup header isn't fully checked: floor book numbers, and codebook sizes that overflow. |
 | 5 | `W-AUD-04` | An exception on the audio thread ends the process. |
-| 6 | `M-BLD-03` | Turn on `/W4 /permissive-`. It costs one fix today (`texture.cpp:126`). |
 
 ---
 
@@ -65,13 +64,10 @@ Of the Mac review, two items are fixed (the build typo and the splash viewport),
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-BLD-01` | **Fixed.** The stray `e` is gone. (`camera_timeline.cpp`) | |
 | `M-LOOP-03` | **Fixed.** `draw_splash` binds the window at its current size. (`main.cpp:117`) | |
-| `M-LOOP-01` | **Partly fixed.** Hover over the panel no longer moves the gizmo, but a drag can still resume and jump. (`main.cpp:790`) | See `W-UI-02`. |
 | `M-LOOP-02` | **Partly fixed.** The controller skips only while the options menu is open. The wheel over the star panel still zooms, and a middle-drag starting on it still orbits. (`main.cpp:645-648`) | Skip it whenever the UI has the mouse. |
 | `M-UI-14` | **Partly fixed.** `Button::set_label` and `Checkbox::set_label` now update their settings. `Label::set_text` and `TextField::set_text` still leave stale copies. (`label.cpp`, `text_field.cpp`) | Drop the stale copies. |
 | `M-GL-01` | **Confirmed.** Freezes with the real keyboard. `WM_SYSCHAR` is now swallowed for Enter only, so Alt+letter still beeps. (`platforms/window_events.cpp:138-148`) | Return 0 for `WM_SYSCOMMAND` when `(w_param & 0xFFF0) == SC_KEYMENU`, and swallow every `WM_SYSCHAR`. |
-| `M-UI-01` | **Confirmed, worse.** Buttons now have `on_click` actions: holding Quit and pressing Alt+Tab quits, and holding Fullscreen switches it and saves. (`clickable.cpp:20-24`, `platforms/window_events.cpp:157`) | Let `WindowInput` report a lost focus, and have `Clickable` and `Slider` drop `m_held`/`m_dragging` without clicking (see `W-UI-01`). |
 | `M-LOOP-06` | **Not reproduced.** See "How it was checked". (`platforms/window_events.cpp`) | Still worth a `WaitMessage` while minimised. |
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
 | `M-LOOP-08` | **Worse.** `executable_directory()` is called 11 times. (`main.cpp`) | As in the Mac review. |
@@ -108,8 +104,7 @@ Of the Mac review, two items are fixed (the build typo and the splash viewport),
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-UI-01` | Stale held state survives the menu closing and opening. Hold the left button on Quit, press Escape, release, and reopen with the mouse over Quit: the first update sees "held, released, hovered" and the game quits. The star panel isn't updated while the menu is open, so its buttons can do the same, and a slider left dragging jumps to the mouse on reopening. (`options_menu.cpp:95-102`, `main.cpp:706-709`) | Add a virtual `Control::cancel_input()` that clears hover, hold and drag. Call it when the menu opens or closes, on the star panel when the menu opens, and on focus loss (which also fixes `M-UI-01`). |
-| `W-UI-02` | A gizmo drag can still resume and jump. On the frame the button is released over the panel, `gizmo.update` is skipped, so the drag never ends; pressing on the panel and dragging off continues it. Opening the menu mid-drag does the same. (`main.cpp:790`) | Always update the gizmo while it drags, or add `Gizmo::cancel()` and call it when the UI takes over. |
+| `W-UI-01` | Stale held state survives the menu closing and opening. Hold the left button on Quit, press Escape, release, and reopen with the mouse over Quit: the first update sees "held, released, hovered" and the game quits. The star panel isn't updated while the menu is open, so its buttons can do the same, and a slider left dragging jumps to the mouse on reopening. (`options_menu.cpp:95-102`, `main.cpp:706-709`) | Add a virtual `Control::cancel_input()` that clears hover, hold and drag. Call it when the menu opens or closes, and on the star panel when the menu opens. Focus loss is already handled: `Clickable` lets go when `WindowInput::was_focus_lost()` is true. |
 | `W-UI-03` | Actions can change the list being looped over, which is undefined behaviour: an action that adds an action to its own control, adds a control to a group being updated, or destroys its control or the menu. (`clickable.cpp:30`, `slider.cpp:172`, `layout_group.cpp:66-69`) | Loop by index over a size taken first, or copy the list. Document that actions mustn't destroy their control. |
 | `W-UI-04` | The wheel doesn't move a slider on precision touchpads: 0.2 of a notch adds 0.01, and rounding to the 5% step snaps it back. (`slider.cpp:59`) | Keep the leftover in the slider, or move a whole step in the wheel's direction. |
 | `W-UI-05` | `Checkbox::toggled()` is just `clicked()`, so it stays true while the checkbox isn't updated. That is why `OptionsMenu::fullscreen_toggled` needs its `m_open` guard. (`checkbox.cpp:77`, `options_menu.cpp:126`) | Compare the state before and after the click. |
@@ -156,7 +151,7 @@ These are new findings. Every `M-FMT` and `M-CORE` item still stands.
 | --- | --- | --- |
 | `W-CORE-01` | A NaN ray hits every box at distance 0: `std::max(0.0f, NaN)` is 0 and `std::min(inf, NaN)` is inf, so "no overlap" never fires. A singular `inverse()` (`M-CORE-04`) or a NaN camera (`M-CORE-01`) makes hover pick the first object. (`mathematics/aabb.cpp:81-86`) | Return no hit if the ray isn't finite. |
 | `W-CORE-02` | Smooth timelines overshoot at a jump. Same-time keys make a jump, but the tangent is taken across it: with keys 0, 0, 10, 10 at times 0, 1, 1, 2, the camera dips to −1.25 between the first two keys, which are both 0. (`timeline.hpp:180-187`) | Use a one-sided tangent when a neighbour has the same time. |
-| `W-CORE-03` | Float time stops after about 6 days at 60 fps (`M-LOOP-05` underestimated it): slow after 1.5 days, double speed after 3, stopped after 6, so a looping showcase freezes and `Wait` never ends. `speed 3e38` reaches infinity within about 70 frames, and `loop` makes it NaN, so the NaN guard (`M-UI-04`) must go in `Timeline::sample`, not only the parser. (`main.cpp:669`, `behaviour/tree.cpp:17`, `tween.hpp`) | Wrap the showcase time when it loops, and use `double` or whole ticks for long-running clocks. |
+| `W-CORE-03` | Float time stops after about 6 days at 60 fps (`M-LOOP-05` underestimated it): slow after 1.5 days, double speed after 3, stopped after 6, so a looping showcase freezes and `Wait` never ends. `speed 3e38` reaches infinity within about 70 frames, and `loop` makes it NaN. `Timeline::sample` now handles that by returning the first key, but the showcase still stops moving. (`main.cpp:669`, `behaviour/tree.cpp:17`, `tween.hpp`) | Wrap the showcase time when it loops, and use `double` or whole ticks for long-running clocks. |
 | `W-CORE-04` | Every glyph is parsed up front, although the atlas uses 224 characters. A large CJK font pays for tens of thousands of outlines. (`ttf_file.cpp:235-262`) | Parse lazily by glyph index. |
 | `W-CORE-05` | One bad `loca` entry, or one bad cmap subtable, rejects the whole font even if never used. (`ttf_file.cpp:268-286`, `:590`) | Skip the bad entry. |
 | `W-CORE-06` | `units_per_em` is accepted down to 1 (the spec says at least 16), so a hostile font can ask the rasterizer for a glyph millions of pixels wide. The `bad_alloc` gets past the `runtime_error` catches. (`ttf_file.cpp:151-158`, `font_atlas.cpp`) | Validate upem, and cap the glyph image size. |
