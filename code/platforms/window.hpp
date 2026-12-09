@@ -18,10 +18,22 @@ namespace platform
 
         void show() const;
 
+        // Fullscreen fills the monitor the window is mostly on, without a title bar or borders (borderless
+        // fullscreen), so switching is quick and other windows can still come in front. Leaving it puts the
+        // window back where it was, at its size, maximized or not. The window gets a WM_SIZE with its new size.
+        void set_fullscreen(bool fullscreen);
+
+        [[nodiscard]] bool fullscreen() const;
+
         [[nodiscard]] HWND handle() const;
 
     private:
         HINSTANCE m_instance { };
         HWND      m_handle   { };
+
+        bool m_fullscreen { };
+
+        // Where the window was before it went fullscreen, to put it back.
+        WINDOWPLACEMENT m_windowed_placement { .length = sizeof(WINDOWPLACEMENT) };
     };
 }

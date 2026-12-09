@@ -53,6 +53,58 @@ namespace platform
         ShowWindow(m_handle, SW_SHOW);
     }
 
+    void Window::set_fullscreen(const bool fullscreen)
+    {
+        if (fullscreen == m_fullscreen)
+        {
+            return;
+        }
+
+        const LONG_PTR style = GetWindowLongPtrW(m_handle, GWL_STYLE);
+
+        if (fullscreen)
+        {
+            MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
+
+            if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTONEAREST), &monitor))
+            {
+                std::println(stderr, "Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
+                return;
+            }
+
+            const RECT& area = monitor.rcMonitor;
+
+            SetWindowLongPtrW(m_handle, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+            SetWindowPos(m_handle, HWND_TOP, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+        else
+        {
+            SetWindowLongPtrW(m_handle, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+
+            // Back as it was shown, maximized or not, or still hidden if it hasn't been shown yet.
+            WINDOWPLACEMENT placement = m_windowed_placement;
+
+            if (!IsWindowVisible(m_handle))
+            {
+                placement.showCmd = SW_HIDE;
+            }
+            else if (placement.showCmd != SW_SHOWMAXIMIZED)
+            {
+                placement.showCmd = SW_SHOWNORMAL;
+            }
+
+            SetWindowPlacement(m_handle, &placement);
+            SetWindowPos(m_handle, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+
+        m_fullscreen = fullscreen;
+    }
+
+    bool Window::fullscreen() const
+    {
+        return m_fullscreen;
+    }
+
     HWND Window::handle() const
     {
         return m_handle;

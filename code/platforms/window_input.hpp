@@ -12,11 +12,13 @@ namespace platform
         Shift     = VK_SHIFT,
         Control   = VK_CONTROL,
         Escape    = VK_ESCAPE,
+        Alt       = VK_MENU,
         End       = VK_END,
         Home      = VK_HOME,
         Left      = VK_LEFT,
         Right     = VK_RIGHT,
         Delete    = VK_DELETE,
+        F11       = VK_F11,
         E         = 'E',
         K         = 'K',
         W         = 'W'

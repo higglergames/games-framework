@@ -60,8 +60,11 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     add_volume_row(VOLUME_NAMES[2], audio.sound_volume(), [this](const float volume)
     {
         m_audio.set_sound_volume(volume);
-        play_click();
+        play(m_settings.click_sound);
     });
+
+    m_fullscreen_checkbox = &m_panel.add<Checkbox>(Checkbox::settings { .label = "Fullscreen", .checked = settings.fullscreen }, style.checkbox);
+    m_fullscreen_checkbox->on_click([this] { play(m_settings.toggle_sound); });
 
     LayoutGroup& button_row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .spacing = 12.0f });
 
@@ -70,7 +73,7 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
 
     for (Button* button : { m_back_button, m_quit_button })
     {
-        button->on_click([this] { play_click(); });
+        button->on_click([this] { play(m_settings.click_sound); });
     }
 }
 
@@ -116,6 +119,21 @@ void OptionsMenu::update(const platform::WindowInput& input, const math::vec2& w
 bool OptionsMenu::quit_requested() const
 {
     return m_quit_requested;
+}
+
+bool OptionsMenu::fullscreen_toggled() const
+{
+    return m_open && m_fullscreen_checkbox->toggled();
+}
+
+bool OptionsMenu::fullscreen() const
+{
+    return m_fullscreen_checkbox->checked();
+}
+
+void OptionsMenu::set_fullscreen(const bool fullscreen)
+{
+    m_fullscreen_checkbox->set_checked(fullscreen);
 }
 
 bool OptionsMenu::has_input() const
@@ -183,10 +201,10 @@ void OptionsMenu::show_value(const volume_row& row)
     }
 }
 
-void OptionsMenu::play_click() const
+void OptionsMenu::play(const Sound* sound) const
 {
-    if (m_settings.click_sound != nullptr)
+    if (sound != nullptr)
     {
-        m_audio.play(*m_settings.click_sound);
+        m_audio.play(*sound);
     }
 }

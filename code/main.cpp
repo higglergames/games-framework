@@ -71,6 +71,9 @@ int main(const int argc, char* argv[])
 
         const bool showcase_mode = std::ranges::contains(arguments, std::string_view { "--showcase" });
 
+        // The player's settings, such as the volumes and fullscreen, kept next to the app between runs.
+        SettingsFile user_settings { executable_directory() / "settings.txt" };
+
         platform::WindowManager window_manager
         {
             {
@@ -106,13 +109,20 @@ int main(const int argc, char* argv[])
 
         splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
 
-        const auto draw_splash = [&overlay_pipeline, &splash_program, &splash]
+        // Into the window at its size now, since while the splash is alone on the screen nothing else sets the
+        // viewport, which would stay at the size the window had when the context was made, such as before a
+        // fullscreen start.
+        const auto draw_splash = [&opengl, &window_manager, &overlay_pipeline, &splash_program, &splash]
         {
+            Framebuffer::bind_window(opengl, window_manager.events().width(), window_manager.events().height());
+
             overlay_pipeline.apply();
             splash_program.use();
             splash.draw();
         };
 
+        // Fullscreen before it shows, so it doesn't show as a window first.
+        window_manager.window().set_fullscreen(user_settings.get_bool("window.fullscreen", false));
         window_manager.window().show();
 
         // Nothing can be drawn while loading, so the logo fades in first, and stays on the screen while the rest
@@ -311,10 +321,6 @@ int main(const int argc, char* argv[])
 
         // Sound: a click for the buttons, a toggle for the checkboxes and music behind it all, from the sounds
         // folder. The app still runs without them, or without an audio output.
-        //
-        // The volumes are the player's settings, kept next to the app between runs.
-        SettingsFile user_settings { executable_directory() / "settings.txt" };
-
         const auto saved_volume = [&user_settings](const std::string_view name)
         {
             return std::clamp(user_settings.get_float(name, 1.0f), 0.0f, 1.0f);
@@ -332,15 +338,16 @@ int main(const int argc, char* argv[])
             }
         };
 
-        const auto save_volumes = [&user_settings, &audio]
+        const auto save_settings = [&user_settings, &audio, &window_manager]
         {
             user_settings.set_float("volume.master", audio.volume());
             user_settings.set_float("volume.effects", audio.sound_volume());
             user_settings.set_float("volume.music", audio.music_volume());
+            user_settings.set_bool("window.fullscreen", window_manager.window().fullscreen());
 
             if (user_settings.save())
             {
-                std::println("Saved the volumes to {}", user_settings.path().string());
+                std::println("Saved the settings to {}", user_settings.path().string());
             }
         };
 
@@ -409,9 +416,22 @@ int main(const int argc, char* argv[])
                     .handle         = &sprite_atlas.find("ui/slider_handle"),
                     .handle_hovered = &sprite_atlas.find("ui/slider_handle_hovered")
                 },
-                .font = font_atlas ? &*font_atlas : nullptr
+                .checkbox = checkbox_style,
+                .font     = font_atlas ? &*font_atlas : nullptr
             },
-            { .click_sound = click_sound ? &*click_sound : nullptr }
+            {
+                .click_sound  = click_sound ? &*click_sound : nullptr,
+                .toggle_sound = toggle_sound ? &*toggle_sound : nullptr,
+                .fullscreen   = window_manager.window().fullscreen()
+            }
+        };
+
+        // Switches the window, keeps the menu's checkbox showing it, and saves it straight away.
+        const auto set_fullscreen = [&window_manager, &options_menu, &save_settings](const bool fullscreen)
+        {
+            window_manager.window().set_fullscreen(fullscreen);
+            options_menu.set_fullscreen(fullscreen);
+            save_settings();
         };
 
         // At its size, in the top right corner. Again after its labels change, since that can change its size.
@@ -560,11 +580,19 @@ int main(const int argc, char* argv[])
             std::println("Playing the music {}", music->path().string());
         }
 
-        // Whether the menu was open at the last frame, to save the volumes when it closes.
+        // Whether the menu was open at the last frame, to save the settings when it closes.
         bool menu_was_open = false;
 
         while (window_manager.events().process())
         {
+            const platform::WindowInput& frame_input = window_manager.input();
+
+            // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games.
+            if (frame_input.was_key_pressed(platform::Key::F11) || (frame_input.is_key_down(platform::Key::Alt) && frame_input.was_key_pressed(platform::Key::Enter)))
+            {
+                set_fullscreen(!window_manager.window().fullscreen());
+            }
+
             // Escape opens and closes the options menu, unless it is skipping the splash screen or taking the
             // keyboard away from a text field. The showcase has no menu, so there it quits.
             if (window_manager.input().was_key_pressed(platform::Key::Escape) && !splash.covers_window() && !star_panel.has_keyboard())
@@ -665,6 +693,11 @@ int main(const int argc, char* argv[])
             {
                 options_menu.update(input, window_size);
 
+                if (options_menu.fullscreen_toggled())
+                {
+                    set_fullscreen(options_menu.fullscreen());
+                }
+
                 if (options_menu.quit_requested())
                 {
                     window_manager.events().request_close();
@@ -679,7 +712,7 @@ int main(const int argc, char* argv[])
             // Escape or Back closed the menu.
             if (menu_was_open && !options_menu.is_open())
             {
-                save_volumes();
+                save_settings();
             }
 
             menu_was_open = options_menu.is_open();
@@ -926,7 +959,7 @@ int main(const int argc, char* argv[])
         // Also when the app closes with the menu open, such as from Quit.
         if (menu_was_open)
         {
-            save_volumes();
+            save_settings();
         }
     }
     catch (const std::exception& exception)

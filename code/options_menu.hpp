@@ -2,12 +2,14 @@
 
 #include "audio.hpp"
 #include "button.hpp"
+#include "checkbox.hpp"
 #include "label.hpp"
 #include "layout_group.hpp"
 #include "slider.hpp"
 
 // The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
-// music and sound effect volumes, which change the Audio as they move, and buttons to go back to the game or quit.
+// music and sound effect volumes, which change the Audio as they move, a fullscreen checkbox, and buttons to go
+// back to the game or quit.
 //
 // It doesn't open itself: the game opens and closes it, such as with Escape, and while it is open the game leaves
 // the mouse and keyboard to it.
@@ -28,8 +30,9 @@ public:
         // or nothing.
         const SpriteAtlas::sprite* shade { };
 
-        Button::style button;
-        Slider::style slider;
+        Button::style   button;
+        Slider::style   slider;
+        Checkbox::style checkbox;
 
         // The text's font. Without one, the menu has no title, names or values.
         const FontAtlas* font { };
@@ -44,8 +47,12 @@ public:
         std::string title { "Options" };
 
         // Played when a button is clicked, and when the effects volume changes, to hear how loud effects are.
-        // It must outlive the menu.
-        const Sound* click_sound { };
+        // It must outlive the menu, like the toggle sound, played when the checkbox is clicked.
+        const Sound* click_sound  { };
+        const Sound* toggle_sound { };
+
+        // Whether the fullscreen checkbox starts ticked.
+        bool fullscreen { };
 
         float slider_width { 220.0f };
     };
@@ -69,6 +76,15 @@ public:
 
     // Whether the Quit button was clicked at the last update.
     [[nodiscard]] bool quit_requested() const;
+
+    // Whether the fullscreen checkbox was clicked at the last update, for the game to switch the window to
+    // fullscreen().
+    [[nodiscard]] bool fullscreen_toggled() const;
+
+    [[nodiscard]] bool fullscreen() const;
+
+    // Ticks the checkbox or not, such as when a shortcut switched the window.
+    void set_fullscreen(bool fullscreen);
 
     // Whether it is taking the mouse and keyboard: all the while it is open, since it covers the window.
     [[nodiscard]] bool has_input() const;
@@ -94,7 +110,7 @@ private:
     // Shows the value in percent, such as "75%".
     static void show_value(const volume_row& row);
 
-    void play_click() const;
+    void play(const Sound* sound) const;
 
     Audio&   m_audio;
     style    m_style;
@@ -107,8 +123,9 @@ private:
     float m_name_width  { };
     float m_value_width { };
 
-    Button* m_back_button { };
-    Button* m_quit_button { };
+    Checkbox* m_fullscreen_checkbox { };
+    Button*   m_back_button         { };
+    Button*   m_quit_button         { };
 
     bool m_open           { };
     bool m_quit_requested { };

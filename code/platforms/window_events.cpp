@@ -12,6 +12,9 @@ namespace platform
         m_width  = client_rect.right - client_rect.left;
         m_height = client_rect.bottom - client_rect.top;
 
+        m_reported_width  = m_width;
+        m_reported_height = m_height;
+
         // Store this instance on the window so the static procedure can forward messages to it.
         SetWindowLongPtrW(m_window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
         SetWindowLongPtrW(m_window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(window_procedure));
@@ -25,7 +28,6 @@ namespace platform
 
     bool WindowEvents::process()
     {
-        m_resized = false;
         m_input.begin_frame();
 
         MSG message { };
@@ -35,6 +37,12 @@ namespace platform
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+
+        // Against the size reported last, not only the messages handled here, since the window can also change
+        // size between calls, such as when the app switches it to fullscreen.
+        m_resized         = m_width != m_reported_width || m_height != m_reported_height;
+        m_reported_width  = m_width;
+        m_reported_height = m_height;
 
         return !m_close_requested;
     }
@@ -103,11 +111,10 @@ namespace platform
                 const int height = HIWORD(l_param);
 
                 // Minimizing reports a size of zero. Keep the last real size instead.
-                if (w_param != SIZE_MINIMIZED && width > 0 && height > 0 && (width != m_width || height != m_height))
+                if (w_param != SIZE_MINIMIZED && width > 0 && height > 0)
                 {
-                    m_width   = width;
-                    m_height  = height;
-                    m_resized = true;
+                    m_width  = width;
+                    m_height = height;
                 }
 
                 return 0;
@@ -134,6 +141,16 @@ namespace platform
 
             case WM_SYSKEYUP:
                 m_input.set_key_down(w_param, false);
+                return DefWindowProcW(m_window, message, w_param, l_param);
+
+            // Alt+Enter is the game's own shortcut, which Windows would answer with a beep, finding no menu item
+            // for it.
+            case WM_SYSCHAR:
+                if (w_param == VK_RETURN)
+                {
+                    return 0;
+                }
+
                 return DefWindowProcW(m_window, message, w_param, l_param);
 
             case WM_KILLFOCUS:

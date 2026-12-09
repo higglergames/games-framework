@@ -6,6 +6,7 @@
 //     # Games Framework settings
 //     volume.master 0.8
 //     volume.music 0.35
+//     window.fullscreen true
 //
 // A missing file is no settings yet, and lines that can't be read are skipped, so a damaged file never stops the
 // game: those settings take their defaults.
@@ -18,8 +19,12 @@ public:
     // The setting's value, or fallback if it isn't set or isn't a number.
     [[nodiscard]] float get_float(std::string_view name, float fallback) const;
 
+    // The setting's value, true or false, or fallback if it isn't set or is neither. 1 and 0 count too.
+    [[nodiscard]] bool get_bool(std::string_view name, bool fallback) const;
+
     // Names are single words, such as volume.music.
     void set_float(std::string_view name, float value);
+    void set_bool(std::string_view name, bool value);
 
     // Writes the settings, in order of name, making the file's folders if needed. It writes another file first
     // and then puts it in place, so a crash while writing leaves the old settings. Returns false, with a message,

@@ -22,7 +22,8 @@ namespace platform
 
         void request_close();
 
-        // True if the window's drawing area changed size during the last process().
+        // True if the window's drawing area changed size since the process() before the last one: during the last
+        // one, or between them.
         [[nodiscard]] bool was_resized() const;
 
         // The size of the window's drawing area. Minimizing doesn't change it, so it is never zero.
@@ -43,5 +44,9 @@ namespace platform
         bool         m_resized         { };
         int          m_width           { };
         int          m_height          { };
+
+        // The size when was_resized() was last worked out.
+        int m_reported_width  { };
+        int m_reported_height { };
     };
 }

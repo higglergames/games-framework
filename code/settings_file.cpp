@@ -77,6 +77,36 @@ float SettingsFile::get_float(const std::string_view name, const float fallback)
     return value;
 }
 
+bool SettingsFile::get_bool(const std::string_view name, const bool fallback) const
+{
+    const auto found = m_values.find(name);
+
+    if (found == m_values.end())
+    {
+        return fallback;
+    }
+
+    const std::string_view text = found->second;
+
+    if (text == "true" || text == "1")
+    {
+        return true;
+    }
+
+    if (text == "false" || text == "0")
+    {
+        return false;
+    }
+
+    std::println(stderr, "{}: the setting {} isn't true or false: {}", m_path.string(), name, text);
+    return fallback;
+}
+
+void SettingsFile::set_bool(const std::string_view name, const bool value)
+{
+    m_values.insert_or_assign(std::string { name }, value ? "true" : "false");
+}
+
 void SettingsFile::set_float(const std::string_view name, const float value)
 {
     m_values.insert_or_assign(std::string { name }, std::format("{}", value));
