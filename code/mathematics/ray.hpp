@@ -4,6 +4,7 @@
 
 namespace math
 {
+    // TODO the plain structure needs to be moved into the physics module
     // A half line that starts at origin and goes on forever along direction. A point on it is
     // origin + direction * distance, for any distance of 0 or more.
     struct ray

@@ -216,7 +216,7 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
         std::filesystem::create_directories(path.parent_path());
 
         text = std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
-    }e
+    }
 
     const math::vec3& position = camera.position();
     const math::vec3& target   = camera.target();

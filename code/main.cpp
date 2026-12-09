@@ -1,3 +1,4 @@
+#include "audio.hpp"
 #include "button.hpp"
 #include "camera.hpp"
 #include "camera_timeline.hpp"
@@ -306,6 +307,58 @@ int main(const int argc, char* argv[])
         Checkbox&    show_icons     = options_column.add<Checkbox>(Checkbox::settings { .label = "Show the icons", .checked = true }, checkbox_style);
         Checkbox&    show_status    = options_column.add<Checkbox>(Checkbox::settings { .label = "Show the status", .checked = true }, checkbox_style);
 
+        // Sound: a click for the buttons, a toggle for the checkboxes and music behind it all, from the sounds
+        // folder. The app still runs without them, or without an audio output.
+        Audio audio { { } };
+
+        const std::filesystem::path sounds_directory = executable_directory() / "sounds";
+
+        const auto load_sound = [&sounds_directory](const std::string_view name) -> std::optional<Sound>
+        {
+            try
+            {
+                return Sound { sounds_directory / name };
+            }
+            catch (const std::exception& exception)
+            {
+                std::println(stderr, "No sound {}: {}", name, exception.what());
+                return std::nullopt;
+            }
+        };
+
+        const std::optional<Sound> click_sound  = load_sound("click.wav");
+        const std::optional<Sound> toggle_sound = load_sound("toggle.wav");
+
+        std::optional<Music> music;
+
+        try
+        {
+            music.emplace(sounds_directory / "music.ogg");
+        }
+        catch (const std::exception& exception)
+        {
+            std::println(stderr, "No music: {}", exception.what());
+        }
+
+        if (click_sound)
+        {
+            for (Button* button : { rename_button, &spin_button, &reverse_button, &slower_button, &faster_button })
+            {
+                if (button != nullptr)
+                {
+                    button->on_click([&audio, &click_sound] { audio.play(*click_sound); });
+                }
+            }
+        }
+
+        if (toggle_sound)
+        {
+            for (Checkbox* checkbox : { &show_icons, &show_status })
+            {
+                checkbox->on_click([&audio, &toggle_sound] { audio.play(*toggle_sound); });
+            }
+        }
+
         // At its size, in the top right corner. Again after its labels change, since that can change its size.
         const auto arrange_star_panel = [&star_panel, &window_manager]
         {
@@ -443,6 +496,14 @@ int main(const int argc, char* argv[])
 
         // Everything is loaded, so the splash screen can fade out into the scene once it has been up long enough.
         splash.finish_loading();
+
+        // The music starts under the logo, and plays round and round.
+        if (music)
+        {
+            audio.play_music(*music, { .volume = 0.5f });
+
+            std::println("Playing the music {}", music->path().string());
+        }
 
         while (window_manager.events().process())
         {

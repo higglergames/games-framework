@@ -29,6 +29,17 @@ public:
 
     [[nodiscard]] ClickState state() const;
 
+    // Runs the action each time it is clicked, during update, after the control has done what a click does to it,
+    // such as a checkbox ticking. Actions run in the order they were added. Anything they use must outlive the
+    // control, or the action.
+    //
+    //     button.on_click([&audio, &click] { audio.play(click); });
+    void on_click(std::function<void()> action);
+
+protected:
+    // What a click does to the control itself, before the actions run.
+    virtual void on_clicked();
+
 private:
     // Over the control at the last update.
     bool m_hovered { };
@@ -37,4 +48,6 @@ private:
     bool m_held { };
 
     bool m_clicked { };
+
+    std::vector<std::function<void()>> m_click_actions;
 };

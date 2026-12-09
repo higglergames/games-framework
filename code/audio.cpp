@@ -1,0 +1,253 @@
+#include "audio.hpp"
+
+namespace
+{
+    // Decoded music frames played are dropped from the front once there are this many.
+    constexpr std::size_t DROP_PLAYED_FRAMES = 8192;
+}
+
+Audio::Audio(const settings& settings)
+    : m_volume(settings.volume)
+{
+    try
+    {
+        m_device = std::make_unique<platform::AudioDevice>([this](const std::span<float> output) { render(output); }, settings.device);
+
+        m_sample_rate = m_device->sample_rate();
+
+        std::println("Playing audio at {} Hz", m_sample_rate);
+    }
+    catch (const std::exception& exception)
+    {
+        std::println(stderr, "{}, so there will be no sound", exception.what());
+    }
+}
+
+Audio::~Audio()
+{
+    m_device.reset();
+}
+
+bool Audio::available() const
+{
+    return m_device != nullptr && m_device->running();
+}
+
+sound_handle Audio::play(const Sound& sound, const play_settings& settings)
+{
+    const std::shared_ptr<const Sound::samples>& samples = sound.data();
+
+    if (m_device == nullptr || samples->values.empty())
+    {
+        return { };
+    }
+
+    const auto [left, right] = pan_volumes(settings.volume, settings.pan);
+
+    const std::scoped_lock lock { m_mutex };
+
+    const std::uint64_t id = m_next_id++;
+
+    m_voices.push_back(
+    {
+        .id      = id,
+        .samples = samples,
+        .step    = static_cast<double>(samples->sample_rate) / static_cast<double>(m_sample_rate) * std::max(settings.pitch, 0.01f),
+        .left    = left,
+        .right   = right,
+        .loop    = settings.loop
+    });
+
+    return { id };
+}
+
+void Audio::stop(const sound_handle sound)
+{
+    const std::scoped_lock lock { m_mutex };
+
+    std::erase_if(m_voices, [sound](const voice& voice) { return voice.id == sound.id; });
+}
+
+void Audio::stop_sounds()
+{
+    const std::scoped_lock lock { m_mutex };
+
+    m_voices.clear();
+}
+
+void Audio::play_music(const Music& music, const music_settings& settings)
+{
+    if (m_device == nullptr)
+    {
+        return;
+    }
+
+    // Made outside the lock, since reading the headers takes a moment.
+    music_voice voice;
+
+    voice.decoder = music.decoder();
+    voice.step    = static_cast<double>(voice.decoder->sample_rate()) / static_cast<double>(m_sample_rate);
+    voice.volume  = settings.volume;
+    voice.loop    = settings.loop;
+
+    const std::scoped_lock lock { m_mutex };
+
+    m_music = std::move(voice);
+}
+
+void Audio::stop_music()
+{
+    std::optional<music_voice> stopped;
+
+    {
+        const std::scoped_lock lock { m_mutex };
+
+        // Freed after the lock, so the audio thread doesn't wait for it.
+        stopped = std::move(m_music);
+        m_music.reset();
+    }
+}
+
+bool Audio::music_playing() const
+{
+    const std::scoped_lock lock { m_mutex };
+
+    return m_music.has_value();
+}
+
+void Audio::set_volume(const float volume)
+{
+    const std::scoped_lock lock { m_mutex };
+
+    m_volume = std::max(volume, 0.0f);
+}
+
+void Audio::set_music_volume(const float volume)
+{
+    const std::scoped_lock lock { m_mutex };
+
+    if (m_music)
+    {
+        m_music->volume = std::max(volume, 0.0f);
+    }
+}
+
+void Audio::render(const std::span<float> output)
+{
+    std::ranges::fill(output, 0.0f);
+
+    const std::scoped_lock lock { m_mutex };
+
+    for (voice& voice : m_voices)
+    {
+        mix_voice(voice, output);
+    }
+
+    // Sounds that have played to the end.
+    std::erase_if(m_voices, [](const voice& voice) { return voice.samples == nullptr; });
+
+    if (m_music && !mix_music(*m_music, output))
+    {
+        m_music.reset();
+    }
+
+    // Loud mixes are cut at full scale rather than wrapping around.
+    for (float& sample : output)
+    {
+        sample = std::clamp(sample * m_volume, -1.0f, 1.0f);
+    }
+}
+
+void Audio::mix_voice(voice& voice, const std::span<float> output) const
+{
+    const std::vector<float>& values   = voice.samples->values;
+    const auto                channels = static_cast<std::size_t>(voice.samples->channels);
+    const std::size_t         frames   = values.size() / channels;
+
+    for (std::size_t frame = 0; frame < output.size() / 2; ++frame)
+    {
+        if (voice.position >= static_cast<double>(frames))
+        {
+            if (!voice.loop)
+            {
+                voice.samples = nullptr;
+                return;
+            }
+
+            voice.position = std::fmod(voice.position, static_cast<double>(frames));
+        }
+
+        // Between two frames of the sound, which resamples it to the output's rate.
+        const auto        index  = static_cast<std::size_t>(voice.position);
+        const auto        amount = static_cast<float>(voice.position - static_cast<double>(index));
+        const std::size_t next   = index + 1 < frames ? index + 1 : (voice.loop ? 0 : index);
+
+        const auto sample = [&](const std::size_t at, const std::size_t channel)
+        {
+            return values[at * channels + std::min(channel, channels - 1)];
+        };
+
+        const float left  = std::lerp(sample(index, 0), sample(next, 0), amount);
+        const float right = std::lerp(sample(index, 1), sample(next, 1), amount);
+
+        output[frame * 2]     += left * voice.left;
+        output[frame * 2 + 1] += right * voice.right;
+
+        voice.position += voice.step;
+    }
+}
+
+bool Audio::mix_music(music_voice& music, const std::span<float> output) const
+{
+    const auto        channels = static_cast<std::size_t>(music.decoder->channels());
+    const std::size_t right    = std::min<std::size_t>(1, channels - 1);
+
+    for (std::size_t frame = 0; frame < output.size() / 2; ++frame)
+    {
+        // Decodes until the frame after this one is there too.
+        bool restarted = false;
+
+        while (static_cast<std::size_t>(music.position) + 1 >= music.frames.size() / channels)
+        {
+            if (music.decoder->decode(music.frames))
+            {
+                continue;
+            }
+
+            // A track that ends again straight after starting over has nothing in it to play.
+            if (!music.loop || restarted)
+            {
+                return false;
+            }
+
+            music.decoder->restart();
+            restarted = true;
+        }
+
+        const auto  index  = static_cast<std::size_t>(music.position);
+        const auto  amount = static_cast<float>(music.position - static_cast<double>(index));
+        const auto& values = music.frames;
+
+        output[frame * 2]     += std::lerp(values[index * channels], values[(index + 1) * channels], amount) * music.volume;
+        output[frame * 2 + 1] += std::lerp(values[index * channels + right], values[(index + 1) * channels + right], amount) * music.volume;
+
+        music.position += music.step;
+    }
+
+    // Played frames are dropped now and then, rather than every time, which would move the rest each time.
+    if (const auto played = static_cast<std::size_t>(music.position); played >= DROP_PLAYED_FRAMES)
+    {
+        music.frames.erase(music.frames.begin(), music.frames.begin() + static_cast<std::ptrdiff_t>(played * channels));
+        music.position -= static_cast<double>(played);
+    }
+
+    return true;
+}
+
+std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
+{
+    // An equal-power pan: a quarter circle from the left to the right.
+    const float angle = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * std::numbers::pi_v<float> / 4.0f;
+
+    return { volume * std::cos(angle) * std::numbers::sqrt2_v<float>, volume * std::sin(angle) * std::numbers::sqrt2_v<float> };
+}

@@ -22,6 +22,28 @@ void Clickable::update(const platform::WindowInput& input)
         m_held    = false;
         m_clicked = m_hovered;
     }
+
+    if (m_clicked)
+    {
+        on_clicked();
+
+        for (const std::function<void()>& action : m_click_actions)
+        {
+            action();
+        }
+    }
+}
+
+void Clickable::on_click(std::function<void()> action)
+{
+    if (action)
+    {
+        m_click_actions.push_back(std::move(action));
+    }
+}
+
+void Clickable::on_clicked()
+{
 }
 
 bool Clickable::has_mouse() const

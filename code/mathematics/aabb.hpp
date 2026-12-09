@@ -6,6 +6,7 @@
 
 namespace math
 {
+    // TODO the plain aabb structure needs to be moved in the mathematics module
     // An axis-aligned bounding box: a box with its sides along the x, y and z axes, from its smallest corner to
     // its largest.
     struct aabb

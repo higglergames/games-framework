@@ -44,9 +44,6 @@ public:
 
     [[nodiscard]] math::vec2 preferred_size() const override;
 
-    // Switches it when it is clicked.
-    void update(const platform::WindowInput& input) override;
-
     void draw_sprites(const SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
@@ -59,6 +56,10 @@ public:
     void set_checked(bool checked);
 
     void set_label(std::string_view label);
+
+protected:
+    // Switches it, before its click actions run, so they see the new state.
+    void on_clicked() override;
 
 private:
     // The box's size, from its sprite.

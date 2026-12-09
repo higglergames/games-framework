@@ -4,6 +4,7 @@
 
 namespace platform
 {
+    // TODO extend from a base class that lives in the platforms module core folder
     // A Win32 window that owns its window class registration. Messages are handled by WindowEvents.
     class Window
     {

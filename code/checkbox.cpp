@@ -29,14 +29,9 @@ math::vec2 Checkbox::preferred_size() const
     return { box.x + m_style.spacing + std::ceil(label_size.x), std::max(box.y, std::ceil(label_size.y)) };
 }
 
-void Checkbox::update(const platform::WindowInput& input)
+void Checkbox::on_clicked()
 {
-    Clickable::update(input);
-
-    if (clicked())
-    {
-        m_settings.checked = !m_settings.checked;
-    }
+    m_settings.checked = !m_settings.checked;
 }
 
 void Checkbox::draw_sprites(const SpriteRenderer& renderer) const
