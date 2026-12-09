@@ -1,0 +1,115 @@
+#pragma once
+
+#include "audio.hpp"
+#include "button.hpp"
+#include "label.hpp"
+#include "layout_group.hpp"
+#include "slider.hpp"
+
+// The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
+// music and sound effect volumes, which change the Audio as they move, and buttons to go back to the game or quit.
+//
+// It doesn't open itself: the game opens and closes it, such as with Escape, and while it is open the game leaves
+// the mouse and keyboard to it.
+class OptionsMenu
+{
+public:
+    // The sprites, font and colors of the menu.
+    struct style
+    {
+        // The atlas the sprites are in, which must outlive the menu, like the font.
+        const SpriteAtlas* atlas { };
+
+        // Nine-sliced behind the menu's controls.
+        const SpriteAtlas::sprite* panel { };
+        float                      panel_border { 10.0f };
+
+        // Stretched over the whole window behind the panel, such as a see-through black that darkens the scene,
+        // or nothing.
+        const SpriteAtlas::sprite* shade { };
+
+        Button::style button;
+        Slider::style slider;
+
+        // The text's font. Without one, the menu has no title, names or values.
+        const FontAtlas* font { };
+
+        // In linear color, like the text renderer's.
+        core::rgb title_color { 1.0f, 0.85f, 0.3f };
+        core::rgb text_color  { 1.0f, 1.0f, 1.0f };
+    };
+
+    struct settings
+    {
+        std::string title { "Options" };
+
+        // Played when a button is clicked, and when the effects volume changes, to hear how loud effects are.
+        // It must outlive the menu.
+        const Sound* click_sound { };
+
+        float slider_width { 220.0f };
+    };
+
+    // The audio must outlive the menu. Its sliders start at the audio's volumes. Throws if the style is missing
+    // its panel or a sprite its buttons or sliders need.
+    OptionsMenu(Audio& audio, const style& style, const settings& settings);
+
+    // Its controls do things to it, so it stays where it is made.
+    OptionsMenu(const OptionsMenu&)            = delete;
+    OptionsMenu& operator=(const OptionsMenu&) = delete;
+
+    void open();
+    void close();
+
+    [[nodiscard]] bool is_open() const;
+
+    // Places the panel in the middle of the window and follows the mouse, while it is open. The Back button closes
+    // it.
+    void update(const platform::WindowInput& input, const math::vec2& window_size);
+
+    // Whether the Quit button was clicked at the last update.
+    [[nodiscard]] bool quit_requested() const;
+
+    // Whether it is taking the mouse and keyboard: all the while it is open, since it covers the window.
+    [[nodiscard]] bool has_input() const;
+
+    // Draws the shade and the panel, with the sprite shaders in use, while it is open.
+    void draw_sprites(const SpriteRenderer& renderer, const math::vec2& window_size) const;
+
+    // Adds its text to the renderer, while it is open.
+    void draw_text(TextRenderer& renderer) const;
+
+private:
+    // A volume's row: its name, its slider and its value, in percent.
+    struct volume_row
+    {
+        Slider* slider { };
+        Label*  value  { };
+    };
+
+    // Adds a row with the volume's name, a slider starting at volume, and its value, which calls change when the
+    // slider moves.
+    void add_volume_row(std::string_view name, float volume, std::function<void(float)> change);
+
+    // Shows the value in percent, such as "75%".
+    static void show_value(const volume_row& row);
+
+    void play_click() const;
+
+    Audio&   m_audio;
+    style    m_style;
+    settings m_settings;
+
+    LayoutGroup m_panel;
+
+    // Every row's names, sliders and values, the same height, with the names and values the same width.
+    float m_row_height  { };
+    float m_name_width  { };
+    float m_value_width { };
+
+    Button* m_back_button { };
+    Button* m_quit_button { };
+
+    bool m_open           { };
+    bool m_quit_requested { };
+};

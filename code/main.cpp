@@ -11,10 +11,12 @@
 #include "layout_group.hpp"
 #include "model.hpp"
 #include "opengl_functions.hpp"
+#include "options_menu.hpp"
 #include "orbit_camera_controller.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
+#include "settings_file.hpp"
 #include "shader_program.hpp"
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
@@ -309,7 +311,38 @@ int main(const int argc, char* argv[])
 
         // Sound: a click for the buttons, a toggle for the checkboxes and music behind it all, from the sounds
         // folder. The app still runs without them, or without an audio output.
-        Audio audio { { } };
+        //
+        // The volumes are the player's settings, kept next to the app between runs.
+        SettingsFile user_settings { executable_directory() / "settings.txt" };
+
+        const auto saved_volume = [&user_settings](const std::string_view name)
+        {
+            return std::clamp(user_settings.get_float(name, 1.0f), 0.0f, 1.0f);
+        };
+
+        Audio audio
+        {
+            {
+                .volumes =
+                {
+                    .overall = saved_volume("volume.master"),
+                    .sounds  = saved_volume("volume.effects"),
+                    .music   = saved_volume("volume.music")
+                }
+            }
+        };
+
+        const auto save_volumes = [&user_settings, &audio]
+        {
+            user_settings.set_float("volume.master", audio.volume());
+            user_settings.set_float("volume.effects", audio.sound_volume());
+            user_settings.set_float("volume.music", audio.music_volume());
+
+            if (user_settings.save())
+            {
+                std::println("Saved the volumes to {}", user_settings.path().string());
+            }
+        };
 
         const std::filesystem::path sounds_directory = executable_directory() / "sounds";
 
@@ -358,6 +391,28 @@ int main(const int argc, char* argv[])
                 checkbox->on_click([&audio, &toggle_sound] { audio.play(*toggle_sound); });
             }
         }
+
+        // The options menu, which Escape opens and closes over the scene, with the volumes.
+        OptionsMenu options_menu
+        {
+            audio,
+            {
+                .atlas  = &sprite_atlas,
+                .panel  = &panel_sprite,
+                .shade  = &sprite_atlas.find("ui/shade"),
+                .button = button_style,
+                .slider =
+                {
+                    .atlas          = &sprite_atlas,
+                    .track          = &sprite_atlas.find("ui/slider_track"),
+                    .fill           = &sprite_atlas.find("ui/slider_fill"),
+                    .handle         = &sprite_atlas.find("ui/slider_handle"),
+                    .handle_hovered = &sprite_atlas.find("ui/slider_handle_hovered")
+                },
+                .font = font_atlas ? &*font_atlas : nullptr
+            },
+            { .click_sound = click_sound ? &*click_sound : nullptr }
+        };
 
         // At its size, in the top right corner. Again after its labels change, since that can change its size.
         const auto arrange_star_panel = [&star_panel, &window_manager]
@@ -505,13 +560,29 @@ int main(const int argc, char* argv[])
             std::println("Playing the music {}", music->path().string());
         }
 
+        // Whether the menu was open at the last frame, to save the volumes when it closes.
+        bool menu_was_open = false;
+
         while (window_manager.events().process())
         {
-            // Escape quits, unless it is skipping the splash screen or taking the keyboard away from a text field.
+            // Escape opens and closes the options menu, unless it is skipping the splash screen or taking the
+            // keyboard away from a text field. The showcase has no menu, so there it quits.
             if (window_manager.input().was_key_pressed(platform::Key::Escape) && !splash.covers_window() && !star_panel.has_keyboard())
             {
-                window_manager.events().request_close();
-                continue;
+                if (showcase)
+                {
+                    window_manager.events().request_close();
+                    continue;
+                }
+
+                if (options_menu.is_open())
+                {
+                    options_menu.close();
+                }
+                else
+                {
+                    options_menu.open();
+                }
             }
 
             if (window_events.was_resized())
@@ -542,7 +613,8 @@ int main(const int argc, char* argv[])
             // Fading out over the scene, which is already running.
             splash.update(window_manager.input());
 
-            if (!showcase)
+            // The menu takes the input while it is open, so the camera stays still.
+            if (!showcase && !options_menu.has_input())
             {
                 camera_controller.update(window_manager.input(), camera);
             }
@@ -585,13 +657,39 @@ int main(const int argc, char* argv[])
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
 
-            // The interface is hidden in the showcase, so it takes no input either.
+            const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
+
+            // The interface is hidden in the showcase, so it takes no input either. The menu covers everything else
+            // while it is open.
             if (!showcase)
             {
-                star_panel.update(input);
+                options_menu.update(input, window_size);
+
+                if (options_menu.quit_requested())
+                {
+                    window_manager.events().request_close();
+                }
+
+                if (!options_menu.has_input())
+                {
+                    star_panel.update(input);
+                }
             }
 
-            if (!showcase && input.was_key_pressed(platform::Key::K) && !star_panel.has_keyboard())
+            // Escape or Back closed the menu.
+            if (menu_was_open && !options_menu.is_open())
+            {
+                save_volumes();
+            }
+
+            menu_was_open = options_menu.is_open();
+
+            // Whether the interface has the mouse or the keyboard, which the scene, the gizmo and shortcuts then
+            // leave alone.
+            const bool interface_has_mouse    = options_menu.has_input() || star_panel.has_mouse();
+            const bool interface_has_keyboard = options_menu.has_input() || star_panel.has_keyboard();
+
+            if (!showcase && input.was_key_pressed(platform::Key::K) && !interface_has_keyboard)
             {
                 try
                 {
@@ -647,7 +745,7 @@ int main(const int argc, char* argv[])
             // From the camera through the mouse.
             std::optional<math::ray> mouse_ray;
 
-            if (!showcase && input.has_mouse_position() && !star_panel.has_mouse())
+            if (!showcase && input.has_mouse_position() && !interface_has_mouse)
             {
                 const auto [x, y] = mouse_screen_point(input, window_events);
 
@@ -656,7 +754,7 @@ int main(const int argc, char* argv[])
 
             // The gizmo gets the mouse first, so grabbing a handle doesn't also select what is behind it.
             // Typing in a text field leaves the gizmo's keys alone too.
-            const bool gizmo_has_mouse = selected != nullptr && !star_panel.has_mouse() && !star_panel.has_keyboard() && gizmo.update(input, mouse_ray, camera, *selected);
+            const bool gizmo_has_mouse = selected != nullptr && !interface_has_mouse && !interface_has_keyboard && gizmo.update(input, mouse_ray, camera, *selected);
 
             // The object under the mouse.
             std::optional<ray_hit> hovered;
@@ -666,7 +764,7 @@ int main(const int argc, char* argv[])
                 hovered = scene.raycast(*mouse_ray);
             }
 
-            if (!showcase && !gizmo_has_mouse && !star_panel.has_mouse() && input.was_mouse_button_pressed(platform::MouseButton::Left))
+            if (!showcase && !gizmo_has_mouse && !interface_has_mouse && input.was_mouse_button_pressed(platform::MouseButton::Left))
             {
                 selected = hovered ? hovered->object : nullptr;
 
@@ -780,7 +878,6 @@ int main(const int argc, char* argv[])
                                 gizmo_label->set_text(amount->label());
 
                                 // Up and to the right of the handle, kept inside the window.
-                                const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
                                 const math::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
                                 const math::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
 
@@ -802,6 +899,20 @@ int main(const int argc, char* argv[])
                     // Everything added above, in one draw call.
                     text_renderer.draw();
                 }
+
+                // The menu over everything, its sprites then its text.
+                if (options_menu.is_open())
+                {
+                    sprite_program.use();
+                    options_menu.draw_sprites(sprite_renderer, window_size);
+
+                    if (font_atlas)
+                    {
+                        text_program.use();
+                        options_menu.draw_text(text_renderer);
+                        text_renderer.draw();
+                    }
+                }
             }
 
             if (!splash.finished())
@@ -810,6 +921,12 @@ int main(const int argc, char* argv[])
             }
 
             window_manager.context().swap_buffers();
+        }
+
+        // Also when the app closes with the menu open, such as from Quit.
+        if (menu_was_open)
+        {
+            save_volumes();
         }
     }
     catch (const std::exception& exception)

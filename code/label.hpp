@@ -25,6 +25,10 @@ public:
         core::rgb color { 1.0f, 1.0f, 1.0f };
 
         TextAlignment alignment { TextAlignment::Left };
+
+        // The smallest size it takes, in pixels, such as to keep a column of labels as wide as its widest text
+        // will be, or a label as tall as the controls beside it. The text is centred down it.
+        math::vec2 minimum_size { };
     };
 
     // The font must outlive the label.

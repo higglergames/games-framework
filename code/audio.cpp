@@ -7,7 +7,8 @@ namespace
 }
 
 Audio::Audio(const settings& settings)
-    : m_volume(settings.volume)
+    : m_volumes(settings.volumes)
+    , m_played_volumes(settings.volumes)
 {
     try
     {
@@ -119,43 +120,100 @@ void Audio::set_volume(const float volume)
 {
     const std::scoped_lock lock { m_mutex };
 
-    m_volume = std::max(volume, 0.0f);
+    m_volumes.overall = std::max(volume, 0.0f);
+}
+
+void Audio::set_sound_volume(const float volume)
+{
+    const std::scoped_lock lock { m_mutex };
+
+    m_volumes.sounds = std::max(volume, 0.0f);
 }
 
 void Audio::set_music_volume(const float volume)
 {
     const std::scoped_lock lock { m_mutex };
 
-    if (m_music)
-    {
-        m_music->volume = std::max(volume, 0.0f);
-    }
+    m_volumes.music = std::max(volume, 0.0f);
+}
+
+float Audio::volume() const
+{
+    const std::scoped_lock lock { m_mutex };
+
+    return m_volumes.overall;
+}
+
+float Audio::sound_volume() const
+{
+    const std::scoped_lock lock { m_mutex };
+
+    return m_volumes.sounds;
+}
+
+float Audio::music_volume() const
+{
+    const std::scoped_lock lock { m_mutex };
+
+    return m_volumes.music;
 }
 
 void Audio::render(const std::span<float> output)
 {
-    std::ranges::fill(output, 0.0f);
-
     const std::scoped_lock lock { m_mutex };
+
+    // Only grows, to the largest buffer the output has asked for.
+    if (m_sound_mix.size() < output.size())
+    {
+        m_sound_mix.resize(output.size());
+        m_music_mix.resize(output.size());
+    }
+
+    const std::span<float> sound_mix = std::span { m_sound_mix }.first(output.size());
+    const std::span<float> music_mix = std::span { m_music_mix }.first(output.size());
+
+    std::ranges::fill(sound_mix, 0.0f);
+    std::ranges::fill(music_mix, 0.0f);
 
     for (voice& voice : m_voices)
     {
-        mix_voice(voice, output);
+        mix_voice(voice, sound_mix);
     }
 
     // Sounds that have played to the end.
     std::erase_if(m_voices, [](const voice& voice) { return voice.samples == nullptr; });
 
-    if (m_music && !mix_music(*m_music, output))
+    if (m_music && !mix_music(*m_music, music_mix))
     {
         m_music.reset();
     }
 
-    // Loud mixes are cut at full scale rather than wrapping around.
-    for (float& sample : output)
+    // From the volumes played last to the ones asked for, across the buffer, so a change doesn't jump.
+    const float sounds_from = m_played_volumes.sounds * m_played_volumes.overall;
+    const float sounds_to   = m_volumes.sounds * m_volumes.overall;
+    const float music_from  = m_played_volumes.music * m_played_volumes.overall;
+    const float music_to    = m_volumes.music * m_volumes.overall;
+
+    constexpr auto CHANNELS = static_cast<std::size_t>(platform::AudioDevice::CHANNELS);
+
+    const std::size_t frames = output.size() / CHANNELS;
+
+    for (std::size_t frame = 0; frame < frames; ++frame)
     {
-        sample = std::clamp(sample * m_volume, -1.0f, 1.0f);
+        const float amount       = static_cast<float>(frame + 1) / static_cast<float>(frames);
+        const float sound_volume = std::lerp(sounds_from, sounds_to, amount);
+        const float music_volume = std::lerp(music_from, music_to, amount);
+
+        for (std::size_t channel = 0; channel < CHANNELS; ++channel)
+        {
+            const std::size_t index = frame * CHANNELS + channel;
+
+            // Loud mixes are cut at full scale rather than wrapping around.
+            output[index] = std::clamp(sound_mix[index] * sound_volume + music_mix[index] * music_volume, -1.0f, 1.0f);
+        }
     }
+
+    m_played_volumes = m_volumes;
 }
 
 void Audio::mix_voice(voice& voice, const std::span<float> output) const

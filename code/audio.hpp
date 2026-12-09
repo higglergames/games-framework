@@ -22,10 +22,18 @@ struct sound_handle
 class Audio
 {
 public:
+    // How loud each group plays, from 0 up, such as from a settings menu's sliders. Sounds play at the sound
+    // volume and music at the music volume, both times the overall volume.
+    struct volume_levels
+    {
+        float overall { 1.0f };
+        float sounds  { 1.0f };
+        float music   { 1.0f };
+    };
+
     struct settings
     {
-        // Everything is played this loud, from 0 up.
-        float volume { 1.0f };
+        volume_levels volumes;
 
         platform::AudioDevice::settings device;
     };
@@ -76,8 +84,14 @@ public:
 
     [[nodiscard]] bool music_playing() const;
 
+    // Changes take a moment to fade in, so dragging a volume slider doesn't crackle.
     void set_volume(float volume);
+    void set_sound_volume(float volume);
     void set_music_volume(float volume);
+
+    [[nodiscard]] float volume() const;
+    [[nodiscard]] float sound_volume() const;
+    [[nodiscard]] float music_volume() const;
 
 private:
     struct voice
@@ -111,7 +125,7 @@ private:
         bool  loop   { };
     };
 
-    // Adds everything playing to the frames, called on the audio thread.
+    // Fills the frames with everything playing, called on the audio thread.
     void render(std::span<float> output);
 
     void mix_voice(voice& voice, std::span<float> output) const;
@@ -124,7 +138,14 @@ private:
 
     mutable std::mutex m_mutex;
 
-    float m_volume { 1.0f };
+    volume_levels m_volumes;
+
+    // The volumes the audio thread last played at, which it fades from to m_volumes over each buffer.
+    volume_levels m_played_volumes;
+
+    // The sounds and the music mixed apart, at full volume, before their volumes, kept to save making them again.
+    std::vector<float> m_sound_mix;
+    std::vector<float> m_music_mix;
 
     std::vector<voice>         m_voices;
     std::optional<music_voice> m_music;

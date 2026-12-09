@@ -8,7 +8,11 @@ Label::Label(const FontAtlas& font, const settings& settings)
 
 math::vec2 Label::preferred_size() const
 {
-    return { std::ceil(m_layout.size().x), std::ceil(m_layout.size().y) };
+    return
+    {
+        std::max(std::ceil(m_layout.size().x), m_settings.minimum_size.x),
+        std::max(std::ceil(m_layout.size().y), m_settings.minimum_size.y)
+    };
 }
 
 void Label::draw_text(TextRenderer& renderer) const
@@ -24,7 +28,10 @@ void Label::draw_text(TextRenderer& renderer) const
         case TextAlignment::Right:  left += space;        break;
     }
 
-    renderer.add(m_layout, { left, position().y }, m_settings.color);
+    // On whole pixels, so the glyphs stay sharp.
+    const float top = position().y + std::max(size().y - m_layout.size().y, 0.0f) / 2.0f;
+
+    renderer.add(m_layout, { std::round(left), std::round(top) }, m_settings.color);
 }
 
 void Label::set_text(const std::string_view text)

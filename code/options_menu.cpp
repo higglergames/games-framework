@@ -1,0 +1,192 @@
+#include "options_menu.hpp"
+
+#include "text_layout.hpp"
+
+namespace
+{
+    // The names of the volumes, which also set how wide the names' column is.
+    constexpr std::array<std::string_view, 3> VOLUME_NAMES { "Master", "Music", "Effects" };
+
+    // The widest value shown.
+    constexpr std::string_view WIDEST_VALUE = "100%";
+
+    // Volumes move in steps of 5%.
+    constexpr float VOLUME_STEP = 0.05f;
+}
+
+OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& settings)
+    : m_audio(audio)
+    , m_style(style)
+    , m_settings(settings)
+    , m_panel
+    {
+        {
+            .direction  = LayoutDirection::Vertical,
+            .alignment  = LayoutAlignment::Centre,
+            .spacing    = 12.0f,
+            .padding    = { 24.0f, 20.0f },
+            .atlas      = style.atlas,
+            .background = style.panel,
+            .border     = style.panel_border
+        }
+    }
+{
+    if (style.atlas == nullptr || style.panel == nullptr)
+    {
+        throw std::runtime_error("The options menu needs an atlas and a panel sprite");
+    }
+
+    // The rows are as tall as a slider's handle, or the text if that is taller.
+    m_row_height = static_cast<float>(style.slider.handle != nullptr ? style.slider.handle->height : 0);
+
+    if (style.font != nullptr)
+    {
+        for (const std::string_view name : VOLUME_NAMES)
+        {
+            const TextLayout layout { *style.font, name };
+
+            m_name_width = std::max(m_name_width, std::ceil(layout.size().x));
+            m_row_height = std::max(m_row_height, std::ceil(layout.size().y));
+        }
+
+        m_value_width = std::ceil(TextLayout { *style.font, WIDEST_VALUE }.size().x);
+
+        m_panel.add<Label>(*style.font, Label::settings { .text = settings.title, .color = style.title_color });
+    }
+
+    add_volume_row(VOLUME_NAMES[0], audio.volume(), [this](const float volume) { m_audio.set_volume(volume); });
+    add_volume_row(VOLUME_NAMES[1], audio.music_volume(), [this](const float volume) { m_audio.set_music_volume(volume); });
+
+    add_volume_row(VOLUME_NAMES[2], audio.sound_volume(), [this](const float volume)
+    {
+        m_audio.set_sound_volume(volume);
+        play_click();
+    });
+
+    LayoutGroup& button_row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .spacing = 12.0f });
+
+    m_back_button = &button_row.add<Button>(Button::settings { .label = "Back", .minimum_size = { 110.0f, 36.0f } }, style.button);
+    m_quit_button = &button_row.add<Button>(Button::settings { .label = "Quit", .minimum_size = { 110.0f, 36.0f } }, style.button);
+
+    for (Button* button : { m_back_button, m_quit_button })
+    {
+        button->on_click([this] { play_click(); });
+    }
+}
+
+void OptionsMenu::open()
+{
+    m_open = true;
+}
+
+void OptionsMenu::close()
+{
+    m_open = false;
+}
+
+bool OptionsMenu::is_open() const
+{
+    return m_open;
+}
+
+void OptionsMenu::update(const platform::WindowInput& input, const math::vec2& window_size)
+{
+    m_quit_requested = false;
+
+    if (!m_open)
+    {
+        return;
+    }
+
+    // In the middle, on whole pixels so it stays sharp. Its size doesn't change with the values, since their
+    // column is as wide as the widest.
+    const math::vec2 size = m_panel.preferred_size();
+
+    m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
+    m_panel.update(input);
+
+    if (m_back_button->clicked())
+    {
+        close();
+    }
+
+    m_quit_requested = m_quit_button->clicked();
+}
+
+bool OptionsMenu::quit_requested() const
+{
+    return m_quit_requested;
+}
+
+bool OptionsMenu::has_input() const
+{
+    return m_open;
+}
+
+void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const math::vec2& window_size) const
+{
+    if (!m_open)
+    {
+        return;
+    }
+
+    if (m_style.shade != nullptr)
+    {
+        const math::vec2 scale { window_size.x / static_cast<float>(m_style.shade->width), window_size.y / static_cast<float>(m_style.shade->height) };
+
+        renderer.draw(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f } });
+    }
+
+    m_panel.draw_sprites(renderer);
+}
+
+void OptionsMenu::draw_text(TextRenderer& renderer) const
+{
+    if (m_open)
+    {
+        m_panel.draw_text(renderer);
+    }
+}
+
+void OptionsMenu::add_volume_row(const std::string_view name, const float volume, std::function<void(float)> change)
+{
+    LayoutGroup& row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .alignment = LayoutAlignment::Centre, .spacing = 16.0f });
+
+    if (m_style.font != nullptr)
+    {
+        row.add<Label>(*m_style.font, Label::settings { .text = std::string { name }, .color = m_style.text_color, .minimum_size = { m_name_width, m_row_height } });
+    }
+
+    volume_row added;
+
+    added.slider = &row.add<Slider>(Slider::settings { .value = volume, .step = VOLUME_STEP, .wheel_step = VOLUME_STEP, .minimum_size = { m_settings.slider_width, m_row_height } }, m_style.slider);
+
+    if (m_style.font != nullptr)
+    {
+        added.value = &row.add<Label>(*m_style.font, Label::settings { .color = m_style.text_color, .alignment = TextAlignment::Right, .minimum_size = { m_value_width, m_row_height } });
+    }
+
+    show_value(added);
+
+    added.slider->on_change([added, change = std::move(change)](const float value)
+    {
+        change(value);
+        show_value(added);
+    });
+}
+
+void OptionsMenu::show_value(const volume_row& row)
+{
+    if (row.value != nullptr)
+    {
+        row.value->set_text(std::format("{:.0f}%", row.slider->value() * 100.0f));
+    }
+}
+
+void OptionsMenu::play_click() const
+{
+    if (m_settings.click_sound != nullptr)
+    {
+        m_audio.play(*m_settings.click_sound);
+    }
+}
