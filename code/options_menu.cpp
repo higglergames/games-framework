@@ -77,14 +77,18 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     }
 }
 
+// Opening and closing let go of the mouse, so a button still held down when the menu closed doesn't click when it
+// opens again.
 void OptionsMenu::open()
 {
     m_open = true;
+    m_panel.cancel_input();
 }
 
 void OptionsMenu::close()
 {
     m_open = false;
+    m_panel.cancel_input();
 }
 
 bool OptionsMenu::is_open() const

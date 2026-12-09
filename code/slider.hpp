@@ -51,6 +51,8 @@ public:
 
     [[nodiscard]] bool has_mouse() const override;
 
+    void cancel_input() override;
+
     void draw_sprites(const SpriteRenderer& renderer) const override;
 
     [[nodiscard]] float value() const;

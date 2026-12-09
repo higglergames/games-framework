@@ -20,6 +20,10 @@ bool Control::has_mouse() const
     return false;
 }
 
+void Control::cancel_input()
+{
+}
+
 bool Control::has_keyboard() const
 {
     return false;

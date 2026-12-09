@@ -32,8 +32,10 @@ public:
     // Starts from the camera's current position and target.
     OrbitCameraController(const Camera& camera, const settings& settings);
 
-    // Moves the camera by the mouse input from the last WindowEvents::process().
-    void update(const platform::WindowInput& input, Camera& camera);
+    // Moves the camera by the mouse input from the last WindowEvents::process(). While mouse_over_interface is
+    // true, the wheel and drags starting then are left to the interface. A drag that started over the scene
+    // carries on over the interface until its button is released.
+    void update(const platform::WindowInput& input, Camera& camera, bool mouse_over_interface);
 
 private:
     // From the target to the camera.
@@ -48,4 +50,7 @@ private:
 
     // The angle above the target's horizontal plane, positive looking down at it.
     float m_pitch { };
+
+    // The middle mouse button went down over the scene and hasn't been released since.
+    bool m_dragging { };
 };

@@ -3,6 +3,10 @@
 namespace
 {
     // Packet types.
+    // The highest sample rate accepted, as audio files go up to. A damaged header can claim billions, which
+    // would have the mixer decode a large part of the file for every buffer it plays.
+    constexpr int MAXIMUM_SAMPLE_RATE = 192000;
+
     constexpr std::uint32_t IDENTIFICATION_PACKET = 1;
     constexpr std::uint32_t COMMENT_PACKET        = 3;
     constexpr std::uint32_t SETUP_PACKET          = 5;
@@ -12,6 +16,14 @@ namespace
 
     // An entry with no codeword.
     constexpr std::uint8_t UNUSED_ENTRY = 0;
+
+    // The most bits an entry count and a dimension count may take together, as libvorbis allows, so a codebook
+    // holds fewer than 2^24 values.
+    constexpr int MAXIMUM_CODEBOOK_BITS = 24;
+
+    // The most values all the codebooks may hold together, 64 MB of them: a damaged header could otherwise ask
+    // for 256 codebooks of the largest size. Real files hold some thousands.
+    constexpr std::size_t MAXIMUM_CODEBOOK_VALUES = std::size_t { 1 } << 24;
 
     // Floor 1's amplitude range for each of its multipliers.
     constexpr std::array<int, 4> FLOOR_RANGES { 256, 128, 86, 64 };
@@ -182,6 +194,11 @@ bool VorbisDecoder::BitReader::ran_out() const
     return m_ran_out;
 }
 
+std::size_t VorbisDecoder::BitReader::bits_left() const
+{
+    return m_bytes.size() * 8 - std::min(m_bit, m_bytes.size() * 8);
+}
+
 VorbisDecoder::VorbisDecoder(std::shared_ptr<const std::vector<std::byte>> file)
     : m_file(std::move(file))
     , m_reader(*m_file)
@@ -324,6 +341,7 @@ void VorbisDecoder::read_identification(const std::span<const std::byte> packet)
     m_block_sizes[1] = std::size_t { 1 } << reader.read(4);
 
     check(m_channels > 0 && m_sample_rate > 0, "it has no channels or no sample rate");
+    check(m_sample_rate <= MAXIMUM_SAMPLE_RATE, std::format("its sample rate of {} Hz is above {} Hz", m_sample_rate, MAXIMUM_SAMPLE_RATE));
     check(m_block_sizes[0] >= 64 && m_block_sizes[0] <= m_block_sizes[1] && m_block_sizes[1] <= 8192, "its block sizes aren't valid");
     check(reader.read(1) == 1 && !reader.ran_out(), "its identification header is damaged");
 }
@@ -340,10 +358,15 @@ void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
     }
 
     const std::uint32_t codebook_count = reader.read(8) + 1;
+    std::size_t         values         = 0;
 
     for (std::uint32_t index = 0; index < codebook_count; ++index)
     {
         m_codebooks.push_back(read_codebook(reader));
+
+        values += m_codebooks.back().values.size();
+
+        check(values <= MAXIMUM_CODEBOOK_VALUES, "its codebooks hold too many values");
     }
 
     // Time domain transforms, which are only placeholders.
@@ -411,6 +434,10 @@ VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
     book.entries    = static_cast<int>(reader.read(24));
 
     check(book.dimensions > 0 && book.entries > 0, "a codebook is empty");
+
+    // Keeps entries times dimensions, the number of values, from overflowing or asking for more memory than any
+    // real file needs.
+    check(bits_for(static_cast<std::uint32_t>(book.dimensions)) + bits_for(static_cast<std::uint32_t>(book.entries)) <= MAXIMUM_CODEBOOK_BITS, "a codebook is too large");
 
     // Each entry's codeword length, 0 for none.
     std::vector<std::uint8_t> lengths(static_cast<std::size_t>(book.entries), UNUSED_ENTRY);
@@ -551,7 +578,9 @@ VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
 
     const int lookup_values = lookup_type == 1 ? lookup1_values(book.entries, book.dimensions) : book.entries * book.dimensions;
 
+    // Each value takes value_bits of the packet, so a count that can't fit in the rest of it is damaged.
     check(lookup_values > 0, "a codebook has no values");
+    check(static_cast<std::size_t>(lookup_values) * static_cast<std::size_t>(value_bits) <= reader.bits_left(), "a codebook is cut off");
 
     std::vector<std::uint32_t> multiplicands(static_cast<std::size_t>(lookup_values));
 
@@ -611,12 +640,17 @@ VorbisDecoder::floor VorbisDecoder::read_floor(BitReader& reader) const
         floor.class_subclasses.push_back(static_cast<int>(reader.read(2)));
         floor.class_masterbooks.push_back(floor.class_subclasses.back() != 0 ? static_cast<int>(reader.read(8)) : -1);
 
+        // The book numbers index the codebooks when audio is decoded, so a damaged one is caught here.
+        check(floor.class_masterbooks.back() < static_cast<int>(m_codebooks.size()), "a floor has no masterbook");
+
         std::array<int, 8> books { };
         books.fill(-1);
 
         for (int subclass = 0; subclass < (1 << floor.class_subclasses.back()); ++subclass)
         {
             books[static_cast<std::size_t>(subclass)] = static_cast<int>(reader.read(8)) - 1;
+
+            check(books[static_cast<std::size_t>(subclass)] < static_cast<int>(m_codebooks.size()), "a floor has no codebook");
         }
 
         floor.subclass_books.push_back(books);

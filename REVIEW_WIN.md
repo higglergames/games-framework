@@ -21,7 +21,7 @@ Unlike the Mac review, this one could build and run everything:
 | --- | --- |
 | Build with `/W4 /permissive-` (plus the off-by-default C4265, C4062 and C4826) | 1 real warning: the unused `opengl` parameter in `texture.cpp:126` (`M-GL-14`). 3 C4265 notes on parser classes; they are harmless, because the base destructor is protected. |
 | Corrupted files fed to the decoders. A Debug build with checked iterators, so every `std::vector`/`std::span` access is bounds-checked. Random byte flips, overwritten runs and truncation. | **No crash and no hang** in 1,500 Vorbis files (`music.ogg`), 800 fonts (`default.ttf`), 3,000 WAV files and 3,400 PNG files (the PNG chunk CRCs were recomputed after mutating, so the damage reached the decoder). |
-| Tapping the real Alt key, then F10, with the game in front | **Confirmed: the game freezes** (`M-GL-01`). Frames stop changing until the next key is pressed. A posted `WM_SYSKEYUP` doesn't trigger it; real input does. |
+| Tapping the real Alt key, then F10, with the game in front | **Confirmed: the game froze.** Since fixed. Frames stopped changing until the next key is pressed. A posted `WM_SYSKEYUP` doesn't trigger it; real input does. |
 | Holding the options menu's Quit button, then losing focus | **Confirmed: the game quits.** Since fixed. |
 | CPU use while minimised (`M-LOOP-06`) | **Not confirmed here.** 0.14 s of CPU in 3 s while minimised, against 0.09 s while shown. The NVIDIA driver still throttles `SwapBuffers`. Other drivers may not, so `WaitMessage` while minimised is still worth adding. |
 | AddressSanitizer | Not run. Only the 32-bit ASan runtime is installed with Visual Studio 18, and the project builds x64. Installing the x64 "C++ AddressSanitizer" component would let it run. |
@@ -37,24 +37,9 @@ The new code holds up well:
 - Fullscreen follows the standard `GetWindowPlacement`/`SetWindowPlacement` pattern.
 - The new controls validate their styles.
 
-The problems are the same kind the Mac review found, at the edges:
+The problems are the same kind the Mac review found, at the edges, such as unchecked header fields in a file format.
 
-- input state that isn't cancelled when focus or the menu changes;
-- Win32 system keys;
-- unchecked header fields in a file format;
-- the audio thread, where an exception or a high sample rate isn't contained.
-
-Of the Mac review, one item is fixed (the splash viewport), two are partly fixed, one isn't reproducible here, and the rest still stand. `main()` has grown to about 900 lines.
-
-## Fix first
-
-| # | IDs | What |
-| --- | --- | --- |
-| 1 | `M-GL-01` | Alt and F10 freeze the game. Confirmed with the real keyboard. |
-| 2 | `W-UI-01` | A control still held when the menu closes clicks when it reopens, which can quit the game. |
-| 3 | `W-AUD-01` | Music at more than twice the output rate erases past the end of its buffer. |
-| 4 | `W-AUD-02`, `W-AUD-03` | The Vorbis setup header isn't fully checked: floor book numbers, and codebook sizes that overflow. |
-| 5 | `W-AUD-04` | An exception on the audio thread ends the process. |
+Of the Mac review, one item is fixed (the splash viewport), one is partly fixed, one isn't reproducible here, and the rest still stand. `main()` has grown to about 900 lines.
 
 ---
 
@@ -65,9 +50,7 @@ Of the Mac review, one item is fixed (the splash viewport), two are partly fixed
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-LOOP-03` | **Fixed.** `draw_splash` binds the window at its current size. (`main.cpp:117`) | |
-| `M-LOOP-02` | **Partly fixed.** The controller skips only while the options menu is open. The wheel over the star panel still zooms, and a middle-drag starting on it still orbits. (`main.cpp:645-648`) | Skip it whenever the UI has the mouse. |
 | `M-UI-14` | **Partly fixed.** `Button::set_label` and `Checkbox::set_label` now update their settings. `Label::set_text` and `TextField::set_text` still leave stale copies. (`label.cpp`, `text_field.cpp`) | Drop the stale copies. |
-| `M-GL-01` | **Confirmed.** Freezes with the real keyboard. `WM_SYSCHAR` is now swallowed for Enter only, so Alt+letter still beeps. (`platforms/window_events.cpp:138-148`) | Return 0 for `WM_SYSCOMMAND` when `(w_param & 0xFFF0) == SC_KEYMENU`, and swallow every `WM_SYSCHAR`. |
 | `M-LOOP-06` | **Not reproduced.** See "How it was checked". (`platforms/window_events.cpp`) | Still worth a `WaitMessage` while minimised. |
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
 | `M-LOOP-08` | **Worse.** `executable_directory()` is called 11 times. (`main.cpp`) | As in the Mac review. |
@@ -104,7 +87,6 @@ Of the Mac review, one item is fixed (the splash viewport), two are partly fixed
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-UI-01` | Stale held state survives the menu closing and opening. Hold the left button on Quit, press Escape, release, and reopen with the mouse over Quit: the first update sees "held, released, hovered" and the game quits. The star panel isn't updated while the menu is open, so its buttons can do the same, and a slider left dragging jumps to the mouse on reopening. (`options_menu.cpp:95-102`, `main.cpp:706-709`) | Add a virtual `Control::cancel_input()` that clears hover, hold and drag. Call it when the menu opens or closes, and on the star panel when the menu opens. Focus loss is already handled: `Clickable` lets go when `WindowInput::was_focus_lost()` is true. |
 | `W-UI-03` | Actions can change the list being looped over, which is undefined behaviour: an action that adds an action to its own control, adds a control to a group being updated, or destroys its control or the menu. (`clickable.cpp:30`, `slider.cpp:172`, `layout_group.cpp:66-69`) | Loop by index over a size taken first, or copy the list. Document that actions mustn't destroy their control. |
 | `W-UI-04` | The wheel doesn't move a slider on precision touchpads: 0.2 of a notch adds 0.01, and rounding to the 5% step snaps it back. (`slider.cpp:59`) | Keep the leftover in the slider, or move a whole step in the wheel's direction. |
 | `W-UI-05` | `Checkbox::toggled()` is just `clicked()`, so it stays true while the checkbox isn't updated. That is why `OptionsMenu::fullscreen_toggled` needs its `m_open` guard. (`checkbox.cpp:77`, `options_menu.cpp:126`) | Compare the state before and after the click. |
@@ -122,10 +104,6 @@ Of the Mac review, one item is fixed (the splash viewport), two are partly fixed
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-AUD-01` | After the last frame of a buffer, `music.position += step` can pass the decoded frames when `step > 2`; a 96 kHz OGG on a 44.1 kHz output is enough. `played * channels` then exceeds `frames.size()`, and the `erase` is undefined behaviour. (`audio.cpp:296-299`) | Clamp `played` to the decoded frames, and cap the accepted sample rate (for example 192 kHz). |
-| `W-AUD-02` | The floor masterbook and subclass book numbers are never checked against the number of codebooks, then used as indices. A floor naming codebook 200 in a file with one codebook reads out of bounds on the first audio packet. (`vorbis_decoder.cpp:612`, `:619`, `:825`, `:841`) | Check them, as `read_residue` already does. |
-| `W-AUD-03` | `entries * dimensions` is an `int` multiply of up to 2^24 × 65535, which overflows, and is then allocated before the "cut off" check. About 30 bytes of header can ask for terabytes. (`vorbis_decoder.cpp:552`, `:556`, `:567`, `:563`) | Multiply in 64 bits, and reject a codebook whose entries can't fit in the bits left in the packet. |
-| `W-AUD-04` | `m_render` decodes Vorbis, which allocates. Any exception escapes the `jthread` and calls `std::terminate`. (`platforms/audio_device.cpp:207`) | Catch around the render call, write silence, and stop the stream. |
 | `W-AUD-05` | Voices pile up once the output is lost. `play()` only checks `m_device != nullptr`; after the device thread stops (headphones unplugged), `render` never runs again, and each click adds a voice that is never removed. (`audio.cpp:41`, `:81`, `platforms/audio_device.cpp:187-191`) | Check `m_device->running()`. |
 | `W-AUD-06` | `client` and `render_client` are declared before `com` and `event`, so they are released after `CoUninitialize`, and the event is closed while the client using it is alive. (`platforms/audio_device.cpp:110-115`) | Declare `ComScope`, then `Event`, then the `ComPtr`s, or `Reset()` them before returning. |
 | `W-AUD-07` | Multichannel Vorbis loses the right channel. The downmix takes channels 0 and 1 as left and right, which holds for WAV, but Vorbis orders 3 channels L, C, R and 5.1 FL, FC, FR, RL, RR, LFE. (`sound.cpp:12-25`, `audio.cpp:261`) | Use the Vorbis channel order, or mix down properly. |

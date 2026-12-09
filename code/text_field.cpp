@@ -66,6 +66,13 @@ bool TextField::has_mouse() const
     return m_hovered;
 }
 
+void TextField::cancel_input()
+{
+    m_hovered   = false;
+    m_submitted = false;
+    m_changed   = false;
+}
+
 bool TextField::has_keyboard() const
 {
     return m_focused;

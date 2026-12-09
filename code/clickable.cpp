@@ -58,6 +58,13 @@ bool Clickable::has_mouse() const
     return m_hovered || m_held;
 }
 
+void Clickable::cancel_input()
+{
+    m_hovered = false;
+    m_held    = false;
+    m_clicked = false;
+}
+
 bool Clickable::clicked() const
 {
     return m_clicked;

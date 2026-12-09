@@ -3,6 +3,10 @@
 namespace
 {
     // The format codes this reads: plain PCM, float, and the extensible format whose sub-format gives one of them.
+    // The highest sample rate accepted, as audio files go up to. A damaged header can claim billions, which
+    // would have the mixer step through a sound faster than it can be heard.
+    constexpr int MAXIMUM_SAMPLE_RATE = 192000;
+
     constexpr std::uint16_t PCM_FORMAT        = 1;
     constexpr std::uint16_t FLOAT_FORMAT      = 3;
     constexpr std::uint16_t EXTENSIBLE_FORMAT = 0xFFFE;
@@ -89,6 +93,11 @@ WavFile::WavFile(const BinaryFile& file)
     if (m_channels <= 0 || m_sample_rate <= 0 || pcm.empty())
     {
         fail("has no audio");
+    }
+
+    if (m_sample_rate > MAXIMUM_SAMPLE_RATE)
+    {
+        fail(std::format("has a sample rate of {} Hz, above {} Hz", m_sample_rate, MAXIMUM_SAMPLE_RATE));
     }
 
     const bool integer = format == PCM_FORMAT && (bits_per_sample == 8 || bits_per_sample == 16 || bits_per_sample == 24 || bits_per_sample == 32);

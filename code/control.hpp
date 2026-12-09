@@ -39,6 +39,11 @@ public:
     // is behind it.
     [[nodiscard]] virtual bool has_mouse() const;
 
+    // Forgets the mouse: a hover, a button held down on it or a drag, without clicking or changing anything, and
+    // what the last update reported. For when it stops being updated for a while, such as a menu closing, so
+    // nothing left over fires when it comes back. A text field keeps the keyboard.
+    virtual void cancel_input();
+
     // Whether the control takes the keyboard, such as a text field being typed in, so keys meant as shortcuts
     // elsewhere, such as W and E for the gizmo or Escape to quit, should be left alone.
     [[nodiscard]] virtual bool has_keyboard() const;

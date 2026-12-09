@@ -18,12 +18,21 @@ OrbitCameraController::OrbitCameraController(const Camera& camera, const setting
     m_pitch    = std::clamp(std::asin(offset.y / offset.length()), -MAXIMUM_PITCH, MAXIMUM_PITCH);
 }
 
-void OrbitCameraController::update(const platform::WindowInput& input, Camera& camera)
+void OrbitCameraController::update(const platform::WindowInput& input, Camera& camera, const bool mouse_over_interface)
 {
     const auto delta_x = static_cast<float>(input.mouse_delta_x());
     const auto delta_y = static_cast<float>(input.mouse_delta_y());
 
-    if (input.is_mouse_button_down(platform::MouseButton::Middle))
+    if (!input.is_mouse_button_down(platform::MouseButton::Middle))
+    {
+        m_dragging = false;
+    }
+    else if (input.was_mouse_button_pressed(platform::MouseButton::Middle) && !mouse_over_interface)
+    {
+        m_dragging = true;
+    }
+
+    if (m_dragging)
     {
         if (input.is_key_down(platform::Key::Shift))
         {
@@ -45,7 +54,7 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
         }
     }
 
-    if (input.wheel_delta() != 0.0f)
+    if (input.wheel_delta() != 0.0f && !mouse_over_interface)
     {
         m_distance = std::clamp(m_distance * std::pow(m_settings.zoom_step, input.wheel_delta()), m_settings.minimum_distance, m_settings.maximum_distance);
     }

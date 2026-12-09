@@ -610,6 +610,9 @@ int main(const int argc, char* argv[])
                 else
                 {
                     options_menu.open();
+
+                    // The star panel isn't updated while the menu covers it, so it lets go of the mouse now.
+                    star_panel.cancel_input();
                 }
             }
 
@@ -640,12 +643,6 @@ int main(const int argc, char* argv[])
 
             // Fading out over the scene, which is already running.
             splash.update(window_manager.input());
-
-            // The menu takes the input while it is open, so the camera stays still.
-            if (!showcase && !options_menu.has_input())
-            {
-                camera_controller.update(window_manager.input(), camera);
-            }
 
             ++frame_count;
 
@@ -721,6 +718,13 @@ int main(const int argc, char* argv[])
             // leave alone.
             const bool interface_has_mouse    = options_menu.has_input() || star_panel.has_mouse();
             const bool interface_has_keyboard = options_menu.has_input() || star_panel.has_keyboard();
+
+            // After the interface, so the wheel and drags that start over it, or while the menu is open, are left
+            // to it.
+            if (!showcase)
+            {
+                camera_controller.update(input, camera, interface_has_mouse);
+            }
 
             if (!showcase && input.was_key_pressed(platform::Key::K) && !interface_has_keyboard)
             {

@@ -74,6 +74,8 @@ public:
     void update(const platform::WindowInput& input) override;
 
     [[nodiscard]] bool has_mouse() const override;
+
+    void cancel_input() override;
     [[nodiscard]] bool has_keyboard() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;

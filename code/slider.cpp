@@ -65,6 +65,13 @@ bool Slider::has_mouse() const
     return m_hovered || m_dragging;
 }
 
+void Slider::cancel_input()
+{
+    m_hovered  = false;
+    m_dragging = false;
+    m_changed  = false;
+}
+
 void Slider::draw_sprites(const SpriteRenderer& renderer) const
 {
     const SpriteAtlas::sprite& handle = *(has_mouse() ? m_style.handle_hovered : m_style.handle);

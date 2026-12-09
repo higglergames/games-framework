@@ -183,9 +183,20 @@ void Audio::render(const std::span<float> output)
     // Sounds that have played to the end.
     std::erase_if(m_voices, [](const voice& voice) { return voice.samples == nullptr; });
 
-    if (m_music && !mix_music(*m_music, music_mix))
+    // Decoding the music allocates, so it can throw. Only the music stops then; the sounds keep playing.
+    try
     {
+        if (m_music && !mix_music(*m_music, music_mix))
+        {
+            m_music.reset();
+        }
+    }
+    catch (const std::exception& exception)
+    {
+        std::println(stderr, "The music stopped, since decoding it failed: {}", exception.what());
+
         m_music.reset();
+        std::ranges::fill(music_mix, 0.0f);
     }
 
     // From the volumes played last to the ones asked for, across the buffer, so a change doesn't jump.
@@ -292,8 +303,10 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
         music.position += music.step;
     }
 
-    // Played frames are dropped now and then, rather than every time, which would move the rest each time.
-    if (const auto played = static_cast<std::size_t>(music.position); played >= DROP_PLAYED_FRAMES)
+    // Played frames are dropped now and then, rather than every time, which would move the rest each time. A
+    // track at more than twice the output's rate can step past the frames decoded so far after the last one
+    // played, so no more than those are dropped. The next call decodes on from there.
+    if (const auto played = std::min(static_cast<std::size_t>(music.position), music.frames.size() / channels); played >= DROP_PLAYED_FRAMES)
     {
         music.frames.erase(music.frames.begin(), music.frames.begin() + static_cast<std::ptrdiff_t>(played * channels));
         music.position -= static_cast<double>(played);

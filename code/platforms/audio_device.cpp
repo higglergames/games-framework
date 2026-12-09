@@ -204,7 +204,24 @@ namespace platform
                 break;
             }
 
-            m_render(std::span<float> { reinterpret_cast<float*>(buffer), static_cast<std::size_t>(frames) * CHANNELS });
+            // An exception leaving this thread would end the whole process. Instead the output gets silence and
+            // stops, as when it goes away.
+            try
+            {
+                m_render(std::span<float> { reinterpret_cast<float*>(buffer), static_cast<std::size_t>(frames) * CHANNELS });
+            }
+            catch (const std::exception& exception)
+            {
+                render_client->ReleaseBuffer(frames, AUDCLNT_BUFFERFLAGS_SILENT);
+                std::println(stderr, "Making the sound failed, so there will be no sound: {}", exception.what());
+                break;
+            }
+            catch (...)
+            {
+                render_client->ReleaseBuffer(frames, AUDCLNT_BUFFERFLAGS_SILENT);
+                std::println(stderr, "Making the sound failed, so there will be no sound");
+                break;
+            }
 
             render_client->ReleaseBuffer(frames, 0);
         }

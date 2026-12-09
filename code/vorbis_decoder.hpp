@@ -37,6 +37,9 @@ private:
 
         [[nodiscard]] bool ran_out() const;
 
+        // How many bits are left to read.
+        [[nodiscard]] std::size_t bits_left() const;
+
     private:
         std::span<const std::byte> m_bytes;
         std::size_t                m_bit     { };

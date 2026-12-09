@@ -4,7 +4,7 @@ This review covers the `0.0.1` branch at `fc43f94` ("Add a showcase mode that fl
 
 Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow, since fixed, and the UTF-8 decoding (`M-FMT-03`).
 
-Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-01` is the first finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
+Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-03` is a finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
 
 | Area | Code |
 | --- | --- |
@@ -27,17 +27,10 @@ The code is careful and well commented:
 
 Most of the real problems sit at the edges:
 
-- input routing between the UI, the gizmo and the camera;
 - unchecked degenerate input, such as NaN or infinite values, zero sizes and hostile files;
 - no GL error reporting and no tests, so mistakes stay silent.
 
 The main structural debt is the 700-line `main()`, plus code copied between the renderers, the atlases and the UI controls.
-
-## Fix first
-
-| # | IDs | What |
-| --- | --- | --- |
-| 1 | `M-LOOP-02` | Input routing: the camera zooms and orbits through the panel. |
 
 ---
 
@@ -65,7 +58,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-02` | The camera ignores the UI. `camera_controller.update` runs before the UI and regardless of it, so the wheel over the panel zooms and a middle-drag starting on it orbits. The comment "The interface gets the mouse first" is only true for selection. (`main.cpp:486`, `:524`) | Skip the controller when the panel has the mouse. |
 | `M-LOOP-03` | The splash viewport is never set. Only `Framebuffer::bind()` and `bind_window()` call `glViewport`, and the splash calls neither, so after a resize during the splash it draws into the old-size rectangle. (`main.cpp:106-130`, `466-477`) | Set the viewport in `draw_splash`. |
 | `M-LOOP-04` | The frame delta is never clamped. Dragging or resizing the window runs a modal loop inside `DispatchMessageW`, so one frame can last seconds: a looping showcase jumps, and a non-looping one ends the app. (`main.cpp:501`, `:515`) | Clamp it, for example `std::min(frame_seconds, 0.1f)`. |
 | `M-LOOP-05` | Total time is accumulated in `float`. After about 3 days a float step is 0.03 s, so 16 ms frames round to 0 or 0.03, and `Wait`, `Timeout` and `Cooldown` misbehave. (`main.cpp:508`, `behaviour/tree.cpp:17`) | Use `double` seconds, and wrap the showcase time modulo `end()` when it loops. |
@@ -79,7 +71,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-GL-01` | Alt and F10 freeze the game. `WM_SYSKEYDOWN`/`WM_SYSKEYUP` go to `DefWindowProcW` and `WM_SYSCOMMAND` isn't handled, so tapping Alt or F10 sends `SC_KEYMENU` and enters the modal menu loop until the next input. Alt+letter sends an unhandled `WM_SYSCHAR`, which beeps. (`platforms/window_events.cpp:131-137`) | Return 0 for `WM_SYSCOMMAND` with `SC_KEYMENU`, and swallow `WM_SYSCHAR`. Alt+F4 keeps working through `WM_SYSKEYDOWN`. |
 | `M-GL-02` | A missing `.mtl` file fails the whole model, although the header says parts with an unknown material use the default material: `TextFile` throws for a missing `mtllib`. (`model.cpp:25-30`, `model.hpp:8-10`) | Catch per library and fall back to the defaults, or fix the comment. |
 | `M-GL-03` | No GL error reporting: no `glGetError`, no `KHR_debug`, no debug context. Every GL mistake is silent, such as `Buffer::update` on a static buffer, too many MSAA samples or a zero-size buffer. (OpenGL layer) | In Debug, create the context with `WGL_CONTEXT_DEBUG_BIT_ARB` and install `glDebugMessageCallback`. |
 | `M-GL-04` | Buffers aren't validated. Size 0 is `GL_INVALID_VALUE` and leaves the buffer without storage; `update()` checks neither `offset + size` nor that the buffer is dynamic. (`buffer.cpp:6`) | Throw on empty data, and store the size and flags. |

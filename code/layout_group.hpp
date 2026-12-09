@@ -85,6 +85,8 @@ public:
     // controls don't fall through to the scene.
     [[nodiscard]] bool has_mouse() const override;
 
+    void cancel_input() override;
+
     // Whether any of its controls takes the keyboard.
     [[nodiscard]] bool has_keyboard() const override;
 

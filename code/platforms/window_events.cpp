@@ -143,10 +143,11 @@ namespace platform
                 m_input.set_key_down(w_param, false);
                 return DefWindowProcW(m_window, message, w_param, l_param);
 
-            // Alt+Enter is the game's own shortcut, which Windows would answer with a beep, finding no menu item
-            // for it.
-            case WM_SYSCHAR:
-                if (w_param == VK_RETURN)
+            // Alt on its own, F10 and Alt with a letter open the window's menu bar, which the game doesn't have:
+            // DefWindowProcW would wait in its menu loop, stopping the game until the next key, and beep for a
+            // letter, such as the game's own Alt+Enter. Alt+Space still opens the window's system menu.
+            case WM_SYSCOMMAND:
+                if ((w_param & 0xFFF0) == SC_KEYMENU && l_param != ' ')
                 {
                     return 0;
                 }
