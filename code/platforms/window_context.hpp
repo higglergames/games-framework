@@ -4,12 +4,15 @@
 
 namespace platform
 {
-    // An OpenGL core profile context for a window, with multisampling. It is made current on creation.
+    // An OpenGL core profile context for a window, with multisampling, and optionally a debug context. It is made
+    // current on creation.
     class WindowContext
     {
     public:
         // samples is the number of samples per pixel for multisample anti-aliasing. 1 turns it off.
-        WindowContext(const Window& window, int major_version, int minor_version, int samples);
+        // debug asks the driver for a debug context, which validates every call and reports problems to a
+        // debug message callback.
+        WindowContext(const Window& window, int major_version, int minor_version, int samples, bool debug);
         ~WindowContext();
 
         // Copying would leave two objects with the same OpenGL context and device context, and both would free them.
@@ -31,7 +34,7 @@ namespace platform
         static wgl_functions load_wgl_functions();
 
         static void  set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples);
-        static HGLRC create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version);
+        static HGLRC create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version, bool debug);
 
         HWND  m_window         { };
         HDC   m_device_context { };

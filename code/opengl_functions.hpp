@@ -8,6 +8,9 @@ using GLchar     = char;
 using GLsizeiptr = std::ptrdiff_t;
 using GLintptr   = std::ptrdiff_t;
 
+// The callback the driver calls with each debug message (KHR_debug, core in OpenGL 4.3).
+using GLDEBUGPROC = void (APIENTRY *)(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* user_parameter);
+
 constexpr GLenum GL_DYNAMIC_STORAGE_BIT                       = 0x0100;
 constexpr GLenum GL_SAMPLE_BUFFERS                            = 0x80A8;
 constexpr GLenum GL_SAMPLES                                   = 0x80A9;
@@ -15,7 +18,25 @@ constexpr GLenum GL_CLAMP_TO_EDGE                             = 0x812F;
 constexpr GLenum GL_DEPTH_COMPONENT24                         = 0x81A6;
 constexpr GLenum GL_FRAMEBUFFER_UNDEFINED                     = 0x8219;
 constexpr GLenum GL_DEPTH_STENCIL_ATTACHMENT                  = 0x821A;
+constexpr GLenum GL_CONTEXT_FLAGS                             = 0x821E;
 constexpr GLenum GL_R8                                        = 0x8229;
+constexpr GLenum GL_DEBUG_OUTPUT_SYNCHRONOUS                  = 0x8242;
+constexpr GLenum GL_DEBUG_SOURCE_API                          = 0x8246;
+constexpr GLenum GL_DEBUG_SOURCE_WINDOW_SYSTEM                = 0x8247;
+constexpr GLenum GL_DEBUG_SOURCE_SHADER_COMPILER              = 0x8248;
+constexpr GLenum GL_DEBUG_SOURCE_THIRD_PARTY                  = 0x8249;
+constexpr GLenum GL_DEBUG_SOURCE_APPLICATION                  = 0x824A;
+constexpr GLenum GL_DEBUG_SOURCE_OTHER                        = 0x824B;
+constexpr GLenum GL_DEBUG_TYPE_ERROR                          = 0x824C;
+constexpr GLenum GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR            = 0x824D;
+constexpr GLenum GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR             = 0x824E;
+constexpr GLenum GL_DEBUG_TYPE_PORTABILITY                    = 0x824F;
+constexpr GLenum GL_DEBUG_TYPE_PERFORMANCE                    = 0x8250;
+constexpr GLenum GL_DEBUG_TYPE_OTHER                          = 0x8251;
+constexpr GLenum GL_DEBUG_TYPE_MARKER                         = 0x8268;
+constexpr GLenum GL_DEBUG_TYPE_PUSH_GROUP                     = 0x8269;
+constexpr GLenum GL_DEBUG_TYPE_POP_GROUP                      = 0x826A;
+constexpr GLenum GL_DEBUG_SEVERITY_NOTIFICATION               = 0x826B;
 constexpr GLenum GL_MIRRORED_REPEAT                           = 0x8370;
 constexpr GLenum GL_RGBA16F                                   = 0x881A;
 constexpr GLenum GL_TEXTURE_COMPARE_MODE                      = 0x884C;
@@ -44,6 +65,11 @@ constexpr GLenum GL_RENDERBUFFER                              = 0x8D41;
 constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE        = 0x8D56;
 constexpr GLenum GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS      = 0x8DA8;
 constexpr GLenum GL_FRAMEBUFFER_SRGB                          = 0x8DB9;
+constexpr GLenum GL_DEBUG_SEVERITY_HIGH                       = 0x9146;
+constexpr GLenum GL_DEBUG_SEVERITY_MEDIUM                     = 0x9147;
+constexpr GLenum GL_DEBUG_SEVERITY_LOW                        = 0x9148;
+constexpr GLenum GL_DEBUG_OUTPUT                              = 0x92E0;
+constexpr GLenum GL_CONTEXT_FLAG_DEBUG_BIT                    = 0x00000002;
 
 // The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
 // so these are loaded from the driver. An OpenGL context must be current when this is created.
@@ -111,4 +137,7 @@ public:
     void   (APIENTRY *get_named_framebuffer_parameter_iv)(GLuint framebuffer, GLenum name, GLint* value);
     void   (APIENTRY *blit_named_framebuffer)(GLuint read_framebuffer, GLuint draw_framebuffer, GLint source_x0, GLint source_y0, GLint source_x1, GLint source_y1, GLint target_x0, GLint target_y0, GLint target_x1, GLint target_y1, GLbitfield mask, GLenum filter);
     void   (APIENTRY *delete_framebuffers)(GLsizei count, const GLuint* framebuffers);
+
+    void   (APIENTRY *debug_message_callback)(GLDEBUGPROC callback, const void* user_parameter);
+    void   (APIENTRY *debug_message_control)(GLenum source, GLenum type, GLenum severity, GLsizei count, const GLuint* ids, GLboolean enabled);
 };

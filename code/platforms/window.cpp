@@ -2,11 +2,14 @@
 
 namespace platform
 {
-    constexpr auto WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
+    constexpr auto  WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
+    constexpr DWORD WINDOW_STYLE      = WS_OVERLAPPEDWINDOW;
 
     Window::Window(const std::wstring& title, int width, int height)
         : m_instance(GetModuleHandleW(nullptr))
     {
+        make_process_dpi_aware();
+
         const WNDCLASSEXW window_class
         {
             .cbSize        = sizeof(WNDCLASSEXW),
@@ -24,15 +27,8 @@ namespace platform
             throw std::runtime_error(std::format("Failed to register window class (error {})", GetLastError()));
         }
 
-        // Grow the outer window so the client area is exactly width x height.
-        constexpr DWORD window_style = WS_OVERLAPPEDWINDOW;
-        RECT window_rect { 0, 0, width, height };
-        AdjustWindowRect(&window_rect, window_style, FALSE);
-
-        const int window_width  = window_rect.right - window_rect.left;
-        const int window_height = window_rect.bottom - window_rect.top;
-
-        m_handle = CreateWindowExW(0, WINDOW_CLASS_NAME, title.c_str(), window_style, CW_USEDEFAULT, CW_USEDEFAULT, window_width, window_height, nullptr, nullptr, m_instance, nullptr);
+        // The size comes after, once the window knows which monitor, and so which DPI, it is on.
+        m_handle = CreateWindowExW(0, WINDOW_CLASS_NAME, title.c_str(), WINDOW_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, m_instance, nullptr);
 
         if (m_handle == nullptr)
         {
@@ -40,6 +36,8 @@ namespace platform
             UnregisterClassW(WINDOW_CLASS_NAME, m_instance);
             throw std::runtime_error(std::format("Failed to create window (error {})", error));
         }
+
+        fit_to_monitor(width, height);
     }
 
     Window::~Window()
@@ -108,5 +106,50 @@ namespace platform
     HWND Window::handle() const
     {
         return m_handle;
+    }
+
+    void Window::make_process_dpi_aware()
+    {
+        // Per-monitor v2: Windows doesn't stretch the window's bitmap, so OpenGL draws at the monitor's real
+        // resolution, sizes and mouse positions are in physical pixels, and WM_DPICHANGED arrives when the window
+        // moves to a monitor with another scale. It must be set before the process creates its first window.
+        // ERROR_ACCESS_DENIED means it was already set, by an earlier window or a manifest.
+        if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) == FALSE && GetLastError() != ERROR_ACCESS_DENIED)
+        {
+            std::println(stderr, "Couldn't make the window DPI aware (error {}), so it may be blurry when the display is scaled", GetLastError());
+        }
+    }
+
+    void Window::fit_to_monitor(const int width, const int height)
+    {
+        MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
+
+        if (!GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTOPRIMARY), &monitor))
+        {
+            throw std::runtime_error(std::format("Failed to find the window's monitor (error {})", GetLastError()));
+        }
+
+        // The title bar and borders, at the monitor's DPI.
+        RECT frame { };
+        AdjustWindowRectExForDpi(&frame, WINDOW_STYLE, FALSE, 0, GetDpiForWindow(m_handle));
+
+        const int frame_width  = frame.right - frame.left;
+        const int frame_height = frame.bottom - frame.top;
+
+        const RECT& work_area   = monitor.rcWork;
+        const int   work_width  = work_area.right - work_area.left;
+        const int   work_height = work_area.bottom - work_area.top;
+
+        // Shrink the client area, keeping its shape, if the window wouldn't fit beside the taskbar.
+        const double scale = std::min({ 1.0,
+                                        static_cast<double>(work_width - frame_width) / width,
+                                        static_cast<double>(work_height - frame_height) / height });
+
+        const int window_width  = static_cast<int>(width * scale) + frame_width;
+        const int window_height = static_cast<int>(height * scale) + frame_height;
+
+        SetWindowPos(m_handle, nullptr,
+                     work_area.left + (work_width - window_width) / 2, work_area.top + (work_height - window_height) / 2,
+                     window_width, window_height, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }

@@ -24,10 +24,12 @@ namespace platform
 
     constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB    = 0x2091;
     constexpr int WGL_CONTEXT_MINOR_VERSION_ARB    = 0x2092;
+    constexpr int WGL_CONTEXT_FLAGS_ARB            = 0x2094;
+    constexpr int WGL_CONTEXT_DEBUG_BIT_ARB        = 0x0001;
     constexpr int WGL_CONTEXT_PROFILE_MASK_ARB     = 0x9126;
     constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
 
-    WindowContext::WindowContext(const Window& window, int major_version, int minor_version, int samples)
+    WindowContext::WindowContext(const Window& window, int major_version, int minor_version, int samples, bool debug)
         : m_window(window.handle())
     {
         const wgl_functions wgl = load_wgl_functions();
@@ -43,7 +45,7 @@ namespace platform
         try
         {
             set_pixel_format(m_device_context, wgl, samples);
-            m_context = create_context(m_device_context, wgl, major_version, minor_version);
+            m_context = create_context(m_device_context, wgl, major_version, minor_version, debug);
         }
         catch (...)
         {
@@ -174,13 +176,14 @@ namespace platform
         }
     }
 
-    HGLRC WindowContext::create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version)
+    HGLRC WindowContext::create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version, bool debug)
     {
         const int attributes[]
         {
             WGL_CONTEXT_MAJOR_VERSION_ARB, major_version,
             WGL_CONTEXT_MINOR_VERSION_ARB, minor_version,
             WGL_CONTEXT_PROFILE_MASK_ARB,  WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
+            WGL_CONTEXT_FLAGS_ARB,         debug ? WGL_CONTEXT_DEBUG_BIT_ARB : 0,
             0
         };
 
@@ -195,7 +198,7 @@ namespace platform
                 wglDeleteContext(context);
             }
 
-            throw std::runtime_error(std::format("Failed to create OpenGL {}.{} core context (error {})", major_version, minor_version, error));
+            throw std::runtime_error(std::format("Failed to create OpenGL {}.{} core {}context (error {})", major_version, minor_version, debug ? "debug " : "", error));
         }
 
         return context;

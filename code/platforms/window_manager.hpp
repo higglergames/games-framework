@@ -15,7 +15,8 @@ namespace platform
         {
             std::wstring title;
 
-            // The size of the client area, without the title bar and borders.
+            // The size of the client area in physical pixels, without the title bar and borders. It shrinks,
+            // keeping its shape, if the window wouldn't fit on its monitor.
             int width  { 1280 };
             int height { 720 };
 
@@ -24,6 +25,14 @@ namespace platform
 
             // Multisample anti-aliasing samples per pixel. 1 turns it off.
             int samples { 1 };
+
+            // Creates a debug context, so the driver checks every OpenGL call and reports mistakes through the
+            // debug message callback. It slows the driver down, so it is only on by default in Debug builds.
+#ifdef NDEBUG
+            bool debug_context { false };
+#else
+            bool debug_context { true };
+#endif
         };
 
         explicit WindowManager(const settings& settings);

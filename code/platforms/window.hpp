@@ -9,6 +9,8 @@ namespace platform
     class Window
     {
     public:
+        // width and height are the client area in physical pixels, without the title bar and borders. The window
+        // is centred on its monitor, and the client area shrinks, keeping its shape, if it doesn't fit there.
         Window(const std::wstring& title, int width, int height);
         ~Window();
 
@@ -28,6 +30,10 @@ namespace platform
         [[nodiscard]] HWND handle() const;
 
     private:
+        static void make_process_dpi_aware();
+
+        void fit_to_monitor(int width, int height);
+
         HINSTANCE m_instance { };
         HWND      m_handle   { };
 

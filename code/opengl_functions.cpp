@@ -80,4 +80,7 @@ OpenGLFunctions::OpenGLFunctions()
     load(bind_framebuffer,                   "glBindFramebuffer");
     load(blit_named_framebuffer,             "glBlitNamedFramebuffer");
     load(delete_framebuffers,                "glDeleteFramebuffers");
+
+    load(debug_message_callback, "glDebugMessageCallback");
+    load(debug_message_control,  "glDebugMessageControl");
 }

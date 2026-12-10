@@ -120,6 +120,22 @@ namespace platform
                 return 0;
             }
 
+            // The window moved to a monitor with another scale, or the scale changed. Windows suggests a rectangle
+            // that keeps the window's apparent size there. Borderless fullscreen has no caption and already covers
+            // its monitor, so it stays as it is.
+            case WM_DPICHANGED:
+            {
+                if ((GetWindowLongPtrW(m_window, GWL_STYLE) & WS_CAPTION) != 0)
+                {
+                    const RECT& suggested = *reinterpret_cast<const RECT*>(l_param);
+
+                    SetWindowPos(m_window, nullptr, suggested.left, suggested.top, suggested.right - suggested.left, suggested.bottom - suggested.top,
+                                 SWP_NOZORDER | SWP_NOACTIVATE);
+                }
+
+                return 0;
+            }
+
             case WM_KEYDOWN:
                 m_input.set_key_down(w_param, true);
                 return 0;

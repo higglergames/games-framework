@@ -4,7 +4,7 @@ This review covers the `0.0.1` branch at `fc43f94` ("Add a showcase mode that fl
 
 Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow, since fixed, and the UTF-8 decoding (`M-FMT-03`).
 
-Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-03` is a finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
+Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-04` is a finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
 
 | Area | Code |
 | --- | --- |
@@ -28,7 +28,7 @@ The code is careful and well commented:
 Most of the real problems sit at the edges:
 
 - unchecked degenerate input, such as NaN or infinite values, zero sizes and hostile files;
-- no GL error reporting and no tests, so mistakes stay silent.
+- no tests, so mistakes stay silent.
 
 The main structural debt is the 700-line `main()`, plus code copied between the renderers, the atlases and the UI controls.
 
@@ -72,11 +72,9 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-GL-02` | A missing `.mtl` file fails the whole model, although the header says parts with an unknown material use the default material: `TextFile` throws for a missing `mtllib`. (`model.cpp:25-30`, `model.hpp:8-10`) | Catch per library and fall back to the defaults, or fix the comment. |
-| `M-GL-03` | No GL error reporting: no `glGetError`, no `KHR_debug`, no debug context. Every GL mistake is silent, such as `Buffer::update` on a static buffer, too many MSAA samples or a zero-size buffer. (OpenGL layer) | In Debug, create the context with `WGL_CONTEXT_DEBUG_BIT_ARB` and install `glDebugMessageCallback`. |
 | `M-GL-04` | Buffers aren't validated. Size 0 is `GL_INVALID_VALUE` and leaves the buffer without storage; `update()` checks neither `offset + size` nor that the buffer is dynamic. (`buffer.cpp:6`) | Throw on empty data, and store the size and flags. |
 | `M-GL-05` | `Texture` defaults to mipmaps, even for empty render targets. Only level 0 is drawn into, so minified reads sample undefined levels. `ShadowMap` only avoids it by opting out. (`texture.hpp:50`) | Default to no mipmaps for the empty-texture constructor. |
 | `M-GL-06` | The std140 mirrors are checked only by `sizeof`, so swapping two same-sized fields compiles and silently breaks lighting. The current layouts are correct (Camera 144, Light 112, Material 32 bytes). (`renderer.hpp:83-86`) | Add `offsetof` `static_assert`s, and assert `std::is_trivially_copyable_v` in `UniformBuffer`. |
-| `M-GL-07` | The window isn't DPI-aware: no manifest, no `SetProcessDpiAwarenessContext`, and `AdjustWindowRect` is DPI-unaware. At 125% or 150% the GL output is stretched and blurry, and the 1920×1080 client area is larger than a 1080p screen. (`window.cpp:29-30`) | Declare per-monitor v2 awareness and use the DPI-aware functions. |
 | `M-GL-08` | `WM_CAPTURECHANGED` isn't handled. If another window takes the capture without a focus change, the button-up never arrives and an orbit drag sticks. (`window_events.cpp:74-90`) | Clear the mouse buttons on `WM_CAPTURECHANGED`. |
 | `M-GL-09` | Creation checks are inconsistent: six wrappers throw when `id() == 0`, but `Buffer` and `VertexArray` don't. (GL wrappers) | Check once, in the `OpenGLObject` constructor. |
 | `M-GL-10` | Per-object uniforms are uploaded for every draw: two `glNamedBufferSubData` calls into the same UBOs, with the scene drawn twice per frame, which makes the driver stall or version the buffers. The shadow pass also uploads the material, which `shadow_depth.*` never reads. (`renderer.cpp:36-44`) | Write all per-object blocks once per frame into one UBO and select each with `glBindBufferRange`, or at least skip the material in the depth pass. |

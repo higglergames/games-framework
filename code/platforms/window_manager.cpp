@@ -5,7 +5,7 @@ namespace platform
     WindowManager::WindowManager(const settings& settings)
         : m_window(settings.title, settings.width, settings.height)
         , m_events(m_window, m_input)
-        , m_context(m_window, settings.opengl_major_version, settings.opengl_minor_version, settings.samples)
+        , m_context(m_window, settings.opengl_major_version, settings.opengl_minor_version, settings.samples, settings.debug_context)
     {
     }
 

@@ -10,6 +10,7 @@
 #include "label.hpp"
 #include "layout_group.hpp"
 #include "model.hpp"
+#include "opengl_debug_output.hpp"
 #include "opengl_functions.hpp"
 #include "options_menu.hpp"
 #include "orbit_camera_controller.hpp"
@@ -88,6 +89,9 @@ int main(const int argc, char* argv[])
         std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 
         const OpenGLFunctions opengl;
+
+        // In Debug builds, OpenGL mistakes are printed as they happen, and break into an attached debugger.
+        const OpenGLDebugOutput opengl_debug_output { opengl };
 
         GLint samples = 0;
         glGetIntegerv(GL_SAMPLES, &samples);
