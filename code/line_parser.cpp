@@ -67,6 +67,13 @@ float LineParser::parse_float(const std::string_view text) const
         fail(std::format("'{}' is not a valid number", text));
     }
 
+    // from_chars also reads nan and inf, which no format here has a use for. They would pass checks such as
+    // "more than 0", then break orderings and sums later on.
+    if (!std::isfinite(value))
+    {
+        fail(std::format("'{}' is not a finite number", text));
+    }
+
     return value;
 }
 

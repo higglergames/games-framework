@@ -108,7 +108,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-FMT-18` | The comment about single-control-point contours is wrong, and the `first_on_curve == end` branch can't be reached. (`ttf_file.cpp:524-531`) | Fix the comment and drop the branch. |
 | `M-FMT-19` | A component with a negative-determinant transform reverses its winding, contrary to the header's promise. (`ttf_file.cpp:485-492`) | Reverse its points. |
 | `M-FMT-20` | The "no IHDR" check can't be reached, and a duplicate IHDR is reported as "isn't the first one". (`png_file.cpp:393-396`, `213-215`) | Remove the check and fix the message. |
-| `M-FMT-21` | `material_libraries()` copies a vector that is then copied again. (`obj_file.cpp:209-212`, `348-349`) | Move it. |
 
 ## 5. UI, text, sprites and animation
 
@@ -138,8 +137,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-CORE-01` | `asin(offset.y / offset.length())` is 0/0 when the camera starts at its target, and `clamp` passes the NaN through, so every later position is NaN. (`orbit_camera_controller.cpp:18`) | Use `atan2(offset.y, hypot(offset.x, offset.z))`. |
-| `M-CORE-02` | The cinematic file accepts NaN and inf: `from_chars` parses them and they pass the `<= 0` and `< 0` checks. They break `Timeline` ordering or make time infinite. (`camera_timeline.cpp:91-95`, `102`, `118`) | Reject non-finite numbers in `LineParser::parse_float`. |
 | `M-CORE-03` | `look_at` breaks when looking straight up or down, or when the eye is at the target: `cross(...).normalized()` is zero (`normalized()` silently returns `*this`) and the view collapses. The orbit controller clamps its pitch, but `CameraTimeline` doesn't. (`mat4.cpp:106-108`, `camera.cpp:55-57`, `72-74`) | Choose another up axis when forward is near-parallel to it. |
 | `M-CORE-04` | `mat4::inverse` doesn't check the determinant, so a zero scale produces inf and NaN in picking. (`mat4.cpp:183-189`) | Check against an epsilon and return `std::optional`, or assert. |
 | `M-CORE-05` | `Blackboard` deduces the stored type: `set("target", "door")` stores a `const char*`, so `get<std::string>` throws, and `get_or("speed", 0)` returns the fallback when a `float` is stored. (`behaviour/blackboard.hpp:12`, `55`) | Use `std::type_identity_t<T>` so the type must be stated. |

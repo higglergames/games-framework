@@ -206,9 +206,10 @@ namespace
             return objects;
         }
 
-        [[nodiscard]] std::vector<std::filesystem::path> material_libraries() const
+        // Takes the libraries out of a parser that is done with, rather than copying them.
+        [[nodiscard]] std::vector<std::filesystem::path> material_libraries() &&
         {
-            return m_material_libraries;
+            return std::move(m_material_libraries);
         }
 
     private:
@@ -346,7 +347,7 @@ ObjFile::ObjFile(const TextFile& file)
     ObjParser parser { file };
 
     m_objects            = parser.objects();
-    m_material_libraries = parser.material_libraries();
+    m_material_libraries = std::move(parser).material_libraries();
 }
 
 const std::vector<ObjFile::object>& ObjFile::objects() const

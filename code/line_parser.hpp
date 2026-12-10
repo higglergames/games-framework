@@ -23,6 +23,7 @@ protected:
     // file and material names.
     [[nodiscard]] static std::string_view trim(std::string_view text);
 
+    // The number in text, which must be finite: nan and inf fail like any other text that isn't a number.
     [[nodiscard]] float parse_float(std::string_view text) const;
 
     // Takes the next 3 numbers from text.

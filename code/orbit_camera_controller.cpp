@@ -15,7 +15,10 @@ OrbitCameraController::OrbitCameraController(const Camera& camera, const setting
 
     m_distance = std::clamp(offset.length(), m_settings.minimum_distance, m_settings.maximum_distance);
     m_yaw      = std::atan2(offset.x, offset.z);
-    m_pitch    = std::clamp(std::asin(offset.y / offset.length()), -MAXIMUM_PITCH, MAXIMUM_PITCH);
+
+    // The angle above the ground, as asin(y / length) but without dividing: a camera that starts at its target
+    // gets a level view instead of NaN, which clamp would pass on to every later position.
+    m_pitch = std::clamp(std::atan2(offset.y, std::hypot(offset.x, offset.z)), -MAXIMUM_PITCH, MAXIMUM_PITCH);
 }
 
 void OrbitCameraController::update(const platform::WindowInput& input, Camera& camera, const bool mouse_over_interface)
