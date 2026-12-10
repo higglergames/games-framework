@@ -687,7 +687,10 @@ namespace
         {
             const std::size_t row_bytes = static_cast<std::size_t>(image.width()) * Image::BYTES_PER_PIXEL;
 
-            std::vector<std::byte>    filtered;
+            // Each row is a filter byte followed by the row's bytes.
+            std::vector<std::byte> filtered;
+            filtered.reserve(static_cast<std::size_t>(image.height()) * (1 + row_bytes));
+
             std::vector<std::uint8_t> previous(row_bytes);
             std::vector<std::uint8_t> row(row_bytes);
             std::vector<std::uint8_t> candidate(row_bytes);
@@ -724,11 +727,7 @@ namespace
                 }
 
                 filtered.push_back(static_cast<std::byte>(best_filter));
-
-                for (const std::uint8_t value : best)
-                {
-                    filtered.push_back(static_cast<std::byte>(value));
-                }
+                std::ranges::transform(best, std::back_inserter(filtered), [](const std::uint8_t value) { return static_cast<std::byte>(value); });
 
                 std::swap(previous, row);
             }

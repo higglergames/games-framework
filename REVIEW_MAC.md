@@ -104,7 +104,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-FMT-13` | `Kd` and `Ks` require exactly three numbers, but MTL allows one (g and b default to r), so `Kd 0.8` fails the file. (`mtl_file.cpp:46-55`, `74-79`) | Accept one value. |
 | `M-FMT-14` | Stored blocks are copied one byte at a time through `read_bits(8)`; the output isn't reserved; the fixed Huffman tables are rebuilt for every fixed block. (`zlib.cpp:286-289`, `293-306`) | Copy stored blocks in bulk, reserve, and build the fixed tables once. |
 | `M-FMT-15` | The file goes through `istreambuf_iterator`, then is copied again into `vector<byte>`. (`binary_file.cpp:13-21`) | Size the buffer first and do one `read`. Share the helper with `TextFile`. |
-| `M-FMT-16` | `filtered` grows one byte at a time without a `reserve`, although its final size is known. (`png_file.cpp:686-736`) | Reserve it. |
 | `M-FMT-17` | `glyph::minimum` and `maximum` are never read (the atlas recomputes them), and they are why each glyph header is parsed twice. (`ttf_file.hpp`, `font_atlas.cpp:445`) | Remove them, or use them. |
 | `M-FMT-18` | The comment about single-control-point contours is wrong, and the `first_on_curve == end` branch can't be reached. (`ttf_file.cpp:524-531`) | Fix the comment and drop the branch. |
 | `M-FMT-19` | A component with a negative-determinant transform reverses its winding, contrary to the header's promise. (`ttf_file.cpp:485-492`) | Reverse its points. |
