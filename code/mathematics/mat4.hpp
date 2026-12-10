@@ -51,15 +51,42 @@ namespace math
         // surface. The last row and column are the identity's, since a normal is a direction and isn't moved.
         [[nodiscard]] mat4 normal_matrix() const;
 
+        // These last few are defined here, inline, so that loops using them don't pay for a call each.
+
         // Applies the matrix to a point, which moves it. Meant for matrices without perspective.
-        [[nodiscard]] vec3 transform_point(const vec3& point) const;
+        [[nodiscard]] constexpr vec3 transform_point(const vec3& point) const
+        {
+            // The point is (x, y, z, 1), so the last column moves it.
+            return
+            {
+                (*this)[0, 0] * point.x + (*this)[1, 0] * point.y + (*this)[2, 0] * point.z + (*this)[3, 0],
+                (*this)[0, 1] * point.x + (*this)[1, 1] * point.y + (*this)[2, 1] * point.z + (*this)[3, 1],
+                (*this)[0, 2] * point.x + (*this)[1, 2] * point.y + (*this)[2, 2] * point.z + (*this)[3, 2]
+            };
+        }
 
         // Applies the matrix to a direction, which rotates and scales it but doesn't move it.
-        [[nodiscard]] vec3 transform_direction(const vec3& direction) const;
+        [[nodiscard]] constexpr vec3 transform_direction(const vec3& direction) const
+        {
+            // The direction is (x, y, z, 0), so the last column has no effect.
+            return
+            {
+                (*this)[0, 0] * direction.x + (*this)[1, 0] * direction.y + (*this)[2, 0] * direction.z,
+                (*this)[0, 1] * direction.x + (*this)[1, 1] * direction.y + (*this)[2, 1] * direction.z,
+                (*this)[0, 2] * direction.x + (*this)[1, 2] * direction.y + (*this)[2, 2] * direction.z
+            };
+        }
 
         // The value in the given column and row, written as matrix[column, row].
-        [[nodiscard]] float  operator[](int column, int row) const;
-        [[nodiscard]] float& operator[](int column, int row);
+        [[nodiscard]] constexpr float operator[](const int column, const int row) const
+        {
+            return values[static_cast<std::size_t>(column * 4 + row)];
+        }
+
+        [[nodiscard]] constexpr float& operator[](const int column, const int row)
+        {
+            return values[static_cast<std::size_t>(column * 4 + row)];
+        }
 
         // Starts as the identity matrix.
         std::array<float, 16> values

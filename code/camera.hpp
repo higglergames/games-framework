@@ -41,6 +41,10 @@ public:
     // the camera looks straight up or down, or sits at its target.
     [[nodiscard]] math::view_axes axes() const;
 
+    // How far the screen's edges are from its centre, one unit in front of the camera: x is half its width and
+    // y half its height, as projection() sets them. At any other depth they are that many times larger.
+    [[nodiscard]] math::vec2 half_size_at_unit_depth() const;
+
     // Projects what the camera sees onto the screen, with perspective.
     [[nodiscard]] math::mat4 projection() const;
 

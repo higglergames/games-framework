@@ -260,36 +260,4 @@ namespace math
 
         return result;
     }
-
-    vec3 mat4::transform_point(const vec3& point) const
-    {
-        // The point is (x, y, z, 1), so the last column moves it.
-        return
-        {
-            (*this)[0, 0] * point.x + (*this)[1, 0] * point.y + (*this)[2, 0] * point.z + (*this)[3, 0],
-            (*this)[0, 1] * point.x + (*this)[1, 1] * point.y + (*this)[2, 1] * point.z + (*this)[3, 1],
-            (*this)[0, 2] * point.x + (*this)[1, 2] * point.y + (*this)[2, 2] * point.z + (*this)[3, 2]
-        };
-    }
-
-    vec3 mat4::transform_direction(const vec3& direction) const
-    {
-        // The direction is (x, y, z, 0), so the last column has no effect.
-        return
-        {
-            (*this)[0, 0] * direction.x + (*this)[1, 0] * direction.y + (*this)[2, 0] * direction.z,
-            (*this)[0, 1] * direction.x + (*this)[1, 1] * direction.y + (*this)[2, 1] * direction.z,
-            (*this)[0, 2] * direction.x + (*this)[1, 2] * direction.y + (*this)[2, 2] * direction.z
-        };
-    }
-
-    float mat4::operator[](const int column, const int row) const
-    {
-        return values[column * 4 + row];
-    }
-
-    float& mat4::operator[](const int column, const int row)
-    {
-        return values[column * 4 + row];
-    }
 }

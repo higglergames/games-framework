@@ -49,6 +49,13 @@ math::view_axes Camera::axes() const
     return math::view_axes::looking(m_settings.target - m_settings.position, WORLD_UP);
 }
 
+math::vec2 Camera::half_size_at_unit_depth() const
+{
+    const float half_height = std::tan(math::degrees_to_radians(m_settings.field_of_view) / 2.0f);
+
+    return { half_height * m_settings.aspect_ratio, half_height };
+}
+
 math::mat4 Camera::projection() const
 {
     return math::mat4::perspective(math::degrees_to_radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
@@ -59,12 +66,10 @@ math::ray Camera::ray_through(const float x, const float y) const
     // The same axes view() uses: forward towards the target, right and up across the screen.
     const auto [forward, right, up] = axes();
 
-    // One step forward, the screen's top edge is half_height above the centre, as projection() sets it, and
-    // its right edge is half_height * aspect_ratio to the right.
-    const float half_height = std::tan(math::degrees_to_radians(m_settings.field_of_view) / 2.0f);
-    const float half_width  = half_height * m_settings.aspect_ratio;
+    // One step forward, the screen's edges are half its size from the centre.
+    const math::vec2 half_size = half_size_at_unit_depth();
 
-    const math::vec3 direction = forward + right * (x * half_width) + up * (y * half_height);
+    const math::vec3 direction = forward + right * (x * half_size.x) + up * (y * half_size.y);
 
     return { .origin = m_settings.position, .direction = direction.normalized() };
 }
@@ -82,8 +87,7 @@ std::optional<math::vec2> Camera::screen_point(const math::vec3& point) const
         return std::nullopt;
     }
 
-    const float half_height = std::tan(math::degrees_to_radians(m_settings.field_of_view) / 2.0f);
-    const float half_width  = half_height * m_settings.aspect_ratio;
+    const math::vec2 half_size = half_size_at_unit_depth();
 
-    return math::vec2 { math::vec3::dot(offset, right) / (depth * half_width), math::vec3::dot(offset, up) / (depth * half_height) };
+    return math::vec2 { math::vec3::dot(offset, right) / (depth * half_size.x), math::vec3::dot(offset, up) / (depth * half_size.y) };
 }

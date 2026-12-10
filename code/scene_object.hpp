@@ -23,13 +23,18 @@ public:
     [[nodiscard]] const math::vec3& position() const;
     void set_position(const math::vec3& position);
 
-    // How it is turned around the centre of its box, as a rotation matrix.
+    // How it is turned around the centre of its box, as a rotation matrix. It must be a pure rotation, with no
+    // scaling or move, since inverse_transform() undoes it by transposing it.
     [[nodiscard]] const math::mat4& rotation() const;
     void set_rotation(const math::mat4& rotation);
 
     // Places the model's object in the world: turns it around the centre of its box, then moves that centre to
     // position.
     [[nodiscard]] math::mat4 transform() const;
+
+    // The matrix that undoes transform(), taking world points into the model's own space. It is built from the
+    // position and rotation directly, which is much cheaper than a general inverse.
+    [[nodiscard]] math::mat4 inverse_transform() const;
 
     // How far along the ray it first touches the object's box, in lengths of the ray's direction. Nothing if it
     // misses.

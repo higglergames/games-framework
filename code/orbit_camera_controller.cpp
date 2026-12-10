@@ -1,6 +1,7 @@
 #include "orbit_camera_controller.hpp"
 
 #include "mathematics/angles.hpp"
+#include "mathematics/view_axes.hpp"
 
 constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
@@ -40,10 +41,9 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
         if (input.is_key_down(platform::Key::Shift))
         {
             // The scene follows the mouse, so the target moves the other way along the camera's right axis.
-            // The screen's y grows downwards, so moving the mouse down moves the target up.
-            const math::vec3 forward = (offset() * -1.0f).normalized();
-            const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
-            const math::vec3 up      = math::vec3::cross(right, forward);
+            // The screen's y grows downwards, so moving the mouse down moves the target up. The axes come from
+            // this controller's own view, which the camera only gets at the end of the update.
+            const auto [forward, right, up] = math::view_axes::looking(offset() * -1.0f, WORLD_UP);
 
             const float pan_scale = m_settings.pan_speed * m_distance;
 

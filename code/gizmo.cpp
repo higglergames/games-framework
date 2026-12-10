@@ -162,11 +162,10 @@ float Gizmo::size(const Camera& camera, const SceneObject& object) const
 {
     // How far in front of the camera the object is, along the way it looks. The perspective divides by this,
     // not by the straight distance, so objects away from the middle of the screen get the right size too.
-    const math::vec3 forward = (camera.target() - camera.position()).normalized();
-    const float      depth   = std::max(math::vec3::dot(object.position() - camera.position(), forward), MINIMUM_DEPTH);
+    const float depth = std::max(math::vec3::dot(object.position() - camera.position(), camera.axes().forward), MINIMUM_DEPTH);
 
     // At that depth the screen's height covers this many world units, spread over the viewport's pixels.
-    const float visible_height  = 2.0f * depth * std::tan(math::degrees_to_radians(camera.field_of_view()) / 2.0f);
+    const float visible_height  = 2.0f * depth * camera.half_size_at_unit_depth().y;
     const float units_per_pixel = visible_height / static_cast<float>(m_viewport_height);
 
     return m_settings.size_in_pixels * units_per_pixel;

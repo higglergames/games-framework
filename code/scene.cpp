@@ -42,9 +42,10 @@ math::aabb Scene::bounds() const
         return { };
     }
 
+    // The first object's box is the start, which the others then widen.
     math::aabb result = m_objects.front().bounds().transformed(m_objects.front().transform());
 
-    for (const SceneObject& object : m_objects)
+    for (const SceneObject& object : m_objects | std::views::drop(1))
     {
         const math::aabb placed = object.bounds().transformed(object.transform());
 
