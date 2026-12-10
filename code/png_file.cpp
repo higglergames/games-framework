@@ -726,8 +726,11 @@ namespace
                     }
                 }
 
+                // The row goes in as one copy: as_bytes views it as std::byte without converting each value.
+                const std::span<const std::byte> best_bytes = std::as_bytes(std::span { best });
+
                 filtered.push_back(static_cast<std::byte>(best_filter));
-                std::ranges::transform(best, std::back_inserter(filtered), [](const std::uint8_t value) { return static_cast<std::byte>(value); });
+                filtered.insert(filtered.end(), best_bytes.begin(), best_bytes.end());
 
                 std::swap(previous, row);
             }
