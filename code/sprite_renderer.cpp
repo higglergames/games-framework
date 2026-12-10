@@ -5,11 +5,6 @@
 constexpr GLuint POSITION_LOCATION           = 0;
 constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
 
-// The binding points in the sprite shaders' layout(binding = ...). The shadow map has unit 0 and the font atlas
-// unit 1.
-constexpr GLuint SPRITE_BINDING = 5;
-constexpr GLuint ATLAS_UNIT     = 2;
-
 // Corners of a sprite's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
 constexpr std::size_t INDICES_PER_QUAD  = 6;
@@ -19,7 +14,7 @@ SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& se
     , m_vertex_buffer(opengl, std::vector<std::byte>(settings.sprites_per_draw * VERTICES_PER_QUAD * sizeof(sprite_vertex)), BufferStorage::Dynamic)
     , m_index_buffer(opengl, std::as_bytes(std::span<const std::uint32_t> { quad_indices(settings.sprites_per_draw) }))
     , m_vertex_array(opengl)
-    , m_sprite_buffer(opengl, SPRITE_BINDING)
+    , m_sprite_buffer(opengl, ShaderBindings::SPRITE_BLOCK)
 {
     m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(sprite_vertex));
     m_vertex_array.set_index_buffer(m_index_buffer);
@@ -148,7 +143,7 @@ void SpriteRenderer::draw_quads(const SpriteAtlas& atlas, const std::span<const 
 {
     m_sprite_buffer.set({ .projection = m_projection });
 
-    atlas.bind(ATLAS_UNIT);
+    atlas.bind(ShaderBindings::SPRITE_ATLAS_UNIT);
     m_vertex_array.bind();
 
     const std::size_t vertices_per_draw = m_settings.sprites_per_draw * VERTICES_PER_QUAD;

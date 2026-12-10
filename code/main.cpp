@@ -18,6 +18,7 @@
 #include "renderer.hpp"
 #include "scene.hpp"
 #include "settings_file.hpp"
+#include "shader_bindings.hpp"
 #include "shader_program.hpp"
 #include "shader_stage.hpp"
 #include "shadow_map.hpp"
@@ -481,9 +482,6 @@ int main(const int argc, char* argv[])
         // Fitted around the scene every frame, since the gizmo can move objects.
         ShadowMap shadow_map { opengl, { } };
 
-        // The shadow map is read from texture unit 0, as the lit shader's layout(binding = 0) says.
-        constexpr GLuint SHADOW_MAP_UNIT = 0;
-
         const platform::WindowEvents& window_events = window_manager.events();
 
         const auto window_aspect_ratio = [&window_events]
@@ -844,7 +842,7 @@ int main(const int argc, char* argv[])
             Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
 
             shader_program.use();
-            shadow_map.bind(SHADOW_MAP_UNIT);
+            shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
             renderer.draw(scene);
 
             outline_pipeline.apply();

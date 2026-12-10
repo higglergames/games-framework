@@ -3,7 +3,7 @@
 layout(location = 0) in vec2 in_position;
 layout(location = 1) in vec2 in_texture_coordinate;
 
-layout(std140, binding = 5) uniform Sprite
+layout(std140, binding = SPRITE_BLOCK) uniform Sprite
 {
     mat4 projection;
 } sprite;

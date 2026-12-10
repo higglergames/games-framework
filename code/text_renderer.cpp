@@ -6,10 +6,6 @@ constexpr GLuint POSITION_LOCATION           = 0;
 constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
 constexpr GLuint COLOR_LOCATION              = 2;
 
-// The binding points in the text shaders' layout(binding = ...). The shadow map has unit 0.
-constexpr GLuint TEXT_BINDING = 4;
-constexpr GLuint ATLAS_UNIT   = 1;
-
 // Corners of a glyph's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
 constexpr std::size_t INDICES_PER_QUAD  = 6;
@@ -17,7 +13,7 @@ constexpr std::size_t INDICES_PER_QUAD  = 6;
 TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_opengl(opengl)
     , m_vertex_array(opengl)
-    , m_text_buffer(opengl, TEXT_BINDING)
+    , m_text_buffer(opengl, ShaderBindings::TEXT_BLOCK)
 {
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(text_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(text_vertex, texture_coordinate));
@@ -82,7 +78,7 @@ void TextRenderer::draw()
 
         for (const font_run& run : m_runs)
         {
-            run.font->bind(ATLAS_UNIT);
+            run.font->bind(ShaderBindings::FONT_ATLAS_UNIT);
 
             Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<GLsizei>(run.first_glyph * INDICES_PER_QUAD));
         }

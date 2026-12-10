@@ -3,14 +3,14 @@
 layout(location = 0) in vec3 in_position;
 layout(location = 1) in vec3 in_normal;
 
-layout(std140, binding = 0) uniform Camera
+layout(std140, binding = CAMERA_BLOCK) uniform Camera
 {
     mat4 view;
     mat4 projection;
     vec3 position;
 } camera;
 
-layout(std140, binding = 1) uniform Model
+layout(std140, binding = MODEL_BLOCK) uniform Model
 {
     mat4 model;
     mat4 normal_matrix;

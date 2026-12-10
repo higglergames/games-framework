@@ -4,7 +4,7 @@ layout(location = 0) in vec2 in_position;
 layout(location = 1) in vec2 in_texture_coordinate;
 layout(location = 2) in vec3 in_color;
 
-layout(std140, binding = 4) uniform Text
+layout(std140, binding = TEXT_BLOCK) uniform Text
 {
     mat4 projection;
 } text;

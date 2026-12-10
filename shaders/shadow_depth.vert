@@ -2,14 +2,14 @@
 
 layout(location = 0) in vec3 in_position;
 
-layout(std140, binding = 1) uniform Model
+layout(std140, binding = MODEL_BLOCK) uniform Model
 {
     mat4 model;
     mat4 normal_matrix;
 };
 
 // Only the light's view is used here.
-layout(std140, binding = 2) uniform Light
+layout(std140, binding = LIGHT_BLOCK) uniform Light
 {
     mat4  view_projection;
     vec3  direction;

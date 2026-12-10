@@ -15,7 +15,7 @@
 #include "uniform_buffer.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
-// bindings the shaders declare: Camera at 0, Model at 1, Light at 2 and Material at 3.
+// Camera, Model, Light and Material binding points in ShaderBindings.
 class Renderer
 {
 public:

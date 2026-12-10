@@ -2,7 +2,7 @@
 
 layout(location = 0) in vec2 in_texture_coordinate;
 
-layout(std140, binding = 6) uniform Splash
+layout(std140, binding = SPLASH_BLOCK) uniform Splash
 {
     vec4 rectangle;
 
@@ -14,7 +14,7 @@ layout(std140, binding = 6) uniform Splash
 } splash;
 
 // The logo, in sRGB, which the texture turns into linear color when it is read.
-layout(binding = 3) uniform sampler2D logo;
+layout(binding = SPLASH_LOGO_UNIT) uniform sampler2D logo;
 
 layout(location = 0) out vec4 out_color;
 

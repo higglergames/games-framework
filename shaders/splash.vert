@@ -1,6 +1,6 @@
 #version 460 core
 
-layout(std140, binding = 6) uniform Splash
+layout(std140, binding = SPLASH_BLOCK) uniform Splash
 {
     // Left, top, right and bottom, from -1 to 1 with y going up.
     vec4 rectangle;

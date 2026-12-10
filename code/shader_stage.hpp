@@ -10,7 +10,8 @@ enum class ShaderStageType : GLenum
     Fragment = GL_FRAGMENT_SHADER
 };
 
-// A compiled shader stage. Throws with the compiler's log if the source does not compile.
+// A compiled shader stage. Throws with the compiler's log if the source does not compile. The binding points and
+// texture units of ShaderBindings are defined after the source's #version line, for its layout(binding = ...).
 class ShaderStage : public OpenGLObject<ShaderStage>
 {
 public:

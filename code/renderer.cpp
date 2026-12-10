@@ -1,16 +1,10 @@
 #include "renderer.hpp"
 
-// The binding points in the shaders' layout(binding = ...).
-constexpr GLuint   CAMERA_BINDING = 0;
-constexpr GLuint    MODEL_BINDING = 1;
-constexpr GLuint    LIGHT_BINDING = 2;
-constexpr GLuint MATERIAL_BINDING = 3;
-
 Renderer::Renderer(const OpenGLFunctions& opengl)
-    : m_camera_buffer(opengl, CAMERA_BINDING)
-    , m_model_buffer(opengl, MODEL_BINDING)
-    , m_light_buffer(opengl, LIGHT_BINDING)
-    , m_material_buffer(opengl, MATERIAL_BINDING)
+    : m_camera_buffer(opengl, ShaderBindings::CAMERA_BLOCK)
+    , m_model_buffer(opengl, ShaderBindings::MODEL_BLOCK)
+    , m_light_buffer(opengl, ShaderBindings::LIGHT_BLOCK)
+    , m_material_buffer(opengl, ShaderBindings::MATERIAL_BLOCK)
 {
 }
 

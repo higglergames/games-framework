@@ -4,11 +4,6 @@
 #include "commands.hpp"
 #include "png_file.hpp"
 
-// The binding points in the splash shaders' layout(binding = ...). Units 0 to 2 hold the shadow map and the font
-// and sprite atlases.
-constexpr GLuint SPLASH_BINDING = 6;
-constexpr GLuint LOGO_UNIT      = 3;
-
 // Two triangles.
 constexpr GLsizei QUAD_VERTICES = 6;
 
@@ -32,7 +27,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     , m_logo(load_logo(opengl, logo_path))
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_vertex_array(opengl)
-    , m_splash_buffer(opengl, SPLASH_BINDING)
+    , m_splash_buffer(opengl, ShaderBindings::SPLASH_BLOCK)
 {
 }
 
@@ -126,8 +121,8 @@ void SplashScreen::draw() const
     const math::vec2 size { std::round(logo_size.x * scale), std::round(logo_size.y * scale) };
     const math::vec2 corner { std::round((viewport.x - size.x) / 2.0f), std::round((viewport.y - size.y) / 2.0f) };
 
-    m_logo.bind(LOGO_UNIT);
-    m_sampler.bind(LOGO_UNIT);
+    m_logo.bind(ShaderBindings::SPLASH_LOGO_UNIT);
+    m_sampler.bind(ShaderBindings::SPLASH_LOGO_UNIT);
     m_vertex_array.bind();
 
     draw_quad({ 0.0f, 0.0f }, viewport, m_settings.background, opacity, false);

@@ -2,15 +2,18 @@
 
 #include "buffer.hpp"
 #include "opengl_functions.hpp"
+#include "shader_bindings.hpp"
 
-// A buffer holding one Block for a shader's uniform block, attached to a binding point. Block must match
-// the shader's std140 layout.
+// A buffer holding one Block for a shader's uniform block, attached to a binding point from ShaderBindings. Block
+// must match the shader's std140 layout. It holds the binding point while it exists, so a second buffer on the
+// same point throws rather than taking it over.
 template <typename Block>
 class UniformBuffer
 {
 public:
     UniformBuffer(const OpenGLFunctions& opengl, const GLuint binding)
-        : m_buffer(opengl, as_bytes(Block { }), BufferStorage::Dynamic)
+        : m_claim(binding)
+        , m_buffer(opengl, as_bytes(Block { }), BufferStorage::Dynamic)
     {
         opengl.bind_buffer_base(GL_UNIFORM_BUFFER, binding, m_buffer.id());
     }
@@ -26,5 +29,7 @@ private:
         return std::as_bytes(std::span { &block, 1 });
     }
 
-    Buffer m_buffer;
+    // Claimed before the buffer is made and freed after it is deleted.
+    UniformBlockClaim m_claim;
+    Buffer            m_buffer;
 };

@@ -3,14 +3,14 @@
 layout(location = 0) in vec3 in_position;
 layout(location = 1) in vec3 in_normal;
 
-layout(std140, binding = 0) uniform Camera
+layout(std140, binding = CAMERA_BLOCK) uniform Camera
 {
     mat4 view;
     mat4 projection;
     vec3 position;
 } camera;
 
-layout(std140, binding = 2) uniform Light
+layout(std140, binding = LIGHT_BLOCK) uniform Light
 {
     // Moves world positions to the shadow map's view, from -1 to 1 inside it.
     mat4  view_projection;
@@ -27,9 +27,9 @@ layout(std140, binding = 2) uniform Light
 
 // The scene's depth seen from the light. Each read compares a depth with it: 1 if nothing is nearer to the
 // light there, 0 if something is.
-layout(binding = 0) uniform sampler2DShadow shadow_map;
+layout(binding = SHADOW_MAP_UNIT) uniform sampler2DShadow shadow_map;
 
-layout(std140, binding = 3) uniform Material
+layout(std140, binding = MATERIAL_BLOCK) uniform Material
 {
     vec3  diffuse;
     float shininess;
