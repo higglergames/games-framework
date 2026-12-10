@@ -91,10 +91,12 @@ private:
         math::vec3 start_position;
         math::mat4 start_rotation;
 
-        // When moving: how far along the axis, from start_position, the mouse ray came closest when the drag
-        // started, and how far the object has moved since.
-        float start_offset { };
-        float distance     { };
+        // When moving: the plane the mouse ray is crossed with, which holds the axis and faces the way the mouse
+        // looked when the drag started, as its normal. How far along the axis, from start_position, the mouse ray
+        // crossed it then, and how far the object has moved since.
+        math::vec3 plane_normal;
+        float      start_offset { };
+        float      distance     { };
 
         // When turning: from the object towards where the mouse ray crossed the ring's plane at the last update,
         // length 1, and the angle turned since the drag started.
@@ -108,6 +110,10 @@ private:
 
     // Turns the handle meshes, made around the y axis, to the axis with this index.
     [[nodiscard]] static math::mat4 orientation(std::size_t axis);
+
+    // Where the ray crosses the plane through centre that faces plane_normal, measured along axis from centre.
+    // Nothing if the ray runs along the plane or it is behind the ray.
+    [[nodiscard]] static std::optional<float> offset_on_axis(const math::ray& ray, const math::vec3& centre, const math::vec3& axis, const math::vec3& plane_normal);
 
     // From centre towards where the ray crosses the plane through centre that faces axis, with length 1.
     // Nothing if the ray misses the plane or crosses it at centre.

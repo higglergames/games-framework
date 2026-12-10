@@ -111,15 +111,15 @@ namespace behaviour
 
     NodeStatus Timeout::on_tick(const tick_context& context)
     {
-        const NodeStatus status = tick_child(context);
-
-        if (status == NodeStatus::Running && context.time - m_started >= m_settings.duration)
+        // The deadline is checked before the child is ticked, so a child still running when time is up is
+        // aborted without being ticked once more. On the first tick it isn't running yet and always gets its turn.
+        if (const Node* const running_child = child(); running_child != nullptr && running_child->running() && context.time - m_started >= m_settings.duration)
         {
             on_abort();
             return NodeStatus::Failure;
         }
 
-        return status;
+        return tick_child(context);
     }
 
     Cooldown::Cooldown(std::string name, const settings& settings)

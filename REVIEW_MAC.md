@@ -137,11 +137,8 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-CORE-05` | `Blackboard` deduces the stored type: `set("target", "door")` stores a `const char*`, so `get<std::string>` throws, and `get_or("speed", 0)` returns the fallback when a `float` is stored. (`behaviour/blackboard.hpp:12`, `55`) | Use `std::type_identity_t<T>` so the type must be stated. |
-| `M-CORE-06` | `Timeout` ticks its child once after the deadline before aborting it. (`behaviour/decorator_node.cpp:112-123`) | Check the deadline first. |
 | `M-CORE-07` | `Cooldown` only arms when the child finishes, so after an abort it can restart immediately. (`behaviour/decorator_node.cpp:131-146`) | Arm it in `on_abort` too, or document it. |
 | `M-CORE-08` | The `Retry` comment reads as "N failures are tolerated", but `attempts = 1` means no retry. (`behaviour/decorator_node.hpp:107`) | Reword as "the most times the child is tried". |
 | `M-CORE-09` | An empty `Parallel` fails while an empty `Sequence` succeeds, and neither is documented. (`behaviour/parallel.cpp:60-63`) | Pick one rule and document it. |
 | `M-CORE-10` | In a `reactive` sequence, every child before the running one restarts each tick, so a multi-tick node such as `Wait` there thrashes. (`behaviour/sequence.hpp:14-17`) | Say so in the comment. |
-| `M-CORE-11` | The translate drag is unstable when an axis points at the camera: `closest_on_line` becomes very sensitive (only rejected below about 1e-4 rad), so one pixel can throw the object far away. (`gizmo.cpp:247`, `279-284`, `ray.cpp:44`) | Intersect with a camera-facing plane through the axis. |
 | `M-CORE-16` | The behaviour tree is compiled into the executable but used nowhere. (`code/CMakeLists.txt`) | Move it into its own library with tests, or leave it out until something uses it. |

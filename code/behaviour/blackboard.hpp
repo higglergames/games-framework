@@ -4,12 +4,16 @@ namespace behaviour
 {
     // What a behaviour tree's nodes know and share, by name: where the player was last seen, which door to open,
     // how many arrows are left. Each value keeps its type, and is read back as that type only.
+    //
+    // The type is always written out, as in set<std::string>("target", "door") or get_or<float>("speed", 0), and
+    // never deduced from the value: "door" would otherwise be stored as a const char*, which get<std::string>
+    // doesn't find, and 0 would look for an int where a float is stored.
     class Blackboard
     {
     public:
         // Sets the value with the name, replacing any there was, of any type.
         template <typename T>
-        void set(const std::string_view key, T value)
+        void set(const std::string_view key, std::type_identity_t<T> value)
         {
             if (const auto found = m_values.find(key); found != m_values.end())
             {
@@ -52,7 +56,7 @@ namespace behaviour
 
         // The value with the name, or fallback if there is none or it is of another type.
         template <typename T>
-        [[nodiscard]] T get_or(const std::string_view key, T fallback) const
+        [[nodiscard]] T get_or(const std::string_view key, std::type_identity_t<T> fallback) const
         {
             const T* value = find<T>(key);
 

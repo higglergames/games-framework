@@ -31,6 +31,10 @@ constexpr float MINIMUM_DEPTH = 0.001f;
 // handles look, so they are easy to grab.
 constexpr float GRAB_DISTANCE = 0.06f;
 
+// A move handle can't be dragged while its axis is within this angle of the way the mouse looks, about 6 degrees,
+// as the sine of the angle. The axis is then so short on the screen that one pixel would move the object far.
+constexpr float MINIMUM_MOVE_AXIS_SINE = 0.1f;
+
 // How many straight pieces the ring is split into to find how close a ray passes to it.
 constexpr std::uint32_t RING_PICK_SEGMENTS = 64;
 
@@ -185,6 +189,18 @@ math::mat4 Gizmo::orientation(const std::size_t axis)
     }
 }
 
+std::optional<float> Gizmo::offset_on_axis(const math::ray& ray, const math::vec3& centre, const math::vec3& axis, const math::vec3& plane_normal)
+{
+    const std::optional<float> distance = ray.intersect_plane(centre, plane_normal);
+
+    if (!distance)
+    {
+        return std::nullopt;
+    }
+
+    return math::vec3::dot(ray.point_at(*distance) - centre, axis);
+}
+
 std::optional<math::vec3> Gizmo::direction_on_plane(const math::ray& ray, const math::vec3& centre, const math::vec3& axis)
 {
     const std::optional<float> distance = ray.intersect_plane(centre, axis);
@@ -252,7 +268,20 @@ std::optional<Gizmo::drag> Gizmo::begin_drag(const std::size_t axis, const math:
 
     if (m_mode == GizmoMode::Translate)
     {
-        const std::optional<float> offset = ray.closest_on_line(started.start_position, AXES[axis]);
+        // The plane holds the axis and faces the mouse ray as squarely as it can: its normal is the ray's
+        // direction without the part along the axis. It stays the same for the whole drag, so the object
+        // follows the mouse steadily.
+        const math::vec3& axis_direction = AXES[axis];
+        const math::vec3  across_axis    = ray.direction - axis_direction * math::vec3::dot(ray.direction, axis_direction);
+
+        if (across_axis.length() < MINIMUM_MOVE_AXIS_SINE * ray.direction.length())
+        {
+            return std::nullopt;
+        }
+
+        started.plane_normal = across_axis.normalized();
+
+        const std::optional<float> offset = offset_on_axis(ray, started.start_position, axis_direction, started.plane_normal);
 
         if (!offset)
         {
@@ -284,7 +313,7 @@ void Gizmo::continue_drag(const math::ray& ray, SceneObject& object)
     if (m_mode == GizmoMode::Translate)
     {
         // The point of the axis under the mouse stays under the mouse.
-        if (const std::optional<float> offset = ray.closest_on_line(current.start_position, axis))
+        if (const std::optional<float> offset = offset_on_axis(ray, current.start_position, axis, current.plane_normal))
         {
             current.distance = *offset - current.start_offset;
 
