@@ -36,9 +36,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
 
-    load(get_uniform_location,       "glGetUniformLocation");
-    load(program_uniform_matrix_4fv, "glProgramUniformMatrix4fv");
-
     load(create_buffers,        "glCreateBuffers");
     load(named_buffer_storage,  "glNamedBufferStorage");
     load(named_buffer_sub_data, "glNamedBufferSubData");

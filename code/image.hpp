@@ -14,9 +14,6 @@ public:
     [[nodiscard]] int                        height() const;
     [[nodiscard]] std::span<const std::byte> pixels() const;
 
-    // The same image upside down. Texture takes rows from the bottom up, so an image goes in flipped.
-    [[nodiscard]] Image flipped_vertically() const;
-
 private:
     int                    m_width  { };
     int                    m_height { };

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "mathematics/mat4.hpp"
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 #include "shader_stage.hpp"
@@ -12,9 +11,6 @@ public:
     ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& vertex_stage, const ShaderStage& fragment_stage);
 
     void use() const;
-
-    // Sets a mat4 uniform. Does nothing if the shaders have no uniform with this name, or don't use it.
-    void set_uniform(const char* name, const math::mat4& matrix) const;
 
 private:
     friend class OpenGLObject<ShaderProgram>;

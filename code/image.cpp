@@ -32,20 +32,3 @@ std::span<const std::byte> Image::pixels() const
 {
     return m_pixels;
 }
-
-Image Image::flipped_vertically() const
-{
-    const std::size_t row_bytes = static_cast<std::size_t>(m_width) * BYTES_PER_PIXEL;
-
-    std::vector<std::byte> flipped;
-    flipped.reserve(m_pixels.size());
-
-    for (std::size_t row = static_cast<std::size_t>(m_height); row-- > 0; )
-    {
-        const auto start = m_pixels.begin() + static_cast<std::ptrdiff_t>(row * row_bytes);
-
-        flipped.insert(flipped.end(), start, start + static_cast<std::ptrdiff_t>(row_bytes));
-    }
-
-    return { m_width, m_height, std::move(flipped) };
-}

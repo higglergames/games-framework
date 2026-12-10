@@ -56,7 +56,6 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 | `M-LOOP-08` | **Worse.** `executable_directory()` is called 11 times. (`main.cpp`) | As in the Mac review. |
 | `M-UI-12` | **Worse.** The hover logic is now written four ways; `Slider` copies it. (`slider.cpp:36`) | As in the Mac review. |
 | `M-UI-09` | **Worse.** About 15 more unbatched draw calls while the menu is open. (`sprite_renderer.cpp`) | As in the Mac review. |
-| `M-GL-15` | **Worse.** Binding points gained splash block 6 and texture unit 3. (`splash_screen.cpp`, `main.cpp`) | As in the Mac review. |
 | `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
 | `M-BLD-05` | **Worse.** Settings and audio failures go only to the console's stderr. (`code/CMakeLists.txt`) | See `W-WIN-13`. |
 | `M-LOOP-04` | **Still present, moved.** (`main.cpp:662`) | As in the Mac review. |

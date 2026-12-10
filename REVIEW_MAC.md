@@ -80,13 +80,11 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-GL-12` | The GL wrappers can't be moved: copy is deleted, no move is declared, and the reference member rules out assignment. This is why `model.hpp:31` needs a `std::deque<part>`. (`opengl_object.hpp:16-18`, `:46`) | Store a pointer, and add moves that zero the source id. |
 | `M-GL-13` | `create()` and `destroy()` are written out nine times. (9 wrapper classes) | A small policy (two function-pointer template parameters) would remove about 100 lines. |
 | `M-GL-14` | `Texture::destroy` ignores its `opengl` parameter and calls the GL 1.1 `glDeleteTextures` directly. (`texture.cpp:126-129`) | Go through the function table like the other wrappers. |
-| `M-GL-15` | Binding points and texture units are scattered, kept in sync only by comments, and hard-coded again in GLSL. `UniformBuffer` binds at construction, so a second instance on the same binding silently steals it. (`renderer.cpp`, `text_renderer.cpp`, `sprite_renderer.cpp`, `splash_screen.cpp`, `main.cpp`) | Put them all in one `bindings.hpp`. |
 | `M-GL-16` | The blocks are duplicated per shader (`Camera` ×3, `Model` ×3, `Light` ×2, `Material` ×2), and each copy must also match `renderer.hpp`. (GLSL) | `ShaderStage` already passes a count to `glShaderSource`, so prepend a shared `common.glsl`. |
 | `M-GL-17` | Each owns a `Texture` plus a `TextureSampler` with an identical `bind(unit)`, and several create identical samplers. (`ShadowMap`, `FontAtlas`, `SpriteAtlas`, `SplashScreen`) | Add a `SampledTexture` type, or share samplers. |
 | `M-GL-18` | `RenderbufferFormat` duplicates part of `TextureFormat`, so there are two `kind_of` functions. (`framebuffer.cpp:15-45`) | Use one enum. |
 | `M-GL-19` | Methods that change GPU state are marked `const` (`update`, `set`, the setters, `draw`, `begin`), so `const Renderer renderer` (`main.cpp:338`) is mutated every frame. (`Buffer`, `Texture`, `UniformBuffer`, `Renderer`, `ShadowMap`, `SpriteRenderer`) | Drop `const` from them. |
-| `M-GL-20` | Dead code: `ShaderProgram::set_uniform` (which also looks the location up by string each call), `Image::flipped_vertically`, and the `get_uniform_location` and `program_uniform_matrix_4fv` loaders. (`shader_program.cpp:40-45`, `image.cpp:36`) | Remove them. |
-| `M-GL-21` | The row-order comments say images go in bottom row first, but every caller uploads top row first and compensates in the texture coordinates. (`texture.hpp:59-61`, `image.hpp:17`) | Fix the comments. |
+| `M-GL-21` | The row-order comment says images go in bottom row first, but every caller uploads top row first and compensates in the texture coordinates. (`texture.hpp:59-61`) | Fix the comment. |
 
 ## 4. File formats, decoders and rasterizer
 

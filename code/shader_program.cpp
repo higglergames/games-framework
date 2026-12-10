@@ -37,13 +37,6 @@ void ShaderProgram::use() const
     opengl().use_program(id());
 }
 
-void ShaderProgram::set_uniform(const char* name, const math::mat4& matrix) const
-{
-    const GLint location = opengl().get_uniform_location(id(), name);
-
-    opengl().program_uniform_matrix_4fv(id(), location, 1, GL_FALSE, matrix.values.data());
-}
-
 GLuint ShaderProgram::create(const OpenGLFunctions& opengl)
 {
     return opengl.create_program();
