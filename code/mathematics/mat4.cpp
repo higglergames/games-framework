@@ -192,6 +192,38 @@ namespace math
         return result;
     }
 
+    mat4 mat4::transpose() const
+    {
+        mat4 result;
+
+        for (int column = 0; column < 4; ++column)
+        {
+            for (int row = 0; row < 4; ++row)
+            {
+                result[column, row] = (*this)[row, column];
+            }
+        }
+
+        return result;
+    }
+
+    mat4 mat4::normal_matrix() const
+    {
+        // Without perspective, the top left 3x3 of the inverse is the inverse of the top left 3x3, so the 4x4
+        // inverse can be used. Its transpose carries the inverted move in the last row, which is cleared.
+        mat4 result = inverse().transpose();
+
+        for (int index = 0; index < 3; ++index)
+        {
+            result[3, index] = 0.0f;
+            result[index, 3] = 0.0f;
+        }
+
+        result[3, 3] = 1.0f;
+
+        return result;
+    }
+
     vec3 mat4::transform_point(const vec3& point) const
     {
         // The point is (x, y, z, 1), so the last column moves it.

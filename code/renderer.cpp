@@ -35,7 +35,12 @@ void Renderer::set_light(const directional_light& light, const ShadowMap& shadow
 
 void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model) const
 {
-    m_model_buffer.set({ .model = model });
+    draw(mesh, material, { .model = model, .normal_matrix = model.normal_matrix() });
+}
+
+void Renderer::draw(const Mesh& mesh, const material& material, const model_block& placement) const
+{
+    m_model_buffer.set(placement);
     m_material_buffer.set({ .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular });
 
     mesh.vertex_array().bind();
@@ -46,10 +51,11 @@ void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4
 void Renderer::draw(const SceneObject& object) const
 {
     const math::mat4 transform = object.transform();
+    const model_block placement { .model = transform, .normal_matrix = transform.normal_matrix() };
 
     for (const Model::part& part : object.parts())
     {
-        draw(part.mesh, part.surface, transform);
+        draw(part.mesh, part.surface, placement);
     }
 }
 

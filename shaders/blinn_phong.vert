@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform Camera
 layout(std140, binding = 1) uniform Model
 {
     mat4 model;
+    mat4 normal_matrix;
 };
 
 layout(location = 0) out vec3 out_position;
@@ -22,8 +23,9 @@ void main()
 {
     vec4 world = model * vec4(in_position, 1.0);
 
-    // The inverse transpose keeps normals at right angles to the surface when the model is scaled unevenly.
-    out_normal   = transpose(inverse(mat3(model))) * in_normal;
+    // The renderer works out the normal matrix once per object, so normals stay at right angles to the surface
+    // when the model is scaled unevenly.
+    out_normal   = mat3(normal_matrix) * in_normal;
     out_position = world.xyz;
     gl_Position  = camera.projection * camera.view * world;
 }

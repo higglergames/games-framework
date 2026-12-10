@@ -5,6 +5,7 @@ layout(location = 0) in vec3 in_position;
 layout(std140, binding = 1) uniform Model
 {
     mat4 model;
+    mat4 normal_matrix;
 };
 
 // Only the light's view is used here.

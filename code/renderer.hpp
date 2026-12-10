@@ -55,9 +55,12 @@ private:
         float      unused { };
     };
 
+    // normal_matrix turns the normals. It is worked out once per object here, rather than for every vertex in
+    // the shader. The unlit and shadow shaders don't use it.
     struct model_block
     {
         math::mat4 model;
+        math::mat4 normal_matrix;
     };
 
     struct light_block
@@ -81,9 +84,12 @@ private:
     };
 
     static_assert(sizeof(camera_block)   == 36 * sizeof(float));
-    static_assert(sizeof(model_block)    == 16 * sizeof(float));
+    static_assert(sizeof(model_block)    == 32 * sizeof(float));
     static_assert(sizeof(light_block)    == 28 * sizeof(float));
     static_assert(sizeof(material_block) ==  8 * sizeof(float));
+
+    // Draws the mesh with the given material and placement, which the parts of one object share.
+    void draw(const Mesh& mesh, const material& material, const model_block& placement) const;
 
     UniformBuffer<camera_block>   m_camera_buffer;
     UniformBuffer<model_block>    m_model_buffer;

@@ -12,6 +12,7 @@ layout(std140, binding = 0) uniform Camera
 layout(std140, binding = 1) uniform Model
 {
     mat4 model;
+    mat4 normal_matrix;
 };
 
 void main()

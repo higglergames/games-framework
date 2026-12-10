@@ -40,6 +40,15 @@ namespace math
         // and scalings by factors other than 0.
         [[nodiscard]] mat4 inverse() const;
 
+        // The matrix with its rows and columns swapped.
+        [[nodiscard]] mat4 transpose() const;
+
+        // The matrix that turns normals with the surfaces this one moves: the inverse transpose of its top left
+        // 3x3, which keeps normals at right angles to their surface when the scaling differs along the axes. The
+        // last row and column are the identity's, since a normal is a direction and isn't moved. It must be
+        // invertible, as for inverse().
+        [[nodiscard]] mat4 normal_matrix() const;
+
         // Applies the matrix to a point, which moves it. Meant for matrices without perspective.
         [[nodiscard]] vec3 transform_point(const vec3& point) const;
 
