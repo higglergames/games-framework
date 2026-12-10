@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
 
 struct vertex
@@ -42,6 +43,10 @@ public:
     // A thin ring of radius 1 around the y axis, lying in the xz plane: a tube that goes segments steps around
     // the ring and sides steps around itself.
     [[nodiscard]] static Geometry ring(std::uint32_t segments, std::uint32_t sides);
+
+    // A copy moved, turned or scaled by matrix, with its normals turned to match, such as to put a small sphere
+    // on a larger one when making a shape from several.
+    [[nodiscard]] Geometry transformed(const math::mat4& matrix) const;
 
     [[nodiscard]] const std::vector<vertex>&        vertices() const;
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const;

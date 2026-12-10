@@ -13,7 +13,6 @@ Every finding has an ID: `M` for this Mac review, then the area, then a number. 
 | Platform and OpenGL layer | `GL` |
 | File formats, decoders and rasterizer | `FMT` |
 | UI, text, sprites and animation | `UI` |
-| Behaviour tree, maths, camera, gizmo and scene | `CORE` |
 
 ## Overall
 
@@ -52,7 +51,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-BLD-14` | Stray leading spaces on several lines, for example `          cmake_minimum_required`. (`CMakeLists.txt`, `code/CMakeLists.txt`, `modules/mathematics/*/CMakeLists.txt`) | Remove them. |
 | `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:15`, `main.cpp:377`) | Guard it, for example Debug only or a CMake option. |
 | `M-BLD-16` | The README is a single heading. (`README.md`) | Describe how to build and run, the `--showcase` flag and the module layout. |
-| `M-BLD-17` | No tests. The behaviour tree is compiled in but used nowhere. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
+| `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
 ## 2. Application loop (`main.cpp`)
 
@@ -132,13 +131,3 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-UI-19` | `Tween` blends with `Interpolation<T>`, `Timeline` with operators that `core::rgb` lacks, so `Timeline<core::rgb>` doesn't compile. (`timeline.hpp:7`, `tween.hpp:8-36`) | Use one mechanism. |
 | `M-UI-20` | UI code reads the real clock (`steady_clock::now()`, once inside a `const` draw) instead of taking elapsed time as `Tween` and `Timeline` do. (`text_field.cpp:79`, `splash_screen.cpp:52`) | Pass the time in, which also makes them testable. |
 | `M-UI-21` | Misleading comments: `ELASTIC_PERIOD` is a frequency factor (2π/3), not a duration; a layout can make a control smaller across, not only "this size, or more"; "On whole pixels" is only true across, so fractional padding blurs nine-sliced edges; groups own controls through `unique_ptr`, not by address. (`easing.cpp:11`, `control.hpp:24`, `layout_group.cpp:55`, `control.hpp:18`) | Fix the comments. |
-
-## 6. Behaviour tree, maths, camera, gizmo and scene
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `M-CORE-07` | `Cooldown` only arms when the child finishes, so after an abort it can restart immediately. (`behaviour/decorator_node.cpp:131-146`) | Arm it in `on_abort` too, or document it. |
-| `M-CORE-08` | The `Retry` comment reads as "N failures are tolerated", but `attempts = 1` means no retry. (`behaviour/decorator_node.hpp:107`) | Reword as "the most times the child is tried". |
-| `M-CORE-09` | An empty `Parallel` fails while an empty `Sequence` succeeds, and neither is documented. (`behaviour/parallel.cpp:60-63`) | Pick one rule and document it. |
-| `M-CORE-10` | In a `reactive` sequence, every child before the running one restarts each tick, so a multi-tick node such as `Wait` there thrashes. (`behaviour/sequence.hpp:14-17`) | Say so in the comment. |
-| `M-CORE-16` | The behaviour tree is compiled into the executable but used nowhere. (`code/CMakeLists.txt`) | Move it into its own library with tests, or leave it out until something uses it. |

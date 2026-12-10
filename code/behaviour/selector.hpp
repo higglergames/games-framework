@@ -6,7 +6,7 @@ namespace behaviour
 {
     // Tries its children one after the other until one succeeds, like "or": it succeeds as soon as one does, and
     // fails when they all have. Such as attacking if it can, else looking for the player, else patrolling,
-    // with the most important first.
+    // with the most important first. With no children it fails, as "one of none" is false.
     class Selector : public CompositeNode
     {
     public:
@@ -15,6 +15,11 @@ namespace behaviour
             // Tries the children from the first one again on every tick, rather than going on with the one
             // running, so a more important child that can run now takes over at once and the one that was
             // running is aborted, such as attacking as soon as the player shows up while patrolling.
+            //
+            // The children before the running one have finished, so each tick starts them again from the
+            // beginning. Put only quick checks there, such as conditions, that finish in the tick they start. A
+            // child that takes several ticks would start over on the tick after it fails and abort the child
+            // after it, which would then only get one tick each time the first one fails.
             bool reactive { };
         };
 

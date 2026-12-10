@@ -211,6 +211,21 @@ Geometry Geometry::lathe(const std::vector<profile_point>& profile, const std::u
     return Geometry { std::move(vertices), std::move(indices) };
 }
 
+Geometry Geometry::transformed(const math::mat4& matrix) const
+{
+    const math::mat4 normal_matrix = matrix.normal_matrix();
+
+    std::vector<vertex> vertices;
+    vertices.reserve(m_vertices.size());
+
+    for (const vertex& original : m_vertices)
+    {
+        vertices.push_back({ matrix.transform_point(original.position), normal_matrix.transform_direction(original.normal).normalized() });
+    }
+
+    return { std::move(vertices), m_indices };
+}
+
 const std::vector<vertex>& Geometry::vertices() const
 {
     return m_vertices;

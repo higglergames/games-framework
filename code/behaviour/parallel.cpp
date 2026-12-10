@@ -72,6 +72,7 @@ namespace behaviour
             return count > 0;
         }
 
-        return count == children().size() && count > 0;
+        // No children at all meets it, as with Sequence.
+        return count == children().size();
     }
 }

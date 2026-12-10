@@ -50,6 +50,15 @@ namespace math
         const std::array low       { minimum.x, minimum.y, minimum.z };
         const std::array high      { maximum.x, maximum.y, maximum.z };
 
+        // A NaN or infinite ray would slip through the tests below, since std::max(0, NaN) is 0 and std::min(inf,
+        // NaN) is inf, and hit every box at distance 0. Such a ray comes from a bug elsewhere, and hits nothing.
+        const auto finite = [](const float value) { return std::isfinite(value); };
+
+        if (!std::ranges::all_of(origin, finite) || !std::ranges::all_of(direction, finite))
+        {
+            return std::nullopt;
+        }
+
         // The slab method: the box is where the three slabs between its opposite sides overlap. The ray is
         // inside each slab between the distances where it crosses the slab's two sides, and inside the box
         // where all three of those ranges overlap.

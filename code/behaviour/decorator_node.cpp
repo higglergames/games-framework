@@ -130,6 +130,8 @@ namespace behaviour
 
     NodeStatus Cooldown::on_tick(const tick_context& context)
     {
+        m_last_tick = context.time;
+
         if (context.time < m_ready)
         {
             return NodeStatus::Failure;
@@ -143,5 +145,13 @@ namespace behaviour
         }
 
         return status;
+    }
+
+    void Cooldown::on_abort()
+    {
+        // Only called while this node is running, which it is only while the child is.
+        DecoratorNode::on_abort();
+
+        m_ready = m_last_tick + m_settings.duration;
     }
 }

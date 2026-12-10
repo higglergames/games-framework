@@ -42,6 +42,31 @@ Model::Model(const OpenGLFunctions& opengl, const std::filesystem::path& path)
     }
 }
 
+Model::Model(const OpenGLFunctions& opengl, std::string object_name, const std::span<const made_part> parts)
+{
+    std::optional<math::aabb> bounds;
+
+    for (const made_part& made : parts)
+    {
+        for (const vertex& corner : made.geometry.vertices())
+        {
+            if (!bounds)
+            {
+                bounds = math::aabb { corner.position, corner.position };
+            }
+
+            bounds->include(corner.position);
+        }
+    }
+
+    object& model_object = m_objects.emplace_back(std::move(object_name), bounds.value_or(math::aabb { }));
+
+    for (const made_part& made : parts)
+    {
+        model_object.parts.emplace_back(opengl, made.geometry, made.surface);
+    }
+}
+
 const std::deque<Model::object>& Model::objects() const
 {
     return m_objects;

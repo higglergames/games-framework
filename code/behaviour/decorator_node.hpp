@@ -104,7 +104,8 @@ namespace behaviour
     public:
         struct settings
         {
-            // How many times the child may fail before the Retry does. 0 retries it forever.
+            // The most times the child is tried, counting the first: the Retry fails when the child has failed
+            // this many times. 1 tries it once with no retry, 3 retries it twice. 0 retries it forever.
             std::size_t attempts { };
         };
 
@@ -140,7 +141,9 @@ namespace behaviour
         std::chrono::duration<float> m_started { };
     };
 
-    // After the child finishes, fails without running it for a time, such as a spell that has to recharge.
+    // After the child finishes, or is aborted while running, fails without running it for a time, such as a spell
+    // that has to recharge. Aborting counts so that interrupting the child and starting it again doesn't skip the
+    // wait.
     class Cooldown : public DecoratorNode
     {
     public:
@@ -153,11 +156,15 @@ namespace behaviour
 
     protected:
         NodeStatus on_tick(const tick_context& context) override;
+        void       on_abort() override;
 
     private:
         settings m_settings;
 
         // The tree's time when the child can run again.
         std::chrono::duration<float> m_ready { };
+
+        // The tree's time at the last tick, which an abort counts the wait from, since it isn't told the time.
+        std::chrono::duration<float> m_last_tick { };
     };
 }

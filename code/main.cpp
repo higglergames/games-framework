@@ -29,6 +29,7 @@
 #include "text_file.hpp"
 #include "text_layout.hpp"
 #include "text_renderer.hpp"
+#include "wanderer.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
@@ -447,10 +448,16 @@ int main(const int argc, char* argv[])
             star_panel.arrange({ static_cast<float>(window_manager.events().width()) - 16.0f - size.x, 16.0f }, size);
         };
 
+        // A small character run by a behaviour tree, which patrols the yard and runs from the mouse.
+        const Model wanderer_model = Wanderer::model(opengl);
+
         // The house's objects, each placed where the model file put it, which stands the house on the origin
-        // with its door facing +z.
+        // with its door facing +z, and the wanderer.
         Scene scene;
         scene.add(house);
+        scene.add(wanderer_model);
+
+        Wanderer wanderer { scene.objects().back() };
 
         const Pipeline pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
@@ -821,6 +828,22 @@ int main(const int argc, char* argv[])
                 }
             }
 
+            // The wanderer runs from where the mouse points on the ground, and stops while the gizmo drags it.
+            {
+                std::optional<math::vec3> threat;
+
+                if (mouse_ray)
+                {
+                    if (const std::optional<float> distance = mouse_ray->intersect_plane({ 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }))
+                    {
+                        threat = mouse_ray->point_at(*distance);
+                    }
+                }
+
+                wanderer.set_threat(threat);
+                wanderer.update(std::chrono::duration<float> { frame_seconds }, selected == &wanderer.object() && gizmo.dragging());
+            }
+
             shadow_map.fit(sun, scene.bounds());
 
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
@@ -898,11 +921,12 @@ int main(const int argc, char* argv[])
                 {
                     text_program.use();
 
-                    const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}",
+                    const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}\nWanderer: {}",
                         frames_per_second,
                         gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
                         selected != nullptr ? selected->name() : "nothing",
-                        hovered ? hovered->object->name() : "nothing");
+                        hovered ? hovered->object->name() : "nothing",
+                        wanderer.activity());
 
                     status_layout->set_text(status);
 
