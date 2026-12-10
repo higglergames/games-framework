@@ -57,7 +57,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-03` | The splash viewport is never set. Only `Framebuffer::bind()` and `bind_window()` call `glViewport`, and the splash calls neither, so after a resize during the splash it draws into the old-size rectangle. (`main.cpp:106-130`, `466-477`) | Set the viewport in `draw_splash`. |
 | `M-LOOP-04` | The frame delta is never clamped. Dragging or resizing the window runs a modal loop inside `DispatchMessageW`, so one frame can last seconds: a looping showcase jumps, and a non-looping one ends the app. (`main.cpp:501`, `:515`) | Clamp it, for example `std::min(frame_seconds, 0.1f)`. |
 | `M-LOOP-05` | Total time is accumulated in `float`. After about 3 days a float step is 0.03 s, so 16 ms frames round to 0 or 0.03, and `Wait`, `Timeout` and `Cooldown` misbehave. (`main.cpp:508`, `behaviour/tree.cpp:17`) | Use `double` seconds, and wrap the showcase time modulo `end()` when it loops. |
 | `M-LOOP-06` | The loop busy-spins while minimised. `SIZE_MINIMIZED` is ignored and rendering continues with no swap interval. On many drivers `SwapBuffers` returns immediately when minimised, so one core stays at 100%. (`window_events.cpp:106`) | When `IsIconic`, wait on messages (`WaitMessage`). |

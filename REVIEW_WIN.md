@@ -49,7 +49,6 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-03` | **Fixed.** `draw_splash` binds the window at its current size. (`main.cpp:117`) | |
 | `M-UI-14` | **Partly fixed.** `Button::set_label` and `Checkbox::set_label` now update their settings. `Label::set_text` and `TextField::set_text` still leave stale copies. (`label.cpp`, `text_field.cpp`) | Drop the stale copies. |
 | `M-LOOP-06` | **Not reproduced.** See "How it was checked". (`platforms/window_events.cpp`) | Still worth a `WaitMessage` while minimised. |
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
