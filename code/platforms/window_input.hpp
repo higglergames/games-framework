@@ -105,6 +105,11 @@ namespace platform
 
         [[nodiscard]] bool any_mouse_button_down() const;
 
+        // Takes back this frame's press of the key, and its repeats, for a shortcut that used it: was_key_pressed()
+        // and was_key_typed() say false for it until the next frame, so nothing checked later, such as a text
+        // field, also acts on it. The key stays down.
+        void consume_key_press(Key key);
+
     private:
         std::array<bool, 256> m_keys_down             { };
         std::array<bool, 256> m_keys_pressed          { };

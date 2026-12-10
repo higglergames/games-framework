@@ -594,10 +594,18 @@ int main(const int argc, char* argv[])
 
         while (window_manager.events().process())
         {
-            const platform::WindowInput& frame_input = window_manager.input();
+            platform::WindowInput& frame_input = window_manager.input();
 
-            // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games.
-            if (frame_input.was_key_pressed(platform::Key::F11) || (frame_input.is_key_down(platform::Key::Alt) && frame_input.was_key_pressed(platform::Key::Enter)))
+            // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games. The Enter
+            // of Alt+Enter is used up, so it doesn't also submit a text field or skip the splash screen.
+            const bool alt_enter = frame_input.is_key_down(platform::Key::Alt) && frame_input.was_key_pressed(platform::Key::Enter);
+
+            if (alt_enter)
+            {
+                frame_input.consume_key_press(platform::Key::Enter);
+            }
+
+            if (frame_input.was_key_pressed(platform::Key::F11) || alt_enter)
             {
                 set_fullscreen(!window_manager.window().fullscreen());
             }

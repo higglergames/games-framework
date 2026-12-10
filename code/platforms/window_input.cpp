@@ -155,6 +155,12 @@ namespace platform
         m_wheel_delta += notches;
     }
 
+    void WindowInput::consume_key_press(const Key key)
+    {
+        m_keys_pressed[static_cast<std::uint8_t>(key)] = false;
+        m_keys_typed[static_cast<std::uint8_t>(key)]   = false;
+    }
+
     void WindowInput::begin_frame()
     {
         m_mouse_delta_x = 0;

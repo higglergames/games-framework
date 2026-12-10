@@ -2,6 +2,22 @@
 
 #include "mathematics/angles.hpp"
 
+namespace
+{
+    // The fewest pieces around a circle, a triangle, and from pole to pole of a sphere.
+    constexpr std::uint32_t MINIMUM_AROUND = 3;
+    constexpr std::uint32_t MINIMUM_RINGS  = 2;
+
+    // Throws if a shape is asked for in fewer pieces than it can be made of.
+    void require_at_least(const std::uint32_t count, const std::uint32_t minimum, const std::string_view what)
+    {
+        if (count < minimum)
+        {
+            throw std::invalid_argument(std::format("A shape needs at least {} {}, not {}", minimum, what, count));
+        }
+    }
+}
+
 Geometry::Geometry(std::vector<vertex> vertices, std::vector<std::uint32_t> indices)
     : m_vertices(std::move(vertices))
     , m_indices(std::move(indices))
@@ -109,6 +125,8 @@ Geometry Geometry::arrow(const std::uint32_t segments)
 
 Geometry Geometry::ring(const std::uint32_t segments, const std::uint32_t sides)
 {
+    require_at_least(sides, MINIMUM_AROUND, "sides");
+
     constexpr float TUBE_RADIUS = 0.006f;
 
     // A small circle around the ring's line, starting on its outside and going down first, so the outside goes
@@ -129,6 +147,9 @@ Geometry Geometry::ring(const std::uint32_t segments, const std::uint32_t sides)
 
 Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t rings)
 {
+    require_at_least(segments, MINIMUM_AROUND, "segments");
+    require_at_least(rings, MINIMUM_RINGS, "rings");
+
     std::vector<vertex>        vertices;
     std::vector<std::uint32_t> indices;
 
@@ -172,6 +193,9 @@ Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t ring
 
 Geometry Geometry::lathe(const std::vector<profile_point>& profile, const std::uint32_t segments)
 {
+    // For the arrow and the ring.
+    require_at_least(segments, MINIMUM_AROUND, "segments");
+
     std::vector<vertex>        vertices;
     std::vector<std::uint32_t> indices;
 

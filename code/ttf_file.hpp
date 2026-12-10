@@ -4,7 +4,9 @@
 #include "mathematics/vec2.hpp"
 
 // A TrueType font read from a .ttf file: the outline and spacing of each glyph, and which glyph each character
-// uses. Throws with the file name if the file isn't a font it can read.
+// uses. Throws with the file name if the file isn't a font it can read. A broken glyph, or a broken character map
+// when there is another, is skipped with a warning instead: the glyph is drawn as nothing, so one bad entry doesn't
+// lose the whole font.
 //
 // Sizes are in ems, the font's size: drawn 32 pixels high, a font has 32 pixels to the em. y goes up from the
 // baseline, and x goes right from the pen's position.

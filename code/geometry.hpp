@@ -28,6 +28,9 @@ public:
     // the face's normal.
     [[nodiscard]] static Geometry cube();
 
+    // The shapes below throw std::invalid_argument for fewer pieces than make a solid: at least 3 segments or
+    // sides around a circle, and 2 rings from pole to pole. Fewer would divide by zero or make a flat shape.
+
     // A sphere of diameter 1 centred on the origin, made of segments slices around the y axis and rings
     // bands from top to bottom. More of either makes it rounder.
     [[nodiscard]] static Geometry sphere(std::uint32_t segments, std::uint32_t rings);

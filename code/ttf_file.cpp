@@ -57,6 +57,12 @@ namespace
             return std::move(m_glyphs);
         }
 
+        // What was skipped as broken, such as "glyph 12: ...", for a warning.
+        [[nodiscard]] std::vector<std::string> take_skipped()
+        {
+            return std::move(m_skipped);
+        }
+
         [[nodiscard]] std::unordered_map<char32_t, std::uint32_t> take_glyph_indices()
         {
             return std::move(m_glyph_indices);
@@ -243,25 +249,38 @@ namespace
             {
                 TtfFile::glyph& glyph = m_glyphs[index];
 
-                std::optional<BigEndianReader> data = glyph_data(index);
-
-                if (!data)
+                // A broken glyph is left without an outline, keeping its advance, so the rest of the font still
+                // works. It may be one that is never drawn.
+                try
                 {
-                    continue;
-                }
+                    std::optional<BigEndianReader> data = glyph_data(index);
 
-                // The number of contours, then the bounds.
-                data->skip(2);
-
-                glyph.minimum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
-                glyph.maximum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
-
-                for (const std::vector<outline_point>& contour : read_outline(index, 0))
-                {
-                    if (!contour.empty())
+                    if (!data)
                     {
-                        glyph.contours.push_back(to_curves(contour));
+                        continue;
                     }
+
+                    // The number of contours, then the bounds.
+                    data->skip(2);
+
+                    glyph.minimum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
+                    glyph.maximum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
+
+                    for (const std::vector<outline_point>& contour : read_outline(index, 0))
+                    {
+                        if (!contour.empty())
+                        {
+                            glyph.contours.push_back(to_curves(contour));
+                        }
+                    }
+                }
+                catch (const std::runtime_error& error)
+                {
+                    glyph.contours.clear();
+                    glyph.minimum = { };
+                    glyph.maximum = { };
+
+                    m_skipped.push_back(std::format("glyph {}: {}", index, error.what()));
                 }
             }
         }
@@ -586,10 +605,21 @@ namespace
                     continue;
                 }
 
-                BigEndianReader format_reader = cmap;
-                format_reader.seek(offset);
+                // A subtable outside the table is skipped, since another may do.
+                std::uint16_t format { };
 
-                const std::uint16_t format = format_reader.read_uint16();
+                try
+                {
+                    BigEndianReader format_reader = cmap;
+                    format_reader.seek(offset);
+
+                    format = format_reader.read_uint16();
+                }
+                catch (const std::runtime_error& error)
+                {
+                    m_skipped.push_back(std::format("character map {}: {}", subtable, error.what()));
+                    continue;
+                }
 
                 if (format == 12 && !format_12_offset)
                 {
@@ -601,18 +631,59 @@ namespace
                 }
             }
 
-            if (format_12_offset)
+            if (!format_12_offset && !format_4_offset)
             {
-                read_format_12(cmap, *format_12_offset);
+                throw std::runtime_error(m_skipped.empty()
+                    ? std::string { "It has no Unicode character map in format 4 or 12" }
+                    : std::format("It has no Unicode character map in format 4 or 12 it can read, the last skipped is {}", m_skipped.back()));
             }
-            else if (format_4_offset)
+
+            // Format 12 first, as it covers more. If it breaks part way, format 4 is tried instead. If every map
+            // breaks, the characters read from the one that got furthest are kept, so a font with only a damaged
+            // map still shows what it can.
+            std::unordered_map<char32_t, std::uint32_t> best_partial;
+            std::string                                 last_error;
+
+            for (const auto& [offset, format] : { std::pair { format_12_offset, 12 }, std::pair { format_4_offset, 4 } })
             {
-                read_format_4(cmap, *format_4_offset);
+                if (!offset)
+                {
+                    continue;
+                }
+
+                m_glyph_indices.clear();
+
+                try
+                {
+                    if (format == 12)
+                    {
+                        read_format_12(cmap, *offset);
+                    }
+                    else
+                    {
+                        read_format_4(cmap, *offset);
+                    }
+
+                    return;
+                }
+                catch (const std::runtime_error& error)
+                {
+                    last_error = error.what();
+                    m_skipped.push_back(std::format("the format {} character map: {}", format, last_error));
+
+                    if (m_glyph_indices.size() > best_partial.size())
+                    {
+                        best_partial = std::move(m_glyph_indices);
+                    }
+                }
             }
-            else
+
+            if (best_partial.empty())
             {
-                throw std::runtime_error("It has no Unicode character map in format 4 or 12");
+                throw std::runtime_error(std::format("It has no Unicode character map it can read: {}", last_error));
             }
+
+            m_glyph_indices = std::move(best_partial);
         }
 
         // Groups of characters that use glyphs in the same order.
@@ -731,6 +802,8 @@ namespace
         std::vector<std::uint32_t>                  m_glyph_locations;
         std::vector<TtfFile::glyph>                 m_glyphs;
         std::unordered_map<char32_t, std::uint32_t> m_glyph_indices;
+
+        std::vector<std::string> m_skipped;
     };
 }
 
@@ -745,6 +818,21 @@ TtfFile::TtfFile(const BinaryFile& file)
         m_ascent        = parser.ascent();
         m_descent       = parser.descent();
         m_line_gap      = parser.line_gap();
+
+        // A few, so a badly broken font doesn't fill the console.
+        constexpr std::size_t SHOWN_SKIPPED = 3;
+
+        const std::vector<std::string> skipped = parser.take_skipped();
+
+        for (std::size_t index = 0; index < std::min(skipped.size(), SHOWN_SKIPPED); ++index)
+        {
+            std::println(stderr, "{}: skipped {}", file.path().string(), skipped[index]);
+        }
+
+        if (skipped.size() > SHOWN_SKIPPED)
+        {
+            std::println(stderr, "{}: skipped {} more broken parts", file.path().string(), skipped.size() - SHOWN_SKIPPED);
+        }
     }
     catch (const std::runtime_error& error)
     {

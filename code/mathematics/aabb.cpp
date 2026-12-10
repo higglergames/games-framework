@@ -3,7 +3,7 @@
 namespace math
 {
     // Directions shorter than this along an axis count as parallel to it.
-    constexpr float PARALLEL_EPSILON = 1e-8f;
+    constexpr float AXIS_PARALLEL_EPSILON = 1e-8f;
 
     void aabb::include(const vec3& point)
     {
@@ -68,7 +68,7 @@ namespace math
         for (std::size_t axis = 0; axis < 3; ++axis)
         {
             // A ray parallel to a slab never crosses its sides, so it is either always inside it or never.
-            if (std::abs(direction[axis]) < PARALLEL_EPSILON)
+            if (std::abs(direction[axis]) < AXIS_PARALLEL_EPSILON)
             {
                 if (origin[axis] < low[axis] || origin[axis] > high[axis])
                 {
