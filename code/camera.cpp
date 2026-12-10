@@ -44,6 +44,11 @@ math::mat4 Camera::view() const
     return math::mat4::look_at(m_settings.position, m_settings.target, WORLD_UP);
 }
 
+math::view_axes Camera::axes() const
+{
+    return math::view_axes::looking(m_settings.target - m_settings.position, WORLD_UP);
+}
+
 math::mat4 Camera::projection() const
 {
     return math::mat4::perspective(math::degrees_to_radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
@@ -52,9 +57,7 @@ math::mat4 Camera::projection() const
 math::ray Camera::ray_through(const float x, const float y) const
 {
     // The same axes view() uses: forward towards the target, right and up across the screen.
-    const math::vec3 forward = (m_settings.target - m_settings.position).normalized();
-    const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
-    const math::vec3 up      = math::vec3::cross(right, forward);
+    const auto [forward, right, up] = axes();
 
     // One step forward, the screen's top edge is half_height above the centre, as projection() sets it, and
     // its right edge is half_height * aspect_ratio to the right.
@@ -69,9 +72,7 @@ math::ray Camera::ray_through(const float x, const float y) const
 std::optional<math::vec2> Camera::screen_point(const math::vec3& point) const
 {
     // ray_through turned around: how far the point is forward, and across and up for each step forward.
-    const math::vec3 forward = (m_settings.target - m_settings.position).normalized();
-    const math::vec3 right   = math::vec3::cross(forward, WORLD_UP).normalized();
-    const math::vec3 up      = math::vec3::cross(right, forward);
+    const auto [forward, right, up] = axes();
 
     const math::vec3 offset = point - m_settings.position;
     const float      depth  = math::vec3::dot(offset, forward);

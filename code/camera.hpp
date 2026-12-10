@@ -4,6 +4,7 @@
 #include "mathematics/ray.hpp"
 #include "mathematics/vec2.hpp"
 #include "mathematics/vec3.hpp"
+#include "mathematics/view_axes.hpp"
 
 // A perspective camera looking from a position towards a target, with +y as up.
 class Camera
@@ -35,6 +36,10 @@ public:
 
     // Moves the world so it is seen from the camera.
     [[nodiscard]] math::mat4 view() const;
+
+    // The axes view() uses: forward towards the target, and right and up across the screen. They stay whole when
+    // the camera looks straight up or down, or sits at its target.
+    [[nodiscard]] math::view_axes axes() const;
 
     // Projects what the camera sees onto the screen, with perspective.
     [[nodiscard]] math::mat4 projection() const;

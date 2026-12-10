@@ -137,7 +137,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-CORE-03` | `look_at` breaks when looking straight up or down, or when the eye is at the target: `cross(...).normalized()` is zero (`normalized()` silently returns `*this`) and the view collapses. The orbit controller clamps its pitch, but `CameraTimeline` doesn't. (`mat4.cpp:106-108`, `camera.cpp:55-57`, `72-74`) | Choose another up axis when forward is near-parallel to it. |
 | `M-CORE-04` | `mat4::inverse` doesn't check the determinant, so a zero scale produces inf and NaN in picking. (`mat4.cpp:183-189`) | Check against an epsilon and return `std::optional`, or assert. |
 | `M-CORE-05` | `Blackboard` deduces the stored type: `set("target", "door")` stores a `const char*`, so `get<std::string>` throws, and `get_or("speed", 0)` returns the fallback when a `float` is stored. (`behaviour/blackboard.hpp:12`, `55`) | Use `std::type_identity_t<T>` so the type must be stated. |
 | `M-CORE-06` | `Timeout` ticks its child once after the deadline before aborting it. (`behaviour/decorator_node.cpp:112-123`) | Check the deadline first. |
@@ -148,6 +147,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-CORE-11` | The translate drag is unstable when an axis points at the camera: `closest_on_line` becomes very sensitive (only rejected below about 1e-4 rad), so one pixel can throw the object far away. (`gizmo.cpp:247`, `279-284`, `ray.cpp:44`) | Intersect with a camera-facing plane through the axis. |
 | `M-CORE-12` | Every `+`, `*`, `dot` and `operator[]` is out of line with IPO off, so each is a call in hot loops such as `Gizmo::distance_to_ring` (3 × 64 segments per frame). (`vec2.cpp`, `vec3.cpp`, `mat4.cpp:217-225`) | Make them `constexpr` inline in the headers, or enable `INTERPROCEDURAL_OPTIMIZATION`. |
 | `M-CORE-13` | Hover picking runs a full 4×4 adjugate inverse per object per frame, although the transform is always translate·rotate·translate. (`scene_object.cpp:55`) | Build the inverse directly, or cache it. |
-| `M-CORE-14` | The camera basis and `tan(fov/2)` are computed in four places. (`camera.cpp`, `orbit_camera_controller.cpp:32-34`, `gizmo.cpp:156-160`) | Add `Camera::basis()`, which also puts the `M-CORE-03` fix in one place. |
+| `M-CORE-14` | `Camera::axes()` now gives the camera basis, but the orbit controller and the gizmo still work it out themselves, and `tan(fov/2)` is computed in three places. (`orbit_camera_controller.cpp:44-46`, `gizmo.cpp:165-169`, `camera.cpp:64`, `:85`) | Use `Camera::axes()` there, and add the screen's half size at one step forward to `Camera`. |
 | `M-CORE-15` | `Scene::bounds()` includes the first object twice. The result is right, but the work is wasted. (`scene.cpp:45-47`) | Loop from the second object. |
 | `M-CORE-16` | The behaviour tree is compiled into the executable but used nowhere. (`code/CMakeLists.txt`) | Move it into its own library with tests, or leave it out until something uses it. |

@@ -1,5 +1,7 @@
 #include "mat4.hpp"
 
+#include "view_axes.hpp"
+
 namespace math
 {
     mat4 mat4::identity()
@@ -103,9 +105,11 @@ namespace math
 
     mat4 mat4::look_at(const vec3& eye, const vec3& target, const vec3& up)
     {
-        const vec3 forward   = (target - eye).normalized();
-        const vec3 right     = vec3::cross(forward, up).normalized();
-        const vec3 camera_up = vec3::cross(right, forward);
+        // view_axes keeps the view whole when it looks along up, or when the eye is at the target.
+        const view_axes axes      = view_axes::looking(target - eye, up);
+        const vec3&     forward   = axes.forward;
+        const vec3&     right     = axes.right;
+        const vec3&     camera_up = axes.up;
 
         mat4 result;
 
