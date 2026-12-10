@@ -137,7 +137,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-CORE-04` | `mat4::inverse` doesn't check the determinant, so a zero scale produces inf and NaN in picking. (`mat4.cpp:183-189`) | Check against an epsilon and return `std::optional`, or assert. |
 | `M-CORE-05` | `Blackboard` deduces the stored type: `set("target", "door")` stores a `const char*`, so `get<std::string>` throws, and `get_or("speed", 0)` returns the fallback when a `float` is stored. (`behaviour/blackboard.hpp:12`, `55`) | Use `std::type_identity_t<T>` so the type must be stated. |
 | `M-CORE-06` | `Timeout` ticks its child once after the deadline before aborting it. (`behaviour/decorator_node.cpp:112-123`) | Check the deadline first. |
 | `M-CORE-07` | `Cooldown` only arms when the child finishes, so after an abort it can restart immediately. (`behaviour/decorator_node.cpp:131-146`) | Arm it in `on_abort` too, or document it. |

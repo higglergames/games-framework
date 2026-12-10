@@ -2,6 +2,13 @@
 
 #include "view_axes.hpp"
 
+namespace
+{
+    // Below this, inverse() treats a matrix as flattening space. Its axes then span less than a millionth of the
+    // volume they would at right angles.
+    constexpr float MINIMUM_FLATNESS = 1e-6f;
+}
+
 namespace math
 {
     mat4 mat4::identity()
@@ -154,7 +161,7 @@ namespace math
         return result;
     }
 
-    mat4 mat4::inverse() const
+    std::optional<mat4> mat4::inverse() const
     {
         const std::array<float, 16>& m = values;
 
@@ -186,11 +193,30 @@ namespace math
         // Expanding along the first row: each value times its cofactor.
         const float determinant = m[0] * adjugate[0] + m[1] * adjugate[4] + m[2] * adjugate[8] + m[3] * adjugate[12];
 
+        // How flat the matrix makes space, from the volume its three axes span against the volume they would
+        // span at right angles: 1 when they are at right angles, 0 when they lie in a plane. Unlike the
+        // determinant on its own, it doesn't shrink with the object, so a small object still inverts.
+        const vec3  x_axis { m[0], m[1], m[2] };
+        const vec3  y_axis { m[4], m[5], m[6] };
+        const vec3  z_axis { m[8], m[9], m[10] };
+        const float right_angled_volume = x_axis.length() * y_axis.length() * z_axis.length();
+        const float volume              = vec3::dot(x_axis, vec3::cross(y_axis, z_axis));
+
+        if (!(right_angled_volume > 0.0f) || std::abs(volume) <= MINIMUM_FLATNESS * right_angled_volume)
+        {
+            return std::nullopt;
+        }
+
         mat4 result;
 
         for (std::size_t index = 0; index < 16; ++index)
         {
             result.values[index] = adjugate[index] / determinant;
+
+            if (!std::isfinite(result.values[index]))
+            {
+                return std::nullopt;
+            }
         }
 
         return result;
@@ -213,17 +239,24 @@ namespace math
 
     mat4 mat4::normal_matrix() const
     {
-        // Without perspective, the top left 3x3 of the inverse is the inverse of the top left 3x3, so the 4x4
-        // inverse can be used. Its transpose carries the inverted move in the last row, which is cleared.
-        mat4 result = inverse().transpose();
+        // The inverse transpose of a 3x3 with columns a, b and c has the columns b x c, c x a and a x b, divided by
+        // the determinant. Only the determinant's sign is kept, so a mirroring matrix still turns normals outwards.
+        const vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
+        const vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
+        const vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
 
-        for (int index = 0; index < 3; ++index)
+        const float sign = vec3::dot(a, vec3::cross(b, c)) < 0.0f ? -1.0f : 1.0f;
+
+        const std::array columns { vec3::cross(b, c) * sign, vec3::cross(c, a) * sign, vec3::cross(a, b) * sign };
+
+        mat4 result;
+
+        for (int column = 0; column < 3; ++column)
         {
-            result[3, index] = 0.0f;
-            result[index, 3] = 0.0f;
+            result[column, 0] = columns[static_cast<std::size_t>(column)].x;
+            result[column, 1] = columns[static_cast<std::size_t>(column)].y;
+            result[column, 2] = columns[static_cast<std::size_t>(column)].z;
         }
-
-        result[3, 3] = 1.0f;
 
         return result;
     }

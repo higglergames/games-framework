@@ -36,17 +36,19 @@ namespace math
 
         [[nodiscard]] mat4 operator*(const mat4& other) const;
 
-        // The matrix that undoes this one. It must be invertible, which holds for any mix of moves, rotations
-        // and scalings by factors other than 0.
-        [[nodiscard]] mat4 inverse() const;
+        // The matrix that undoes this one, for any mix of moves, rotations and scalings by factors other than 0.
+        // Nothing if there isn't one: when the matrix flattens space, such as a scaling by 0, or so nearly that the
+        // result would be mostly rounding error or not finite. Meant for matrices without perspective.
+        [[nodiscard]] std::optional<mat4> inverse() const;
 
         // The matrix with its rows and columns swapped.
         [[nodiscard]] mat4 transpose() const;
 
-        // The matrix that turns normals with the surfaces this one moves: the inverse transpose of its top left
-        // 3x3, which keeps normals at right angles to their surface when the scaling differs along the axes. The
-        // last row and column are the identity's, since a normal is a direction and isn't moved. It must be
-        // invertible, as for inverse().
+        // The matrix that turns normals with the surfaces this one moves, which keeps them at right angles to
+        // their surface when the scaling differs along the axes. It points them the way the inverse transpose of
+        // the top left 3x3 does but isn't divided by the determinant, so normals need normalizing after it. In
+        // return it works for any matrix: one that flattens space gives normals at right angles to the flat
+        // surface. The last row and column are the identity's, since a normal is a direction and isn't moved.
         [[nodiscard]] mat4 normal_matrix() const;
 
         // Applies the matrix to a point, which moves it. Meant for matrices without perspective.
