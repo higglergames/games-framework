@@ -58,6 +58,11 @@ namespace platform
         // down then are released without the user letting go of them, so that release isn't a click.
         [[nodiscard]] bool was_focus_lost() const;
 
+        // True if the mouse buttons were released during the last WindowEvents::process() without the user
+        // letting go of them, because the window lost focus or another window took the mouse capture, so that
+        // release isn't a click.
+        [[nodiscard]] bool were_mouse_buttons_cancelled() const;
+
         // False until the mouse first moves over the window.
         [[nodiscard]] bool has_mouse_position() const;
 
@@ -91,8 +96,12 @@ namespace platform
         void begin_frame();
 
         // Releases every key and mouse button, for when the window loses focus and stops receiving the messages
-        // that release them. was_focus_lost() then says so until the next frame.
+        // that release them. was_focus_lost() and were_mouse_buttons_cancelled() then say so until the next frame.
         void release_all();
+
+        // Releases the mouse buttons, for when another window takes the mouse capture and so gets the button-up
+        // messages. were_mouse_buttons_cancelled() then says so until the next frame.
+        void cancel_mouse_buttons();
 
         [[nodiscard]] bool any_mouse_button_down() const;
 
@@ -112,7 +121,8 @@ namespace platform
         int   m_mouse_delta_y { };
         float m_wheel_delta   { };
 
-        bool m_focus_lost { };
+        bool m_focus_lost              { };
+        bool m_mouse_buttons_cancelled { };
 
         std::u32string m_typed_text;
 

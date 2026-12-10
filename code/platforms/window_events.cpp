@@ -174,6 +174,17 @@ namespace platform
                 m_input.release_all();
                 return DefWindowProcW(m_window, message, w_param, l_param);
 
+            // Another window took the mouse capture without this one losing focus, so it gets the button-up messages
+            // and a drag would stick. l_param is the window taking it: this one again when a second button goes
+            // down, which changes nothing. After ReleaseCapture for the last button, the buttons are already up.
+            case WM_CAPTURECHANGED:
+                if (reinterpret_cast<HWND>(l_param) != m_window && m_input.any_mouse_button_down())
+                {
+                    m_input.cancel_mouse_buttons();
+                }
+
+                return 0;
+
             case WM_LBUTTONDOWN:
                 press_mouse_button(MouseButton::Left);
                 return 0;

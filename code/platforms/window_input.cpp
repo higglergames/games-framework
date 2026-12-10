@@ -37,6 +37,11 @@ namespace platform
         return m_focus_lost;
     }
 
+    bool WindowInput::were_mouse_buttons_cancelled() const
+    {
+        return m_mouse_buttons_cancelled;
+    }
+
     bool WindowInput::has_mouse_position() const
     {
         return m_has_mouse_position;
@@ -157,6 +162,8 @@ namespace platform
         m_wheel_delta   = 0.0f;
         m_focus_lost    = false;
 
+        m_mouse_buttons_cancelled = false;
+
         m_mouse_buttons_pressed.fill(false);
         m_keys_pressed.fill(false);
         m_keys_typed.fill(false);
@@ -166,9 +173,16 @@ namespace platform
     void WindowInput::release_all()
     {
         m_keys_down.fill(false);
-        m_mouse_buttons_down.fill(false);
+        cancel_mouse_buttons();
 
         m_focus_lost = true;
+    }
+
+    void WindowInput::cancel_mouse_buttons()
+    {
+        m_mouse_buttons_down.fill(false);
+
+        m_mouse_buttons_cancelled = true;
     }
 
     bool WindowInput::any_mouse_button_down() const
