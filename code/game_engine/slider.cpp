@@ -1,5 +1,22 @@
 #include "slider.hpp"
 
+namespace
+{
+    // The value as it would be written in the code: 0.05f is a little more than 0.05, and this gives 0.05 itself,
+    // as nearly as a double can. Stepping with these keeps the float noise of 0.05f out of the values.
+    double as_written(const float value)
+    {
+        std::array<char, 32> text { };
+
+        const std::to_chars_result written = std::to_chars(text.data(), text.data() + text.size(), value);
+
+        double read { };
+        std::from_chars(text.data(), written.ptr, read);
+
+        return read;
+    }
+}
+
 Slider::Slider(const settings& settings, const style& style)
     : m_settings(settings)
     , m_style(style)
@@ -139,8 +156,13 @@ float Slider::kept_in_range(const float value) const
 
     if (m_settings.step > 0.0f)
     {
-        kept = m_settings.minimum + std::round((kept - m_settings.minimum) / m_settings.step) * m_settings.step;
-        kept = std::clamp(kept, m_settings.minimum, m_settings.maximum);
+        // A step such as 0.05f isn't exactly 0.05, so 7 steps of it make 0.35000002, which is saved as such.
+        // Stepping with the values as written gives the float nearest to the value meant, 0.35.
+        const double minimum = as_written(m_settings.minimum);
+        const double step    = as_written(m_settings.step);
+        const double steps   = std::round((kept - minimum) / step);
+
+        kept = std::clamp(static_cast<float>(minimum + steps * step), m_settings.minimum, m_settings.maximum);
     }
 
     return kept;

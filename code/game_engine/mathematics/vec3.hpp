@@ -20,6 +20,16 @@ namespace math
             return { x * scalar, y * scalar, z * scalar };
         }
 
+        [[nodiscard]] static constexpr vec3 cross(const vec3& a, const vec3& b)
+        {
+            return
+            {
+                a.y * b.z - a.z * b.y,
+                a.z * b.x - a.x * b.z,
+                a.x * b.y - a.y * b.x
+            };
+        }
+
         // Not constexpr, since std::sqrt only is from C++26.
         [[nodiscard]] float length() const
         {
@@ -29,7 +39,7 @@ namespace math
         // The vector at length 1. A zero vector stays as it is.
         [[nodiscard]] vec3 normalized() const
         {
-            const float vector_length = length();
+            const auto vector_length = length();
 
             if (vector_length == 0.0f)
             {
@@ -44,19 +54,8 @@ namespace math
             return a.x * b.x + a.y * b.y + a.z * b.z;
         }
 
-        [[nodiscard]] static constexpr vec3 cross(const vec3& a, const vec3& b)
-        {
-            return
-            {
-                a.y * b.z - a.z * b.y,
-                a.z * b.x - a.x * b.z,
-                a.x * b.y - a.y * b.x
-            };
-        }
-
-        // TODO move this at the start of the struct without { }
-        float x { };
-        float y { };
-        float z { };
+        float x;
+        float y;
+        float z;
     };
 }
