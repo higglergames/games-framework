@@ -26,9 +26,9 @@ public:
     void set_float(std::string_view name, float value);
     void set_bool(std::string_view name, bool value);
 
-    // Writes the settings, in order of name, making the file's folders if needed. It writes another file first
-    // and then puts it in place, so a crash while writing leaves the old settings. Returns false, with a message,
-    // if it couldn't.
+    // Writes the settings, in order of name, making the file's folders if needed. It writes another file first,
+    // flushed to the disk, and then puts it in place, so a crash or power cut leaves the old settings or the new
+    // ones. Returns false, with a message, if it couldn't, leaving the old file as it was.
     bool save() const;
 
     [[nodiscard]] const std::filesystem::path& path() const;

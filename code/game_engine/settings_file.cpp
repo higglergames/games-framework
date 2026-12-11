@@ -1,5 +1,7 @@
 #include "settings_file.hpp"
 
+#include "platforms/file_replacer.hpp"
+
 namespace
 {
     constexpr std::string_view WHITESPACE = " \t\r";
@@ -114,8 +116,12 @@ void SettingsFile::set_float(const std::string_view name, const float value)
 
 bool SettingsFile::save() const
 {
-    std::filesystem::path temporary = m_path;
-    temporary += ".tmp";
+    std::string contents = "# Games Framework settings\n";
+
+    for (const auto& [name, value] : m_values)
+    {
+        contents += std::format("{} {}\n", name, value);
+    }
 
     try
     {
@@ -124,25 +130,7 @@ bool SettingsFile::save() const
             std::filesystem::create_directories(m_path.parent_path());
         }
 
-        {
-            std::ofstream file { temporary, std::ios::binary | std::ios::trunc };
-
-            file << "# Games Framework settings\n";
-
-            for (const auto& [name, value] : m_values)
-            {
-                file << name << ' ' << value << '\n';
-            }
-
-            file.close();
-
-            if (!file)
-            {
-                throw std::runtime_error("couldn't write it");
-            }
-        }
-
-        std::filesystem::rename(temporary, m_path);
+        platform::FileReplacer { m_path }.replace(contents);
     }
     catch (const std::exception& exception)
     {

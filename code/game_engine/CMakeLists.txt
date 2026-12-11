@@ -3,7 +3,7 @@ target_sources(${PROJECT_NAME} PRIVATE audio.cpp big_endian_reader.cpp binary_fi
         orbit_camera_controller.cpp pipeline.cpp png_file.cpp rectangle_packer.cpp renderbuffer.cpp renderer.cpp scene.cpp scene_object.cpp settings_file.cpp shader_bindings.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp slider.cpp sound.cpp splash_screen.cpp sprite_atlas.cpp sprite_renderer.cpp text_field.cpp text_file.cpp text_layout.cpp text_renderer.cpp texture.cpp texture_sampler.cpp ttf_file.cpp utf8.cpp vertex_array.cpp vorbis_decoder.cpp wav_file.cpp zlib.cpp
         behaviour/action_node.cpp behaviour/blackboard.cpp behaviour/composite_node.cpp behaviour/condition_node.cpp behaviour/decorator_node.cpp behaviour/node.cpp behaviour/parallel.cpp behaviour/selector.cpp behaviour/sequence.cpp behaviour/tree.cpp
         mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/view_axes.cpp
-        platforms/audio_device.cpp platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)
+        platforms/audio_device.cpp platforms/file_replacer.cpp platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)
 
 # The engine's headers are included from this folder, such as "scene.hpp" or "mathematics/vec3.hpp".
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
