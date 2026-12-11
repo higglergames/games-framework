@@ -44,7 +44,7 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
-    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
     [[nodiscard]] bool checked() const;

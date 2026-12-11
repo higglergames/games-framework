@@ -145,7 +145,7 @@ bool OptionsMenu::has_input() const
     return m_open;
 }
 
-void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const core::vec2& window_size) const
+void OptionsMenu::draw_sprites(SpriteRenderer& renderer, const core::vec2& window_size) const
 {
     if (!m_open)
     {
@@ -156,7 +156,7 @@ void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const core::vec2&
     {
         const core::vec2 scale { window_size.x / static_cast<float>(m_style.shade->width), window_size.y / static_cast<float>(m_style.shade->height) };
 
-        renderer.draw(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f } });
+        renderer.add(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f } });
     }
 
     m_panel.draw_sprites(renderer);

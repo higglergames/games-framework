@@ -920,10 +920,13 @@ int main(const int argc, char* argv[])
                         { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
                     }};
 
-                    sprite_renderer.draw(sprite_atlas, demo);
+                    sprite_renderer.add(sprite_atlas, demo);
                 }
 
                 star_panel.draw_sprites(sprite_renderer);
+
+                // The demo and the star panel, in one draw call.
+                sprite_renderer.draw();
 
                 if (font_atlas)
                 {
@@ -980,6 +983,7 @@ int main(const int argc, char* argv[])
                 {
                     sprite_program.use();
                     options_menu.draw_sprites(sprite_renderer, window_size);
+                    sprite_renderer.draw();
 
                     if (font_atlas)
                     {

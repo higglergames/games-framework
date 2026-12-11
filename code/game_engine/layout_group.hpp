@@ -90,7 +90,7 @@ public:
     // Whether any of its controls takes the keyboard.
     [[nodiscard]] bool has_keyboard() const override;
 
-    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
 private:

@@ -48,8 +48,8 @@ public:
     // elsewhere, such as W and E for the gizmo or Escape to quit, should be left alone.
     [[nodiscard]] virtual bool has_keyboard() const;
 
-    // Draws its sprites, with the sprite shaders in use.
-    virtual void draw_sprites(const SpriteRenderer& renderer) const;
+    // Adds its sprites to the renderer, which draws all of them at once in SpriteRenderer::draw().
+    virtual void draw_sprites(SpriteRenderer& renderer) const;
 
     // Adds its text to the renderer, which draws all of it at once in TextRenderer::draw().
     virtual void draw_text(TextRenderer& renderer) const;

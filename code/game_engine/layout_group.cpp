@@ -96,11 +96,11 @@ bool LayoutGroup::has_keyboard() const
     return std::ranges::any_of(m_controls, [](const std::unique_ptr<Control>& control) { return control->has_keyboard(); });
 }
 
-void LayoutGroup::draw_sprites(const SpriteRenderer& renderer) const
+void LayoutGroup::draw_sprites(SpriteRenderer& renderer) const
 {
     if (m_settings.atlas != nullptr && m_settings.background != nullptr)
     {
-        renderer.draw_sliced(*m_settings.atlas, *m_settings.background, position(), size(), m_settings.border);
+        renderer.add_sliced(*m_settings.atlas, *m_settings.background, position(), size(), m_settings.border);
     }
 
     for (const std::unique_ptr<Control>& control : m_controls)

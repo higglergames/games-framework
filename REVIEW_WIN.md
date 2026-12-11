@@ -54,7 +54,6 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
 | `M-LOOP-08` | **Worse.** `executable_directory()` is called 11 times. (`main.cpp`) | As in the Mac review. |
 | `M-UI-12` | **Worse.** The hover logic is now written four ways; `Slider` copies it. (`slider.cpp:36`) | As in the Mac review. |
-| `M-UI-09` | **Worse.** About 15 more unbatched draw calls while the menu is open. (`sprite_renderer.cpp`) | As in the Mac review. |
 | `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
 | `M-BLD-05` | **Worse.** Settings and audio failures go only to the console's stderr. (`code/CMakeLists.txt`) | See `W-WIN-13`. |
 | `M-LOOP-04` | **Still present, moved.** (`main.cpp:662`) | As in the Mac review. |
@@ -89,7 +88,7 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 | `W-UI-09` | The menu is only placed in `update()`. If anything opens it after `update()`, such as a button action, the first frame draws it at (0, 0) with size 0. (`options_menu.cpp:108`) | Arrange it in `open()` as well. |
 | `W-UI-10` | A label wider than its control draws outside it: a negative `space` moves centred and right-aligned text left of the control. (`label.cpp:20`) | Clamp `space` to at least 0. |
 | `W-UI-11` | The text renderer uploads twice per frame while the menu is open: two `draw()` calls alternate the contents, so "same as last frame" always fails. Both go to offset 0 of one buffer, which stays correct but can stall. (`main.cpp:933`, `:946`, `text_renderer.cpp:72-77`) | Draw all text once per frame, or upload the second batch at an offset. |
-| `W-UI-12` | `SpriteRenderer` re-uploads its projection on every draw call, although it only changes on resize. (`sprite_renderer.cpp:149`) | Upload it in `set_viewport_size`. Batching (`M-UI-09`) would remove the rest. |
+| `W-UI-12` | `SpriteRenderer::draw` re-uploads its projection for every batch, once or twice a frame, although it only changes on resize. (`sprite_renderer.cpp:142`) | Upload it in `set_viewport_size`. |
 | `W-UI-13` | The UI blends in linear space. With the sRGB framebuffer, the menu's 59% black shade over white comes out at about 172 (sRGB) instead of the 105 an art tool shows, so translucent sprites look lighter than drawn and light text on dark looks thinner. (`main.cpp:106`, `pipeline.cpp:40-44`) | Document it, or correct the alpha for UI. |
 | `W-UI-14` | Suspected: The nine-slice middle may bleed at its edges: linear filtering samples right on the border between corner and middle texels. (`sprite_renderer.cpp:111-112`) | Inset the middle's UVs by half a texel. |
 

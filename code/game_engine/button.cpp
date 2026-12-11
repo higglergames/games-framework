@@ -31,7 +31,7 @@ core::vec2 Button::preferred_size() const
     };
 }
 
-void Button::draw_sprites(const SpriteRenderer& renderer) const
+void Button::draw_sprites(SpriteRenderer& renderer) const
 {
     const SpriteAtlas::sprite* sprite { };
 
@@ -42,7 +42,7 @@ void Button::draw_sprites(const SpriteRenderer& renderer) const
         case ClickState::Pressed: sprite = m_style.pressed; break;
     }
 
-    renderer.draw_sliced(*m_style.atlas, *sprite, position(), size(), m_style.border);
+    renderer.add_sliced(*m_style.atlas, *sprite, position(), size(), m_style.border);
 }
 
 void Button::draw_text(TextRenderer& renderer) const

@@ -89,8 +89,8 @@ public:
     // Whether it is taking the mouse and keyboard: all the while it is open, since it covers the window.
     [[nodiscard]] bool has_input() const;
 
-    // Draws the shade and the panel, with the sprite shaders in use, while it is open.
-    void draw_sprites(const SpriteRenderer& renderer, const core::vec2& window_size) const;
+    // Adds the shade and the panel to the renderer, while it is open.
+    void draw_sprites(SpriteRenderer& renderer, const core::vec2& window_size) const;
 
     // Adds its text to the renderer, while it is open.
     void draw_text(TextRenderer& renderer) const;

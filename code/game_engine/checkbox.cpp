@@ -34,7 +34,7 @@ void Checkbox::on_clicked()
     m_settings.checked = !m_settings.checked;
 }
 
-void Checkbox::draw_sprites(const SpriteRenderer& renderer) const
+void Checkbox::draw_sprites(SpriteRenderer& renderer) const
 {
     // Pressed looks like hovered: the tick shows what a click will do once it is released.
     const auto hovered = state() != ClickState::Normal;
@@ -45,7 +45,7 @@ void Checkbox::draw_sprites(const SpriteRenderer& renderer) const
     const auto box = box_size();
     const core::vec2 corner { position().x, std::round(position().y + (size().y - box.y) / 2.0f) };
 
-    renderer.draw(*m_style.atlas, sprite, { .position = corner, .pivot = { 0.0f, 0.0f } });
+    renderer.add(*m_style.atlas, sprite, { .position = corner, .pivot = { 0.0f, 0.0f } });
 }
 
 void Checkbox::draw_text(TextRenderer& renderer) const

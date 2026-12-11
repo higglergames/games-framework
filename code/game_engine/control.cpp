@@ -29,7 +29,7 @@ bool Control::has_keyboard() const
     return false;
 }
 
-void Control::draw_sprites(const SpriteRenderer&) const
+void Control::draw_sprites(SpriteRenderer&) const
 {
 }
 

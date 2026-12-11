@@ -78,9 +78,9 @@ bool TextField::has_keyboard() const
     return m_focused;
 }
 
-void TextField::draw_sprites(const SpriteRenderer& renderer) const
+void TextField::draw_sprites(SpriteRenderer& renderer) const
 {
-    renderer.draw_sliced(*m_style.atlas, m_focused ? *m_style.focused : *m_style.normal, position(), size(), m_style.border);
+    renderer.add_sliced(*m_style.atlas, m_focused ? *m_style.focused : *m_style.normal, position(), size(), m_style.border);
 
     // On for one blink period, then off for one.
     const float since_moved = std::chrono::duration<float> { std::chrono::steady_clock::now() - m_caret_moved }.count();
@@ -95,7 +95,7 @@ void TextField::draw_sprites(const SpriteRenderer& renderer) const
 
         const core::vec2 caret_corner { std::round(text_corner.x + text_width(m_first_visible, m_caret)), text_corner.y + caret_inset };
 
-        renderer.draw_sliced(*m_style.atlas, *m_style.caret, caret_corner, { m_style.caret_width, std::round(m_style.font->line_height()) - 2.0f * caret_inset }, 0.0f);
+        renderer.add_sliced(*m_style.atlas, *m_style.caret, caret_corner, { m_style.caret_width, std::round(m_style.font->line_height()) - 2.0f * caret_inset }, 0.0f);
     }
 }
 

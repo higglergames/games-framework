@@ -51,7 +51,7 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
-    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
     void set_label(std::string_view label);

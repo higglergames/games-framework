@@ -89,7 +89,7 @@ void Slider::cancel_input()
     m_changed  = false;
 }
 
-void Slider::draw_sprites(const SpriteRenderer& renderer) const
+void Slider::draw_sprites(SpriteRenderer& renderer) const
 {
     const SpriteAtlas::sprite& handle = *(has_mouse() ? m_style.handle_hovered : m_style.handle);
 
@@ -100,12 +100,12 @@ void Slider::draw_sprites(const SpriteRenderer& renderer) const
     // On whole pixels, so the sprites stay sharp.
     const core::vec2 track_corner { position().x, std::round(middle - track_height / 2.0f) };
 
-    renderer.draw_sliced(*m_style.atlas, *m_style.track, track_corner, { size().x, track_height }, m_style.border);
+    renderer.add_sliced(*m_style.atlas, *m_style.track, track_corner, { size().x, track_height }, m_style.border);
 
     // The fill reaches into the handle, so its rounded end hides under it.
     if (const float fill_width = handle_x - position().x; fill_width > 0.0f)
     {
-        renderer.draw_sliced(*m_style.atlas, *m_style.fill, track_corner, { fill_width, track_height }, m_style.border);
+        renderer.add_sliced(*m_style.atlas, *m_style.fill, track_corner, { fill_width, track_height }, m_style.border);
     }
 
     const core::vec2 handle_corner
@@ -114,7 +114,7 @@ void Slider::draw_sprites(const SpriteRenderer& renderer) const
         std::round(middle - static_cast<float>(handle.height) / 2.0f)
     };
 
-    renderer.draw(*m_style.atlas, handle, { .position = handle_corner, .pivot = { 0.0f, 0.0f } });
+    renderer.add(*m_style.atlas, handle, { .position = handle_corner, .pivot = { 0.0f, 0.0f } });
 }
 
 float Slider::value() const

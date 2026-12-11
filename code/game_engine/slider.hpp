@@ -53,7 +53,7 @@ public:
 
     void cancel_input() override;
 
-    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override;
 
     [[nodiscard]] float value() const;
 

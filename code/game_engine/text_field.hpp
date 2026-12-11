@@ -78,7 +78,7 @@ public:
     void cancel_input() override;
     [[nodiscard]] bool has_keyboard() const override;
 
-    void draw_sprites(const SpriteRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
     // The text, in UTF-8.
