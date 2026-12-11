@@ -1,14 +1,11 @@
 add_executable(${PROJECT_NAME})
 
-target_sources(${PROJECT_NAME} PRIVATE audio.cpp big_endian_reader.cpp binary_file.cpp buffer.cpp button.cpp camera.cpp camera_timeline.cpp checkbox.cpp clickable.cpp commands.cpp control.cpp easing.cpp fingerprint.cpp font_atlas.cpp framebuffer.cpp geometry.cpp gizmo.cpp glyph_rasterizer.cpp image.cpp label.cpp layout_group.cpp line_parser.cpp main.cpp mesh.cpp model.cpp mtl_file.cpp obj_file.cpp ogg_reader.cpp opengl_debug_output.cpp opengl_functions.cpp
-        options_menu.cpp orbit_camera_controller.cpp pipeline.cpp png_file.cpp rectangle_packer.cpp renderbuffer.cpp renderer.cpp scene.cpp scene_object.cpp settings_file.cpp shader_bindings.cpp shader_program.cpp shader_stage.cpp shadow_map.cpp slider.cpp sound.cpp splash_screen.cpp sprite_atlas.cpp sprite_renderer.cpp text_field.cpp text_file.cpp text_layout.cpp text_renderer.cpp texture.cpp texture_sampler.cpp ttf_file.cpp utf8.cpp vertex_array.cpp vorbis_decoder.cpp wanderer.cpp wav_file.cpp zlib.cpp
-        behaviour/action_node.cpp behaviour/blackboard.cpp behaviour/composite_node.cpp behaviour/condition_node.cpp behaviour/decorator_node.cpp behaviour/node.cpp behaviour/parallel.cpp behaviour/selector.cpp behaviour/sequence.cpp behaviour/tree.cpp
-        mathematics/aabb.cpp mathematics/mat4.cpp mathematics/ray.cpp mathematics/view_axes.cpp
-        platforms/audio_device.cpp platforms/window.cpp platforms/window_context.cpp platforms/window_events.cpp platforms/window_input.cpp platforms/window_manager.cpp)
+# The game itself: its loop here, and its options menu and the wanderer in the yard in the game folder.
+target_sources(${PROJECT_NAME} PRIVATE main.cpp)
 
- target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
-
-target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+# The engine it runs on, and the game's own classes, each folder adding its sources.
+add_subdirectory(game_engine)
+add_subdirectory(game)
 
 # Warnings, so slips such as an unused parameter don't compile quietly. Keep the build at 0 of them.
 if(MSVC)
@@ -20,7 +17,6 @@ endif()
 # The repository's folder, so tools in the app, such as recording the showcase's camera keys, can write to its
 # files rather than to the copies next to the executable.
 target_compile_definitions(${PROJECT_NAME} PRIVATE "SOURCE_DIRECTORY=\"${PROJECT_SOURCE_DIR}\"")
-     target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32 ole32 avrt mathematics-module)
 
 # Copy the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to the executable on every build, so edited files are picked up.
 add_custom_target(${PROJECT_NAME}-assets ALL

@@ -12,7 +12,6 @@
 #include "model.hpp"
 #include "opengl_debug_output.hpp"
 #include "opengl_functions.hpp"
-#include "options_menu.hpp"
 #include "orbit_camera_controller.hpp"
 #include "pipeline.hpp"
 #include "renderer.hpp"
@@ -29,7 +28,8 @@
 #include "text_file.hpp"
 #include "text_layout.hpp"
 #include "text_renderer.hpp"
-#include "wanderer.hpp"
+#include "game/options_menu.hpp"
+#include "game/wanderer.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
