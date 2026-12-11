@@ -32,10 +32,10 @@ public:
         core::rgb label_color { 1.0f, 1.0f, 1.0f };
 
         // The space between the label and the button's edges, across and down, in pixels.
-        math::vec2 padding { 16.0f, 8.0f };
+        core::vec2 padding { 16.0f, 8.0f };
 
         // How far the label moves while pressed, so the button looks pushed in.
-        math::vec2 pressed_offset { 0.0f, 1.0f };
+        core::vec2 pressed_offset { 0.0f, 1.0f };
     };
 
     struct settings
@@ -43,13 +43,13 @@ public:
         std::string label;
 
         // The smallest size it takes, in pixels. It grows to fit a longer label.
-        math::vec2 minimum_size { 120.0f, 36.0f };
+        core::vec2 minimum_size { 120.0f, 36.0f };
     };
 
     // Throws if the style is missing its atlas or a sprite.
     Button(const settings& settings, const style& style);
 
-    [[nodiscard]] math::vec2 preferred_size() const override;
+    [[nodiscard]] core::vec2 preferred_size() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;

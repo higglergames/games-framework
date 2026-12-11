@@ -17,7 +17,7 @@ Slider::Slider(const settings& settings, const style& style)
     m_settings.value = kept_in_range(settings.value);
 }
 
-math::vec2 Slider::preferred_size() const
+core::vec2 Slider::preferred_size() const
 {
     const auto handle_height = static_cast<float>(m_style.handle->height);
     const auto track_height  = static_cast<float>(m_style.track->height);
@@ -35,7 +35,7 @@ void Slider::update(const platform::WindowInput& input)
     // the camera, which the slider leaves alone, as Clickable does.
     const bool mouse_free = m_dragging || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
 
-    const std::optional<math::vec2> mouse = mouse_position(input);
+    const std::optional<core::vec2> mouse = mouse_position(input);
 
     m_hovered = mouse_free && mouse && contains(*mouse);
     m_changed = false;
@@ -81,7 +81,7 @@ void Slider::draw_sprites(const SpriteRenderer& renderer) const
     const float handle_x     = std::round(std::lerp(left_end(), right_end(), fraction()));
 
     // On whole pixels, so the sprites stay sharp.
-    const math::vec2 track_corner { position().x, std::round(middle - track_height / 2.0f) };
+    const core::vec2 track_corner { position().x, std::round(middle - track_height / 2.0f) };
 
     renderer.draw_sliced(*m_style.atlas, *m_style.track, track_corner, { size().x, track_height }, m_style.border);
 
@@ -91,7 +91,7 @@ void Slider::draw_sprites(const SpriteRenderer& renderer) const
         renderer.draw_sliced(*m_style.atlas, *m_style.fill, track_corner, { fill_width, track_height }, m_style.border);
     }
 
-    const math::vec2 handle_corner
+    const core::vec2 handle_corner
     {
         std::round(handle_x - static_cast<float>(handle.width) / 2.0f),
         std::round(middle - static_cast<float>(handle.height) / 2.0f)

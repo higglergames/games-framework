@@ -1,9 +1,9 @@
 #pragma once
 
-#include "mathematics/vec2.hpp"
-#include "platforms/window_input.hpp"
 #include "sprite_renderer.hpp"
 #include "text_renderer.hpp"
+#include "core/vec2.hpp"
+#include "platforms/window_input.hpp"
 
 // A piece of user interface on the screen, such as a button, a label or a layout group of other controls. It is
 // placed in pixels from the window's top left corner, by a layout group or by hand with place().
@@ -22,14 +22,14 @@ public:
     virtual ~Control() = default;
 
     // The size it needs to show everything, in pixels. A layout group gives it this size, or more across.
-    [[nodiscard]] virtual math::vec2 preferred_size() const = 0;
+    [[nodiscard]] virtual core::vec2 preferred_size() const = 0;
 
     // Puts its top left corner at position and gives it the size, in pixels. Layout groups also place their
     // controls inside.
-    virtual void arrange(const math::vec2& position, const math::vec2& size);
+    virtual void arrange(const core::vec2& position, const core::vec2& size);
 
     // Puts its top left corner at position, at its preferred size.
-    void place(const math::vec2& position);
+    void place(const core::vec2& position);
 
     // Follows the mouse and keyboard. Call it every frame, on the outermost control, before anything else that
     // uses the mouse, which should leave it alone while has_mouse() is true.
@@ -54,17 +54,17 @@ public:
     // Adds its text to the renderer, which draws all of it at once in TextRenderer::draw().
     virtual void draw_text(TextRenderer& renderer) const;
 
-    [[nodiscard]] const math::vec2& position() const;
-    [[nodiscard]] const math::vec2& size() const;
+    [[nodiscard]] const core::vec2& position() const;
+    [[nodiscard]] const core::vec2& size() const;
 
     // Whether the point, in pixels from the window's top left corner, is on the control.
-    [[nodiscard]] bool contains(const math::vec2& point) const;
+    [[nodiscard]] bool contains(const core::vec2& point) const;
 
 protected:
     // Where the mouse is, on the centre of its pixel, or nothing while it hasn't been over the window.
-    [[nodiscard]] static std::optional<math::vec2> mouse_position(const platform::WindowInput& input);
+    [[nodiscard]] static std::optional<core::vec2> mouse_position(const platform::WindowInput& input);
 
 private:
-    math::vec2 m_position;
-    math::vec2 m_size;
+    core::vec2 m_position { };
+    core::vec2 m_size { };
 };

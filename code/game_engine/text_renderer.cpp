@@ -28,7 +28,7 @@ void TextRenderer::set_viewport_size(const int width, const int height)
     m_projection = math::mat4::orthographic(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
 }
 
-void TextRenderer::add(const TextLayout& layout, const math::vec2& position, const core::rgb& color)
+void TextRenderer::add(const TextLayout& layout, const core::vec2& position, const core::rgb& color)
 {
     if (layout.quads().empty())
     {
@@ -43,12 +43,12 @@ void TextRenderer::add(const TextLayout& layout, const math::vec2& position, con
 
     m_runs.back().glyphs += layout.quads().size();
 
-    const math::vec2 origin { std::round(position.x), std::round(position.y) };
+    const core::vec2 origin { std::round(position.x), std::round(position.y) };
 
     for (const TextLayout::glyph_quad& quad : layout.quads())
     {
-        const math::vec2 minimum = origin + quad.minimum;
-        const math::vec2 maximum = origin + quad.maximum;
+        const core::vec2 minimum = origin + quad.minimum;
+        const core::vec2 maximum = origin + quad.maximum;
 
         // Top left, top right, bottom right, bottom left.
         m_vertices.push_back({ .position = minimum,                  .texture_coordinate = quad.texture_minimum, .color = color });

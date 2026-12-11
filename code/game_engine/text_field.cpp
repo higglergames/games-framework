@@ -16,7 +16,7 @@ TextField::TextField(const settings& settings, const style& style)
     set_text(settings.text);
 }
 
-math::vec2 TextField::preferred_size() const
+core::vec2 TextField::preferred_size() const
 {
     return
     {
@@ -33,7 +33,7 @@ void TextField::update(const platform::WindowInput& input)
     // A mouse button held down since before the mouse came over the field is dragging something else.
     const bool mouse_free = !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
 
-    const std::optional<math::vec2> mouse = mouse_position(input);
+    const std::optional<core::vec2> mouse = mouse_position(input);
 
     m_hovered = mouse_free && mouse && contains(*mouse);
 
@@ -88,12 +88,12 @@ void TextField::draw_sprites(const SpriteRenderer& renderer) const
 
     if (m_focused && caret_shown)
     {
-        const math::vec2 text_corner = text_position();
+        const core::vec2 text_corner = text_position();
 
         // A little shorter than the line, about as tall as capitals and descenders.
         const float caret_inset = std::round(m_style.font->line_height() / 8.0f);
 
-        const math::vec2 caret_corner { std::round(text_corner.x + text_width(m_first_visible, m_caret)), text_corner.y + caret_inset };
+        const core::vec2 caret_corner { std::round(text_corner.x + text_width(m_first_visible, m_caret)), text_corner.y + caret_inset };
 
         renderer.draw_sliced(*m_style.atlas, *m_style.caret, caret_corner, { m_style.caret_width, std::round(m_style.font->line_height()) - 2.0f * caret_inset }, 0.0f);
     }
@@ -310,7 +310,7 @@ void TextField::scroll_to_caret()
     }
 }
 
-math::vec2 TextField::text_position() const
+core::vec2 TextField::text_position() const
 {
     // The line centred in the field, on whole pixels so the glyphs stay sharp.
     return
@@ -341,14 +341,14 @@ void TextField::lay_out_visible_text()
     m_laid_out_first = m_first_visible;
     m_laid_out_space = text_space();
 
-    std::size_t last_visible = m_first_visible;
+    auto last_visible = m_first_visible;
 
     while (last_visible < m_text.size() && text_width(m_first_visible, last_visible + 1) <= text_space())
     {
         ++last_visible;
     }
 
-    const std::u32string_view visible = std::u32string_view { m_text }.substr(m_first_visible, last_visible - m_first_visible);
+    const auto visible = std::u32string_view { m_text }.substr(m_first_visible, last_visible - m_first_visible);
 
     // Only lays it out again if it differs.
     m_visible_text.set_text(Utf8::encode(visible));

@@ -18,10 +18,10 @@ GlyphRasterizer::GlyphRasterizer(const int width, const int height)
     }
 }
 
-void GlyphRasterizer::add_line(const math::vec2& from, const math::vec2& to)
+void GlyphRasterizer::add_line(const core::vec2& from, const core::vec2& to)
 {
-    const math::vec2 start = inside(from);
-    const math::vec2 end   = inside(to);
+    const core::vec2 start = inside(from);
+    const core::vec2 end   = inside(to);
 
     // A level line covers no height, so it adds no area.
     if (std::abs(start.y - end.y) <= std::numeric_limits<float>::epsilon())
@@ -33,8 +33,8 @@ void GlyphRasterizer::add_line(const math::vec2& from, const math::vec2& to)
     // closed outline cancel out everywhere except inside it.
     const bool       downwards = start.y < end.y;
     const float      sign      = downwards ? 1.0f : -1.0f;
-    const math::vec2 top       = downwards ? start : end;
-    const math::vec2 bottom    = downwards ? end : start;
+    const core::vec2 top       = downwards ? start : end;
+    const core::vec2 bottom    = downwards ? end : start;
 
     const float x_per_y = (bottom.x - top.x) / (bottom.y - top.y);
 
@@ -111,10 +111,10 @@ void GlyphRasterizer::add_line(const math::vec2& from, const math::vec2& to)
     }
 }
 
-void GlyphRasterizer::add_curve(const math::vec2& start, const math::vec2& control, const math::vec2& end)
+void GlyphRasterizer::add_curve(const core::vec2& start, const core::vec2& control, const core::vec2& end)
 {
     // How far the control point pulls the curve from the straight line between its ends, times 2.
-    const math::vec2 pull         = start - control * 2.0f + end;
+    const core::vec2 pull         = start - control * 2.0f + end;
     const float      pull_squared = pull.x * pull.x + pull.y * pull.y;
 
     if (pull_squared < STRAIGHT_ENOUGH)
@@ -126,14 +126,14 @@ void GlyphRasterizer::add_curve(const math::vec2& start, const math::vec2& contr
     // The error of a line shrinks with the square of the number of lines, so this many keeps it about even.
     const int lines = 1 + static_cast<int>(std::sqrt(std::sqrt(CURVE_TOLERANCE * pull_squared)));
 
-    math::vec2 previous = start;
+    core::vec2 previous = start;
 
     for (int line = 1; line <= lines; ++line)
     {
         const float t       = static_cast<float>(line) / static_cast<float>(lines);
         const float t_other = 1.0f - t;
 
-        const math::vec2 point = start * (t_other * t_other) + control * (2.0f * t_other * t) + end * (t * t);
+        const core::vec2 point = start * (t_other * t_other) + control * (2.0f * t_other * t) + end * (t * t);
 
         add_line(previous, point);
         previous = point;
@@ -160,7 +160,7 @@ std::vector<std::byte> GlyphRasterizer::coverage() const
     return pixels;
 }
 
-math::vec2 GlyphRasterizer::inside(const math::vec2& point) const
+core::vec2 GlyphRasterizer::inside(const core::vec2& point) const
 {
     // The rightmost column stays free, since an edge adds to the pixel after the one it crosses.
     return { std::clamp(point.x, 0.0f, static_cast<float>(m_width - 1)), std::clamp(point.y, 0.0f, static_cast<float>(m_height)) };

@@ -2,10 +2,10 @@
 
 #include "binary_file.hpp"
 #include "image.hpp"
-#include "mathematics/vec2.hpp"
 #include "opengl_functions.hpp"
 #include "texture.hpp"
 #include "texture_sampler.hpp"
+#include "core/vec2.hpp"
 
 // Images packed side by side into one texture, so many sprites can be drawn with one texture in few draw calls.
 //
@@ -42,8 +42,8 @@ public:
         int height { };
 
         // Its corners in the texture, from 0 to 1.
-        math::vec2 texture_minimum;
-        math::vec2 texture_maximum;
+        core::vec2 texture_minimum;
+        core::vec2 texture_maximum;
     };
 
     // Loads the atlas from its cache files if they were made from the images in the folder as they are now.

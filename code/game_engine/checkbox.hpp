@@ -1,10 +1,10 @@
 #pragma once
 
 #include "clickable.hpp"
-#include "core/rgb.hpp"
 #include "font_atlas.hpp"
-#include "text_layout.hpp"
 #include "sprite_atlas.hpp"
+#include "text_layout.hpp"
+#include "core/rgb.hpp"
 
 // A control that is on or off, shown as a box that is ticked or not, with a label beside it. Clicking the box or
 // the label switches it, as Clickable says.
@@ -42,7 +42,7 @@ public:
     // Throws if the style is missing its atlas or a sprite.
     Checkbox(const settings& settings, const style& style);
 
-    [[nodiscard]] math::vec2 preferred_size() const override;
+    [[nodiscard]] core::vec2 preferred_size() const override;
 
     void draw_sprites(const SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
@@ -63,7 +63,7 @@ protected:
 
 private:
     // The box's size, from its sprite.
-    [[nodiscard]] math::vec2 box_size() const;
+    [[nodiscard]] core::vec2 box_size() const;
 
     settings m_settings;
     style    m_style;

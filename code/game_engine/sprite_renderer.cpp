@@ -44,38 +44,38 @@ void SpriteRenderer::draw(const SpriteAtlas& atlas, const std::span<const sprite
 
     for (const auto& [sprite, placement] : sprites)
     {
-        const math::vec2 size { static_cast<float>(sprite->width) * placement.scale.x, static_cast<float>(sprite->height) * placement.scale.y };
+        const core::vec2 size { static_cast<float>(sprite->width) * placement.scale.x, static_cast<float>(sprite->height) * placement.scale.y };
 
         // The corners from the pivot before turning: top left, top right, bottom right, bottom left.
-        const math::vec2 top_left { -placement.pivot.x * size.x, -placement.pivot.y * size.y };
+        const core::vec2 top_left { -placement.pivot.x * size.x, -placement.pivot.y * size.y };
 
-        const std::array<math::vec2, VERTICES_PER_QUAD> corners
+        const std::array corners
         {
             top_left,
-            top_left + math::vec2 { size.x, 0.0f },
+            top_left + core::vec2 { size.x, 0.0f },
             top_left + size,
-            top_left + math::vec2 { 0.0f, size.y }
+            top_left + core::vec2 { 0.0f, size.y }
         };
 
-        const std::array<math::vec2, VERTICES_PER_QUAD> texture_coordinates
+        const std::array texture_coordinates
         {
             sprite->texture_minimum,
-            math::vec2 { sprite->texture_maximum.x, sprite->texture_minimum.y },
+            core::vec2 { sprite->texture_maximum.x, sprite->texture_minimum.y },
             sprite->texture_maximum,
-            math::vec2 { sprite->texture_minimum.x, sprite->texture_maximum.y }
+            core::vec2 { sprite->texture_minimum.x, sprite->texture_maximum.y }
         };
 
         // With y going down the screen, this turns clockwise.
         const float cosine = std::cos(placement.rotation);
         const float sine   = std::sin(placement.rotation);
 
-        std::array<math::vec2, VERTICES_PER_QUAD> positions;
+        std::array<core::vec2, VERTICES_PER_QUAD> positions;
 
         for (std::size_t corner = 0; corner < VERTICES_PER_QUAD; ++corner)
         {
-            const math::vec2& offset = corners[corner];
+            const core::vec2& offset = corners[corner];
 
-            positions[corner] = placement.position + math::vec2 { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
+            positions[corner] = placement.position + core::vec2 { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
         }
 
         add_quad(vertices, positions, texture_coordinates);
@@ -84,27 +84,27 @@ void SpriteRenderer::draw(const SpriteAtlas& atlas, const std::span<const sprite
     draw_quads(atlas, vertices);
 }
 
-void SpriteRenderer::draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const math::vec2& position, const math::vec2& size, const float border) const
+void SpriteRenderer::draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const core::vec2& position, const core::vec2& size, const float border) const
 {
     // Corners can't reach past the sprite's middle.
-    const float sprite_border = std::min({ border, static_cast<float>(sprite.width) / 2.0f, static_cast<float>(sprite.height) / 2.0f });
+    const auto sprite_border = std::min({ border, static_cast<float>(sprite.width) / 2.0f, static_cast<float>(sprite.height) / 2.0f });
 
     // The corners keep their size, unless two of them don't fit side by side.
-    const float border_across = std::min(sprite_border, size.x / 2.0f);
-    const float border_down   = std::min(sprite_border, size.y / 2.0f);
+    const auto border_across = std::min(sprite_border, size.x / 2.0f);
+    const auto border_down   = std::min(sprite_border, size.y / 2.0f);
 
     // Where the three columns and rows start and end, on the screen and in the texture.
-    const std::array<float, 4> screen_x { position.x, position.x + border_across, position.x + size.x - border_across, position.x + size.x };
-    const std::array<float, 4> screen_y { position.y, position.y + border_down, position.y + size.y - border_down, position.y + size.y };
+    const std::array screen_x { position.x, position.x + border_across, position.x + size.x - border_across, position.x + size.x };
+    const std::array screen_y { position.y, position.y + border_down, position.y + size.y - border_down, position.y + size.y };
 
-    const math::vec2 texel_size
+    const core::vec2 texel_size
     {
         (sprite.texture_maximum.x - sprite.texture_minimum.x) / static_cast<float>(sprite.width),
         (sprite.texture_maximum.y - sprite.texture_minimum.y) / static_cast<float>(sprite.height)
     };
 
-    const std::array<float, 4> texture_x { sprite.texture_minimum.x, sprite.texture_minimum.x + sprite_border * texel_size.x, sprite.texture_maximum.x - sprite_border * texel_size.x, sprite.texture_maximum.x };
-    const std::array<float, 4> texture_y { sprite.texture_minimum.y, sprite.texture_minimum.y + sprite_border * texel_size.y, sprite.texture_maximum.y - sprite_border * texel_size.y, sprite.texture_maximum.y };
+    const std::array texture_x { sprite.texture_minimum.x, sprite.texture_minimum.x + sprite_border * texel_size.x, sprite.texture_maximum.x - sprite_border * texel_size.x, sprite.texture_maximum.x };
+    const std::array texture_y { sprite.texture_minimum.y, sprite.texture_minimum.y + sprite_border * texel_size.y, sprite.texture_maximum.y - sprite_border * texel_size.y, sprite.texture_maximum.y };
 
     std::vector<sprite_vertex> vertices;
 
@@ -114,16 +114,16 @@ void SpriteRenderer::draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sp
         {
             add_quad(vertices,
                 {
-                    math::vec2 { screen_x[column], screen_y[row] },
-                    math::vec2 { screen_x[column + 1], screen_y[row] },
-                    math::vec2 { screen_x[column + 1], screen_y[row + 1] },
-                    math::vec2 { screen_x[column], screen_y[row + 1] }
+                    core::vec2 { screen_x[column], screen_y[row] },
+                    core::vec2 { screen_x[column + 1], screen_y[row] },
+                    core::vec2 { screen_x[column + 1], screen_y[row + 1] },
+                    core::vec2 { screen_x[column], screen_y[row + 1] }
                 },
                 {
-                    math::vec2 { texture_x[column], texture_y[row] },
-                    math::vec2 { texture_x[column + 1], texture_y[row] },
-                    math::vec2 { texture_x[column + 1], texture_y[row + 1] },
-                    math::vec2 { texture_x[column], texture_y[row + 1] }
+                    core::vec2 { texture_x[column], texture_y[row] },
+                    core::vec2 { texture_x[column + 1], texture_y[row] },
+                    core::vec2 { texture_x[column + 1], texture_y[row + 1] },
+                    core::vec2 { texture_x[column], texture_y[row + 1] }
                 });
         }
     }
@@ -131,7 +131,7 @@ void SpriteRenderer::draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sp
     draw_quads(atlas, vertices);
 }
 
-void SpriteRenderer::add_quad(std::vector<sprite_vertex>& vertices, const std::array<math::vec2, 4>& positions, const std::array<math::vec2, 4>& texture_coordinates)
+void SpriteRenderer::add_quad(std::vector<sprite_vertex>& vertices, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates)
 {
     for (std::size_t corner = 0; corner < VERTICES_PER_QUAD; ++corner)
     {

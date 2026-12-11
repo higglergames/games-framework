@@ -39,13 +39,13 @@ public:
         float wheel_step { 0.05f };
 
         // The smallest size it takes, in pixels. It is at least as tall as its handle.
-        math::vec2 minimum_size { 160.0f, 22.0f };
+        core::vec2 minimum_size { 160.0f, 22.0f };
     };
 
     // Throws if the style is missing its atlas or a sprite, or the range is empty.
     Slider(const settings& settings, const style& style);
 
-    [[nodiscard]] math::vec2 preferred_size() const override;
+    [[nodiscard]] core::vec2 preferred_size() const override;
 
     void update(const platform::WindowInput& input) override;
 

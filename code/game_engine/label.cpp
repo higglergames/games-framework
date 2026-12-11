@@ -6,7 +6,7 @@ Label::Label(const FontAtlas& font, const settings& settings)
 {
 }
 
-math::vec2 Label::preferred_size() const
+core::vec2 Label::preferred_size() const
 {
     return
     {

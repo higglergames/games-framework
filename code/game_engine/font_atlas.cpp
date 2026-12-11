@@ -444,14 +444,14 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
         // The box around every point of the outline, in pixels. A curve stays between its points, so this
         // holds the whole outline, even if the font's own bounds are off.
-        math::vec2 minimum = glyph.contours.front().front().start * pixel_size;
-        math::vec2 maximum = minimum;
+        core::vec2 minimum = glyph.contours.front().front().start * pixel_size;
+        core::vec2 maximum = minimum;
 
         for (const std::vector<TtfFile::curve>& contour : glyph.contours)
         {
             for (const TtfFile::curve& curve : contour)
             {
-                for (const math::vec2& point : { curve.start, curve.control, curve.end })
+                for (const core::vec2& point : { curve.start, curve.control, curve.end })
                 {
                     minimum = { std::min(minimum.x, point.x * pixel_size), std::min(minimum.y, point.y * pixel_size) };
                     maximum = { std::max(maximum.x, point.x * pixel_size), std::max(maximum.y, point.y * pixel_size) };
@@ -472,9 +472,9 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
         // From the font's ems, with y going up from the baseline, to the image's pixels, with y going down from
         // its top.
-        const auto to_image = [pixel_size, left, top](const math::vec2& point)
+        const auto to_image = [pixel_size, left, top](const core::vec2& point)
         {
-            return math::vec2 { point.x * pixel_size - static_cast<float>(left), static_cast<float>(top) - point.y * pixel_size };
+            return core::vec2 { point.x * pixel_size - static_cast<float>(left), static_cast<float>(top) - point.y * pixel_size };
         };
 
         GlyphRasterizer rasterizer { result.image.width, result.image.height };

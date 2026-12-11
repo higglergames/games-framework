@@ -254,7 +254,7 @@ int main(const int argc, char* argv[])
         };
 
         // Buttons in a row are at least this size, so short labels give buttons of the same size.
-        const math::vec2 row_button_size { 100.0f, 36.0f };
+        const core::vec2 row_button_size { 100.0f, 36.0f };
 
         LayoutGroup star_panel
         {
@@ -443,13 +443,13 @@ int main(const int argc, char* argv[])
         // At its size, in the top right corner. Again after its labels change, since that can change its size.
         const auto arrange_star_panel = [&star_panel, &window_manager]
         {
-            const math::vec2 size = star_panel.preferred_size();
+            const core::vec2 size = star_panel.preferred_size();
 
             star_panel.arrange({ static_cast<float>(window_manager.events().width()) - 16.0f - size.x, 16.0f }, size);
         };
 
         // A small character run by a behaviour tree, which patrols the yard and runs from the mouse.
-        const Model wanderer_model = Wanderer::model(opengl);
+        const auto wanderer_model = Wanderer::model(opengl);
 
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z, and the wanderer.
@@ -558,8 +558,8 @@ int main(const int argc, char* argv[])
         constexpr core::rgb text_color        { 1.0f, 1.0f, 1.0f };
         constexpr core::rgb text_shadow_color { 0.0f, 0.0f, 0.0f };
 
-        const math::vec2 status_position { 16.0f, 12.0f };
-        const math::vec2 shadow_offset   { 1.0f, 1.0f };
+        const core::vec2 status_position { 16.0f, 12.0f };
+        const core::vec2 shadow_offset   { 1.0f, 1.0f };
 
         // Frames are counted for half a second at a time, which keeps the number steady enough to read.
         constexpr std::chrono::duration<float> FRAME_RATE_PERIOD { 0.5f };
@@ -694,12 +694,12 @@ int main(const int argc, char* argv[])
             }
 
             // Where the demo's panel of icons goes, in the bottom left corner.
-            const math::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
+            const core::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
 
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
 
-            const math::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
+            const core::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
 
             // The interface is hidden in the showcase, so it takes no input either. The menu covers everything else
             // while it is open.
@@ -948,15 +948,15 @@ int main(const int argc, char* argv[])
                     {
                         if (const std::optional<Gizmo::drag_amount> amount = gizmo.dragged(camera, *selected))
                         {
-                            if (const std::optional<math::vec2> point = camera.screen_point(amount->anchor))
+                            if (const std::optional<core::vec2> point = camera.screen_point(amount->anchor))
                             {
                                 gizmo_label->set_text(amount->label());
 
                                 // Up and to the right of the handle, kept inside the window.
-                                const math::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
-                                const math::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
+                                const core::vec2 anchor { (point->x + 1.0f) / 2.0f * window_size.x, (1.0f - point->y) / 2.0f * window_size.y };
+                                const core::vec2 label_offset { 14.0f, -14.0f - gizmo_label->size().y };
 
-                                const math::vec2 label_position
+                                const core::vec2 label_position
                                 {
                                     std::clamp(anchor.x + label_offset.x, 4.0f, std::max(4.0f, window_size.x - gizmo_label->size().x - 4.0f)),
                                     std::clamp(anchor.y + label_offset.y, 4.0f, std::max(4.0f, window_size.y - gizmo_label->size().y - 4.0f))

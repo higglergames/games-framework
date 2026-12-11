@@ -47,7 +47,7 @@ public:
         float spacing { 8.0f };
 
         // Between the controls and the group's edges, across and down, in pixels.
-        math::vec2 padding { };
+        core::vec2 padding { };
 
         // Drawn behind the controls, nine-sliced to the group's size, if both are set. The atlas must outlive
         // the group.
@@ -74,10 +74,10 @@ public:
         return added;
     }
 
-    [[nodiscard]] math::vec2 preferred_size() const override;
+    [[nodiscard]] core::vec2 preferred_size() const override;
 
     // Places the controls inside, one after the other from the top left corner, inside the padding.
-    void arrange(const math::vec2& position, const math::vec2& size) override;
+    void arrange(const core::vec2& position, const core::vec2& size) override;
 
     void update(const platform::WindowInput& input) override;
 
@@ -95,11 +95,11 @@ public:
 
 private:
     // How far along the direction, and across it, a size reaches.
-    [[nodiscard]] float along(const math::vec2& size) const;
-    [[nodiscard]] float across(const math::vec2& size) const;
+    [[nodiscard]] float along(const core::vec2& size) const;
+    [[nodiscard]] float across(const core::vec2& size) const;
 
     // A size or position from how far it reaches along the direction and across it.
-    [[nodiscard]] math::vec2 from_along_and_across(float along, float across) const;
+    [[nodiscard]] core::vec2 from_along_and_across(float along, float across) const;
 
     settings m_settings;
 

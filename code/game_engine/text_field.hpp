@@ -1,10 +1,10 @@
 #pragma once
 
 #include "control.hpp"
-#include "core/rgb.hpp"
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
+#include "core/rgb.hpp"
 
 // A control to type a line of text in. Clicking it gives it the keyboard (focus), with a blinking caret where
 // typing goes; clicking elsewhere or Escape takes the keyboard away again.
@@ -43,7 +43,7 @@ public:
         core::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
 
         // The space between the text and the field's edges, across and down, in pixels.
-        math::vec2 padding { 10.0f, 6.0f };
+        core::vec2 padding { 10.0f, 6.0f };
 
         float caret_width { 1.0f };
 
@@ -63,13 +63,13 @@ public:
         std::size_t maximum_length { 64 };
 
         // The smallest size it takes, in pixels. It is always tall enough for a line of text.
-        math::vec2 minimum_size { 200.0f, 36.0f };
+        core::vec2 minimum_size { 200.0f, 36.0f };
     };
 
     // Throws if the style is missing its atlas, a sprite or the font.
     TextField(const settings& settings, const style& style);
 
-    [[nodiscard]] math::vec2 preferred_size() const override;
+    [[nodiscard]] core::vec2 preferred_size() const override;
 
     void update(const platform::WindowInput& input) override;
 
@@ -115,7 +115,7 @@ private:
     void scroll_to_caret();
 
     // Where the text starts, on whole pixels, and how wide it can be.
-    [[nodiscard]] math::vec2 text_position() const;
+    [[nodiscard]] core::vec2 text_position() const;
     [[nodiscard]] float      text_space() const;
 
     // Shows the caret again and restarts its blinking, after it moves.

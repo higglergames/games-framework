@@ -1,7 +1,7 @@
 #pragma once
 
 #include "font_atlas.hpp"
-#include "mathematics/vec2.hpp"
+#include "core/vec2.hpp"
 
 // A piece of text laid out in a font: where each glyph's quad goes and which part of the atlas it shows. It is
 // worked out once, and again only when the text changes, so text that stays the same costs nothing to lay out
@@ -12,12 +12,12 @@ public:
     // A glyph's quad, in pixels from the text's top left corner, on whole pixels.
     struct glyph_quad
     {
-        math::vec2 minimum;
-        math::vec2 maximum;
+        core::vec2 minimum;
+        core::vec2 maximum;
 
         // Its corners in the atlas, from 0 to 1.
-        math::vec2 texture_minimum;
-        math::vec2 texture_maximum;
+        core::vec2 texture_minimum;
+        core::vec2 texture_maximum;
     };
 
     // UTF-8 text, where \n starts a new line. The font must outlive the layout.
@@ -30,7 +30,7 @@ public:
     [[nodiscard]] const FontAtlas&   font() const;
 
     // How wide and tall the text is drawn: the width of its widest line, and its lines' height, in pixels.
-    [[nodiscard]] const math::vec2& size() const;
+    [[nodiscard]] const core::vec2& size() const;
 
     // The glyphs that show something: spaces and other empty glyphs only move the pen, so they have no quad.
     [[nodiscard]] std::span<const glyph_quad> quads() const;
@@ -41,6 +41,6 @@ private:
     const FontAtlas& m_font;
 
     std::string             m_text;
-    math::vec2              m_size;
+    core::vec2              m_size;
     std::vector<glyph_quad> m_quads;
 };

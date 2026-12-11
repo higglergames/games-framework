@@ -1,14 +1,14 @@
 #pragma once
 
-#include "core/rgb.hpp"
-#include "mathematics/vec2.hpp"
 #include "opengl_functions.hpp"
-#include "platforms/window_input.hpp"
 #include "texture.hpp"
-#include "tween.hpp"
 #include "texture_sampler.hpp"
+#include "tween.hpp"
 #include "uniform_buffer.hpp"
 #include "vertex_array.hpp"
+#include "core/rgb.hpp"
+#include "core/vec2.hpp"
+#include "platforms/window_input.hpp"
 
 // Where a SplashScreen is in its showing.
 enum class SplashPhase
@@ -103,7 +103,7 @@ private:
     static_assert(sizeof(splash_block) == 12 * sizeof(float));
 
     // Draws a quad over the rectangle, in pixels from the window's top left corner.
-    void draw_quad(const math::vec2& minimum, const math::vec2& maximum, const core::rgb& color, float opacity, bool textured) const;
+    void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, float opacity, bool textured) const;
 
     settings m_settings;
 

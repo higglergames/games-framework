@@ -1,12 +1,12 @@
 #pragma once
 
 #include "buffer.hpp"
-#include "mathematics/mat4.hpp"
-#include "mathematics/vec2.hpp"
 #include "opengl_functions.hpp"
 #include "sprite_atlas.hpp"
 #include "uniform_buffer.hpp"
 #include "vertex_array.hpp"
+#include "core/vec2.hpp"
+#include "mathematics/mat4.hpp"
 
 // Draws sprites from a SpriteAtlas flat on the screen, placed in window pixels, as one textured quad each. Use it
 // with the sprite shaders, and a Pipeline with alpha blending and no depth test. Sprites drawn later cover the
@@ -24,17 +24,17 @@ public:
     struct sprite_placement
     {
         // Where the pivot goes, in pixels from the window's top left corner.
-        math::vec2 position;
+        core::vec2 position;
 
         // How much larger than its size in the atlas to draw it, across and down. Negative mirrors it.
-        math::vec2 scale { 1.0f, 1.0f };
+        core::vec2 scale { 1.0f, 1.0f };
 
         // How far to turn it around the pivot, in radians, clockwise on the screen.
         float rotation { };
 
         // The point it is placed by and turns around, from (0, 0) at its top left corner to (1, 1) at its
         // bottom right one.
-        math::vec2 pivot { 0.5f, 0.5f };
+        core::vec2 pivot { 0.5f, 0.5f };
     };
 
     // A sprite of the atlas being drawn, and where.
@@ -64,16 +64,16 @@ public:
     // the corners reach in from each side of the sprite: its edges between them stretch along the rectangle's
     // sides and its middle both ways. The rectangle's top left corner is at position, in pixels from the
     // window's top left corner. Rectangles smaller than two borders shrink the corners to fit.
-    void draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const math::vec2& position, const math::vec2& size, float border) const;
+    void draw_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const core::vec2& position, const core::vec2& size, float border) const;
 
 private:
     struct sprite_vertex
     {
         // In pixels from the window's top left corner.
-        math::vec2 position;
+        core::vec2 position;
 
         // Where in the atlas, from 0 to 1.
-        math::vec2 texture_coordinate;
+        core::vec2 texture_coordinate;
     };
 
     // This matches the std140 uniform block in the sprite shaders, as in Renderer.
@@ -86,7 +86,7 @@ private:
     static_assert(sizeof(sprite_block) == 16 * sizeof(float));
 
     // Adds a quad's 4 corners, from the top left one clockwise on the screen, with their texture coordinates.
-    static void add_quad(std::vector<sprite_vertex>& vertices, const std::array<math::vec2, 4>& positions, const std::array<math::vec2, 4>& texture_coordinates);
+    static void add_quad(std::vector<sprite_vertex>& vertices, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates);
 
     // Draws the quads, with the atlas, in as few draw calls as fit.
     void draw_quads(const SpriteAtlas& atlas, std::span<const sprite_vertex> vertices) const;

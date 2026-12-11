@@ -2,7 +2,7 @@
 
 #include "easing.hpp"
 
-// Values a Timeline can blend: ones with +, - and * by a float, such as float, math::vec2 and math::vec3.
+// Values a Timeline can blend: ones with +, - and * by a float, such as float, core::vec2 and math::vec3.
 template <typename T>
 concept Interpolable = requires(const T a, const T b, const float amount)
 {

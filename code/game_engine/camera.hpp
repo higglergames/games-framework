@@ -1,8 +1,8 @@
 #pragma once
 
+#include "core/vec2.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
-#include "mathematics/vec2.hpp"
 #include "mathematics/vec3.hpp"
 #include "mathematics/view_axes.hpp"
 
@@ -43,7 +43,7 @@ public:
 
     // How far the screen's edges are from its centre, one unit in front of the camera: x is half its width and
     // y half its height, as projection() sets them. At any other depth they are that many times larger.
-    [[nodiscard]] math::vec2 half_size_at_unit_depth() const;
+    [[nodiscard]] core::vec2 half_size_at_unit_depth() const;
 
     // Projects what the camera sees onto the screen, with perspective.
     [[nodiscard]] math::mat4 projection() const;
@@ -55,7 +55,7 @@ public:
     // Where a point of the world shows on the screen, as ray_through takes it: x and y from -1 to 1, from the
     // left to the right edge and from the bottom to the top edge, or past them when it is off the screen. Nothing
     // if the point is level with the camera or behind it.
-    [[nodiscard]] std::optional<math::vec2> screen_point(const math::vec3& point) const;
+    [[nodiscard]] std::optional<core::vec2> screen_point(const math::vec3& point) const;
 
 private:
     settings m_settings;

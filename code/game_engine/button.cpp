@@ -15,14 +15,14 @@ Button::Button(const settings& settings, const style& style)
     }
 }
 
-math::vec2 Button::preferred_size() const
+core::vec2 Button::preferred_size() const
 {
     if (!m_label)
     {
         return m_settings.minimum_size;
     }
 
-    const math::vec2& label_size = m_label->size();
+    const core::vec2& label_size = m_label->size();
 
     return
     {
@@ -52,10 +52,10 @@ void Button::draw_text(TextRenderer& renderer) const
         return;
     }
 
-    const math::vec2& label_size = m_label->size();
+    const core::vec2& label_size = m_label->size();
 
     // Centred, on whole pixels so the glyphs stay sharp.
-    math::vec2 label_position
+    core::vec2 label_position
     {
         std::round(position().x + (size().x - label_size.x) / 2.0f),
         std::round(position().y + (size().y - label_size.y) / 2.0f)

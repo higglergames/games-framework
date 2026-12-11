@@ -5,14 +5,14 @@ LayoutGroup::LayoutGroup(const settings& settings)
 {
 }
 
-math::vec2 LayoutGroup::preferred_size() const
+core::vec2 LayoutGroup::preferred_size() const
 {
     float total_along   = 0.0f;
     float widest_across = 0.0f;
 
     for (const std::unique_ptr<Control>& control : m_controls)
     {
-        const math::vec2 size = control->preferred_size();
+        const core::vec2 size = control->preferred_size();
 
         total_along  += along(size);
         widest_across = std::max(widest_across, across(size));
@@ -26,18 +26,18 @@ math::vec2 LayoutGroup::preferred_size() const
     return from_along_and_across(total_along, widest_across) + m_settings.padding * 2.0f;
 }
 
-void LayoutGroup::arrange(const math::vec2& position, const math::vec2& size)
+void LayoutGroup::arrange(const core::vec2& position, const core::vec2& size)
 {
     Control::arrange(position, size);
 
-    const math::vec2 inside_corner = position + m_settings.padding;
+    const core::vec2 inside_corner = position + m_settings.padding;
     const float      inside_across = across(size - m_settings.padding * 2.0f);
 
     float next_along = 0.0f;
 
     for (const std::unique_ptr<Control>& control : m_controls)
     {
-        const math::vec2 preferred = control->preferred_size();
+        const core::vec2 preferred = control->preferred_size();
 
         const float control_along  = along(preferred);
         const float control_across = m_settings.alignment == LayoutAlignment::Stretch ? inside_across : std::min(across(preferred), inside_across);
@@ -53,7 +53,7 @@ void LayoutGroup::arrange(const math::vec2& position, const math::vec2& size)
         }
 
         // On whole pixels, so sprites and text stay sharp.
-        const math::vec2 offset = from_along_and_across(next_along, std::round(offset_across));
+        const core::vec2 offset = from_along_and_across(next_along, std::round(offset_across));
 
         control->arrange(inside_corner + offset, from_along_and_across(control_along, control_across));
 
@@ -68,7 +68,7 @@ void LayoutGroup::update(const platform::WindowInput& input)
         control->update(input);
     }
 
-    const std::optional<math::vec2> mouse = mouse_position(input);
+    const std::optional<core::vec2> mouse = mouse_position(input);
 
     // Like a button, the panel leaves alone drags that started elsewhere, such as the camera's.
     const bool mouse_free = !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left) || (m_hovered && input.any_mouse_button_down());
@@ -117,17 +117,17 @@ void LayoutGroup::draw_text(TextRenderer& renderer) const
     }
 }
 
-float LayoutGroup::along(const math::vec2& size) const
+float LayoutGroup::along(const core::vec2& size) const
 {
     return m_settings.direction == LayoutDirection::Horizontal ? size.x : size.y;
 }
 
-float LayoutGroup::across(const math::vec2& size) const
+float LayoutGroup::across(const core::vec2& size) const
 {
     return m_settings.direction == LayoutDirection::Horizontal ? size.y : size.x;
 }
 
-math::vec2 LayoutGroup::from_along_and_across(const float along, const float across) const
+core::vec2 LayoutGroup::from_along_and_across(const float along, const float across) const
 {
-    return m_settings.direction == LayoutDirection::Horizontal ? math::vec2 { along, across } : math::vec2 { across, along };
+    return m_settings.direction == LayoutDirection::Horizontal ? core::vec2 { along, across } : core::vec2 { across, along };
 }

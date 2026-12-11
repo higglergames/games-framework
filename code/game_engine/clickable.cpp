@@ -6,7 +6,7 @@ void Clickable::update(const platform::WindowInput& input)
     // the camera, which the control leaves alone.
     const bool mouse_free = m_held || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
 
-    const std::optional<math::vec2> mouse = mouse_position(input);
+    const std::optional<core::vec2> mouse = mouse_position(input);
 
     m_hovered = mouse_free && mouse && contains(*mouse);
     m_clicked = false;

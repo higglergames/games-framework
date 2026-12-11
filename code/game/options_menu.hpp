@@ -72,7 +72,7 @@ public:
 
     // Places the panel in the middle of the window and follows the mouse, while it is open. The Back button closes
     // it.
-    void update(const platform::WindowInput& input, const math::vec2& window_size);
+    void update(const platform::WindowInput& input, const core::vec2& window_size);
 
     // Whether the Quit button was clicked at the last update.
     [[nodiscard]] bool quit_requested() const;
@@ -90,7 +90,7 @@ public:
     [[nodiscard]] bool has_input() const;
 
     // Draws the shade and the panel, with the sprite shaders in use, while it is open.
-    void draw_sprites(const SpriteRenderer& renderer, const math::vec2& window_size) const;
+    void draw_sprites(const SpriteRenderer& renderer, const core::vec2& window_size) const;
 
     // Adds its text to the renderer, while it is open.
     void draw_text(TextRenderer& renderer) const;

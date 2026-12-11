@@ -15,16 +15,16 @@ Checkbox::Checkbox(const settings& settings, const style& style)
     }
 }
 
-math::vec2 Checkbox::preferred_size() const
+core::vec2 Checkbox::preferred_size() const
 {
-    const math::vec2 box = box_size();
+    const auto box = box_size();
 
     if (!m_label || m_settings.label.empty())
     {
         return box;
     }
 
-    const math::vec2& label_size = m_label->size();
+    const auto& label_size = m_label->size();
 
     return { box.x + m_style.spacing + std::ceil(label_size.x), std::max(box.y, std::ceil(label_size.y)) };
 }
@@ -37,13 +37,13 @@ void Checkbox::on_clicked()
 void Checkbox::draw_sprites(const SpriteRenderer& renderer) const
 {
     // Pressed looks like hovered: the tick shows what a click will do once it is released.
-    const bool hovered = state() != ClickState::Normal;
+    const auto hovered = state() != ClickState::Normal;
 
-    const SpriteAtlas::sprite& sprite = m_settings.checked ? *(hovered ? m_style.checked_hovered : m_style.checked) : *(hovered ? m_style.unchecked_hovered : m_style.unchecked);
+    const auto &sprite = m_settings.checked ? *(hovered ? m_style.checked_hovered : m_style.checked) : *(hovered ? m_style.unchecked_hovered : m_style.unchecked);
 
     // At its own size, centred down the control, on whole pixels so it stays sharp.
-    const math::vec2 box = box_size();
-    const math::vec2 corner { position().x, std::round(position().y + (size().y - box.y) / 2.0f) };
+    const auto box = box_size();
+    const core::vec2 corner { position().x, std::round(position().y + (size().y - box.y) / 2.0f) };
 
     renderer.draw(*m_style.atlas, sprite, { .position = corner, .pivot = { 0.0f, 0.0f } });
 }
@@ -55,10 +55,10 @@ void Checkbox::draw_text(TextRenderer& renderer) const
         return;
     }
 
-    const math::vec2& label_size = m_label->size();
+    const auto& label_size = m_label->size();
 
     // Beside the box, centred down the control, on whole pixels so the glyphs stay sharp.
-    const math::vec2 label_position
+    const core::vec2 label_position
     {
         std::round(position().x + box_size().x + m_style.spacing),
         std::round(position().y + (size().y - label_size.y) / 2.0f)
@@ -92,7 +92,7 @@ void Checkbox::set_label(const std::string_view label)
     }
 }
 
-math::vec2 Checkbox::box_size() const
+core::vec2 Checkbox::box_size() const
 {
     return { static_cast<float>(m_style.unchecked->width), static_cast<float>(m_style.unchecked->height) };
 }

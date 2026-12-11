@@ -1,11 +1,11 @@
 #pragma once
 
 #include "binary_file.hpp"
-#include "mathematics/vec2.hpp"
 #include "opengl_functions.hpp"
 #include "texture.hpp"
 #include "texture_sampler.hpp"
 #include "ttf_file.hpp"
+#include "core/vec2.hpp"
 
 // A font's glyphs filled into one texture at one pixel size, ready to draw text with. Each texel is how much
 // of that pixel the glyph covers, so text is drawn by using it as alpha.
@@ -43,8 +43,8 @@ public:
         int y { };
 
         // The image's corners in the texture, from 0 to 1.
-        math::vec2 texture_minimum;
-        math::vec2 texture_maximum;
+        core::vec2 texture_minimum;
+        core::vec2 texture_maximum;
     };
 
     // Fills the font's glyphs.

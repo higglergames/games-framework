@@ -29,7 +29,7 @@ namespace
     // the curves on either side of it.
     struct outline_point
     {
-        math::vec2 position;
+        core::vec2 position;
         bool       on_curve { };
     };
 
@@ -488,7 +488,7 @@ namespace
                 }
 
                 // Lining up points isn't supported, so such components stay where their own glyph puts them.
-                math::vec2 offset;
+                core::vec2 offset { };
 
                 if (flags & ARGUMENTS_ARE_OFFSET)
                 {
@@ -505,9 +505,9 @@ namespace
                 {
                     for (outline_point& point : contour)
                     {
-                        const math::vec2 original = point.position;
+                        const core::vec2 original = point.position;
 
-                        point.position = math::vec2 { xx * original.x + yx * original.y, xy * original.x + yy * original.y } + offset;
+                        point.position = core::vec2 { xx * original.x + yx * original.y, xy * original.x + yy * original.y } + offset;
                     }
 
                     contours.push_back(std::move(contour));
@@ -552,7 +552,7 @@ namespace
             std::ranges::rotate(points, first_on_curve);
 
             std::vector<TtfFile::curve> curves;
-            math::vec2                  current = points.front().position;
+            core::vec2                  current = points.front().position;
 
             // Index points.size() is the first point again, closing the loop.
             for (std::size_t index = 1; index <= points.size(); )
@@ -567,7 +567,7 @@ namespace
                 }
                 else
                 {
-                    const math::vec2 end = points[(index + 1) % points.size()].position;
+                    const core::vec2 end = points[(index + 1) % points.size()].position;
 
                     curves.push_back({ .start = current, .control = point.position, .end = end });
                     current = end;

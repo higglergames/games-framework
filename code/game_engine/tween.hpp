@@ -4,7 +4,7 @@
 #include "easing.hpp"
 
 // How a Tween finds the value part of the way between two others. Types with +, - and * by a float, such as float,
-// math::vec2 and math::vec3, work as they are; others get a specialization, as core::rgb does below.
+// core::vec2 and math::vec3, work as they are; others get a specialization, as core::rgb does below.
 template <typename T>
 class Interpolation
 {

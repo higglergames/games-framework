@@ -30,7 +30,7 @@ const FontAtlas& TextLayout::font() const
     return m_font;
 }
 
-const math::vec2& TextLayout::size() const
+const core::vec2& TextLayout::size() const
 {
     return m_size;
 }
@@ -46,7 +46,7 @@ void TextLayout::lay_out()
 
     // The pen moves along the baseline, from the top left corner. Glyphs start on whole pixels, so they line up
     // with the screen's pixels as they did when they were filled, as long as the text is drawn on whole pixels.
-    math::vec2 pen { 0.0f, m_font.ascent() };
+    core::vec2 pen { 0.0f, m_font.ascent() };
 
     float widest = 0.0f;
     int   lines  = 1;
@@ -65,12 +65,12 @@ void TextLayout::lay_out()
 
         if (image.width > 0)
         {
-            const math::vec2 minimum { std::round(pen.x) + static_cast<float>(image.left), std::round(pen.y) + static_cast<float>(image.top) };
+            const core::vec2 minimum { std::round(pen.x) + static_cast<float>(image.left), std::round(pen.y) + static_cast<float>(image.top) };
 
             m_quads.push_back(
             {
                 .minimum         = minimum,
-                .maximum         = minimum + math::vec2 { static_cast<float>(image.width), static_cast<float>(image.height) },
+                .maximum         = minimum + core::vec2 { static_cast<float>(image.width), static_cast<float>(image.height) },
                 .texture_minimum = image.texture_minimum,
                 .texture_maximum = image.texture_maximum
             });

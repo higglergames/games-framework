@@ -111,15 +111,15 @@ void SplashScreen::draw() const
     const float opacity      = m_opacity.value();
     const float logo_opacity = m_logo_opacity.value();
 
-    const math::vec2 viewport { static_cast<float>(m_viewport_width), static_cast<float>(m_viewport_height) };
+    const core::vec2 viewport { static_cast<float>(m_viewport_width), static_cast<float>(m_viewport_height) };
 
     // Shrunk to fit if it is too large, never grown, and centred on whole pixels.
-    const math::vec2 logo_size { static_cast<float>(m_logo.width()), static_cast<float>(m_logo.height()) };
+    const core::vec2 logo_size { static_cast<float>(m_logo.width()), static_cast<float>(m_logo.height()) };
 
     const float scale = std::min({ 1.0f, viewport.x * m_settings.largest_share / logo_size.x, viewport.y * m_settings.largest_share / logo_size.y });
 
-    const math::vec2 size { std::round(logo_size.x * scale), std::round(logo_size.y * scale) };
-    const math::vec2 corner { std::round((viewport.x - size.x) / 2.0f), std::round((viewport.y - size.y) / 2.0f) };
+    const core::vec2 size { std::round(logo_size.x * scale), std::round(logo_size.y * scale) };
+    const core::vec2 corner { std::round((viewport.x - size.x) / 2.0f), std::round((viewport.y - size.y) / 2.0f) };
 
     m_logo.bind(ShaderBindings::SPLASH_LOGO_UNIT);
     m_sampler.bind(ShaderBindings::SPLASH_LOGO_UNIT);
@@ -129,7 +129,7 @@ void SplashScreen::draw() const
     draw_quad(corner, corner + size, { 1.0f, 1.0f, 1.0f }, opacity * logo_opacity, true);
 }
 
-void SplashScreen::draw_quad(const math::vec2& minimum, const math::vec2& maximum, const core::rgb& color, const float opacity, const bool textured) const
+void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured) const
 {
     // From pixels down from the top left corner to -1 to 1 with y going up.
     const auto x = [this](const float pixels) { return pixels / static_cast<float>(m_viewport_width) * 2.0f - 1.0f; };

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mathematics/vec2.hpp"
+#include "core/vec2.hpp"
 
 // Fills outlines into an image of how much of each pixel they cover, from 0 to 255, with smooth edges.
 //
@@ -15,17 +15,17 @@ class GlyphRasterizer
 public:
     GlyphRasterizer(int width, int height);
 
-    void add_line(const math::vec2& from, const math::vec2& to);
+    void add_line(const core::vec2& from, const core::vec2& to);
 
     // A quadratic Bezier curve, split into enough lines to look smooth at this size.
-    void add_curve(const math::vec2& start, const math::vec2& control, const math::vec2& end);
+    void add_curve(const core::vec2& start, const core::vec2& control, const core::vec2& end);
 
     // width x height bytes, row by row from the top.
     [[nodiscard]] std::vector<std::byte> coverage() const;
 
 private:
     // A point moved inside the image, if it was outside.
-    [[nodiscard]] math::vec2 inside(const math::vec2& point) const;
+    [[nodiscard]] core::vec2 inside(const core::vec2& point) const;
 
     int m_width  { };
     int m_height { };

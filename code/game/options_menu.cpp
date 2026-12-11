@@ -96,7 +96,7 @@ bool OptionsMenu::is_open() const
     return m_open;
 }
 
-void OptionsMenu::update(const platform::WindowInput& input, const math::vec2& window_size)
+void OptionsMenu::update(const platform::WindowInput& input, const core::vec2& window_size)
 {
     m_quit_requested = false;
 
@@ -107,7 +107,7 @@ void OptionsMenu::update(const platform::WindowInput& input, const math::vec2& w
 
     // In the middle, on whole pixels so it stays sharp. Its size doesn't change with the values, since their
     // column is as wide as the widest.
-    const math::vec2 size = m_panel.preferred_size();
+    const core::vec2 size = m_panel.preferred_size();
 
     m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
     m_panel.update(input);
@@ -145,7 +145,7 @@ bool OptionsMenu::has_input() const
     return m_open;
 }
 
-void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const math::vec2& window_size) const
+void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const core::vec2& window_size) const
 {
     if (!m_open)
     {
@@ -154,7 +154,7 @@ void OptionsMenu::draw_sprites(const SpriteRenderer& renderer, const math::vec2&
 
     if (m_style.shade != nullptr)
     {
-        const math::vec2 scale { window_size.x / static_cast<float>(m_style.shade->width), window_size.y / static_cast<float>(m_style.shade->height) };
+        const core::vec2 scale { window_size.x / static_cast<float>(m_style.shade->width), window_size.y / static_cast<float>(m_style.shade->height) };
 
         renderer.draw(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f } });
     }

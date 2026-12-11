@@ -1,7 +1,7 @@
 #pragma once
 
 #include "binary_file.hpp"
-#include "mathematics/vec2.hpp"
+#include "core/vec2.hpp"
 
 // A TrueType font read from a .ttf file: the outline and spacing of each glyph, and which glyph each character
 // uses. Throws with the file name if the file isn't a font it can read. A broken glyph, or a broken character map
@@ -21,9 +21,9 @@ public:
     // straight piece has its control point halfway between start and end.
     struct curve
     {
-        math::vec2 start;
-        math::vec2 control;
-        math::vec2 end;
+        core::vec2 start;
+        core::vec2 control;
+        core::vec2 end;
     };
 
     struct glyph
@@ -36,8 +36,8 @@ public:
         float advance { };
 
         // The box around the outline. Zero for glyphs without one, such as the space.
-        math::vec2 minimum;
-        math::vec2 maximum;
+        core::vec2 minimum;
+        core::vec2 maximum;
     };
 
     explicit TtfFile(const BinaryFile& file);

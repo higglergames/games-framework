@@ -1,13 +1,13 @@
 #pragma once
 
 #include "buffer.hpp"
-#include "core/rgb.hpp"
-#include "mathematics/mat4.hpp"
-#include "mathematics/vec2.hpp"
 #include "opengl_functions.hpp"
 #include "text_layout.hpp"
 #include "uniform_buffer.hpp"
 #include "vertex_array.hpp"
+#include "core/rgb.hpp"
+#include "core/vec2.hpp"
+#include "mathematics/mat4.hpp"
 
 // Draws text flat on the screen, placed in window pixels, as one textured quad per glyph. Use it with the text
 // shaders, and a Pipeline with alpha blending and no depth test, after the scene.
@@ -37,7 +37,7 @@ public:
     // Adds the text with its top left corner at position, in pixels from the window's top left corner, rounded
     // to whole pixels so the glyphs stay sharp. color is in linear color, like the lit shader's. The layout's
     // font must still be there at draw(). Text added later is drawn over text added earlier.
-    void add(const TextLayout& layout, const math::vec2& position, const core::rgb& color);
+    void add(const TextLayout& layout, const core::vec2& position, const core::rgb& color);
 
     // Draws all the text added since the last draw, in the order it was added, and starts over.
     void draw();
@@ -46,10 +46,10 @@ private:
     struct text_vertex
     {
         // In pixels from the window's top left corner.
-        math::vec2 position;
+        core::vec2 position;
 
         // Where in the atlas, from 0 to 1.
-        math::vec2 texture_coordinate;
+        core::vec2 texture_coordinate;
 
         // In linear color.
         core::rgb color;
