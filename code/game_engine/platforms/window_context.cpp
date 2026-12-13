@@ -1,6 +1,6 @@
 #include "window_context.hpp"
 
-#include <GL/gl.h>
+#include "opengl_constants.hpp"
 
 namespace platform
 {
@@ -137,7 +137,7 @@ namespace platform
 
     void WindowContext::set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples)
     {
-        std::vector attributes
+        std::vector<int> attributes
         {
             WGL_DRAW_TO_WINDOW_ARB, GL_TRUE,
             WGL_SUPPORT_OPENGL_ARB, GL_TRUE,
