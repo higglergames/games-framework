@@ -1,5 +1,6 @@
 #pragma once
 
+#include "commands.hpp"
 #include "directional_light.hpp"
 #include "framebuffer.hpp"
 #include "mathematics/aabb.hpp"
@@ -54,4 +55,6 @@ private:
     math::mat4 m_view_projection;
     float      m_texel_size { };
     float      m_depth_bias { };
+
+    Commands m_commands;
 };

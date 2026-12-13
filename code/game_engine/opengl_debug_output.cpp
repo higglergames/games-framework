@@ -4,7 +4,7 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     : m_opengl(opengl)
 {
     graphics::opengl::GLint context_flags = 0;
-    glGetIntegerv(graphics::opengl::GL_CONTEXT_FLAGS, &context_flags);
+    m_opengl.get_integer_v(graphics::opengl::GL_CONTEXT_FLAGS, &context_flags);
 
     m_enabled = (context_flags & graphics::opengl::GL_CONTEXT_FLAG_DEBUG_BIT) != 0;
 
@@ -14,8 +14,8 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     }
 
     // Synchronous, so the callback runs on this thread inside the call at fault, rather than later on a driver thread.
-    glEnable(graphics::opengl::GL_DEBUG_OUTPUT);
-    glEnable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    m_opengl.enable(graphics::opengl::GL_DEBUG_OUTPUT);
+    m_opengl.enable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
 
     m_opengl.debug_message_callback(&on_message, nullptr);
 
@@ -33,8 +33,8 @@ OpenGLDebugOutput::~OpenGLDebugOutput()
     }
 
     m_opengl.debug_message_callback(nullptr, nullptr);
-    glDisable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    glDisable(graphics::opengl::GL_DEBUG_OUTPUT);
+    m_opengl.disable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    m_opengl.disable(graphics::opengl::GL_DEBUG_OUTPUT);
 }
 
 bool OpenGLDebugOutput::enabled() const

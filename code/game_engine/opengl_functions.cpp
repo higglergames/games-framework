@@ -2,14 +2,28 @@
 
 namespace
 {
+    // Whether wglGetProcAddress found the function. Some drivers return 1, 2, 3 or -1 instead of nullptr for a
+    // missing one.
+    bool found(const PROC address)
+    {
+        const auto value = reinterpret_cast<std::intptr_t>(address);
+
+        return value != 0 && value != 1 && value != 2 && value != 3 && value != -1;
+    }
+
     template <typename Function>
     void load(Function& function, const char* name)
     {
-        const PROC address = wglGetProcAddress(name);
+        PROC address = wglGetProcAddress(name);
 
-        // Some drivers return 1, 2, 3 or -1 instead of nullptr for a missing function.
+        // wglGetProcAddress only knows the functions above OpenGL 1.1. The 1.1 ones are exported by opengl32.dll,
+        // which is loaded while there is an OpenGL context.
+        if (!found(address))
+        {
+            address = GetProcAddress(GetModuleHandleW(L"opengl32.dll"), name);
+        }
 
-        if (const auto value = reinterpret_cast<std::intptr_t>(address); value == 0 || value == 1 || value == 2 || value == 3 || value == -1)
+        if (!found(address))
         {
             throw std::runtime_error(std::format("Failed to load OpenGL function {}", name));
         }
@@ -20,6 +34,19 @@ namespace
 
 OpenGLFunctions::OpenGLFunctions()
 {
+    load(blend_func,      "glBlendFunc");
+    load(clear,           "glClear");
+    load(clear_color,     "glClearColor");
+    load(delete_textures, "glDeleteTextures");
+    load(disable,         "glDisable");
+    load(draw_arrays,     "glDrawArrays");
+    load(draw_elements,   "glDrawElements");
+    load(enable,          "glEnable");
+    load(get_integer_v,   "glGetIntegerv");
+    load(get_string,      "glGetString");
+    load(pixel_store_i,   "glPixelStorei");
+    load(viewport,        "glViewport");
+
     load(create_shader,        "glCreateShader");
     load(shader_source,        "glShaderSource");
     load(compile_shader,       "glCompileShader");
@@ -51,7 +78,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(vertex_array_attrib_binding, "glVertexArrayAttribBinding");
     load(delete_vertex_arrays,        "glDeleteVertexArrays");
 
-    // Textures are deleted with glDeleteTextures, which is OpenGL 1.1.
     load(create_textures,         "glCreateTextures");
     load(texture_storage_2d,      "glTextureStorage2D");
     load(texture_sub_image_2d,    "glTextureSubImage2D");

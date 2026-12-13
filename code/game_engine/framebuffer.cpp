@@ -143,14 +143,14 @@ void Framebuffer::check_complete() const
 void Framebuffer::bind() const
 {
     opengl().bind_framebuffer(graphics::opengl::GL_FRAMEBUFFER, id());
-    Commands::set_viewport(m_width, m_height);
+    Commands { opengl() }.set_viewport(m_width, m_height);
 }
 
 void Framebuffer::bind_window(const OpenGLFunctions& opengl, const graphics::opengl::GLsizei width, const graphics::opengl::GLsizei height)
 {
     // Framebuffer 0 is the window's own.
     opengl.bind_framebuffer(graphics::opengl::GL_FRAMEBUFFER, 0);
-    Commands::set_viewport(width, height);
+    Commands { opengl }.set_viewport(width, height);
 }
 
 void Framebuffer::blit_to(const Framebuffer& target) const

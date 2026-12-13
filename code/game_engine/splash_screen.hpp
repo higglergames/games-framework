@@ -1,5 +1,6 @@
 #pragma once
 
+#include "commands.hpp"
 #include "opengl_functions.hpp"
 #include "texture.hpp"
 #include "texture_sampler.hpp"
@@ -128,4 +129,6 @@ private:
     VertexArray m_vertex_array;
 
     UniformBuffer<splash_block> m_splash_buffer;
+
+    Commands m_commands;
 };

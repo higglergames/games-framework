@@ -28,6 +28,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_vertex_array(opengl)
     , m_splash_buffer(opengl, ShaderBindings::SPLASH_BLOCK)
+    , m_commands(opengl)
 {
 }
 
@@ -142,5 +143,5 @@ void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximu
         .textured  = textured ? 1 : 0
     });
 
-    Commands::draw(Primitive::Triangles, QUAD_VERTICES);
+    m_commands.draw(Primitive::Triangles, QUAD_VERTICES);
 }

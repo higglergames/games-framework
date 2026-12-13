@@ -13,6 +13,7 @@ SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& se
     : m_opengl(opengl)
     , m_vertex_array(opengl)
     , m_sprite_buffer(opengl, ShaderBindings::SPRITE_BLOCK)
+    , m_commands(opengl)
 {
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(sprite_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(sprite_vertex, texture_coordinate));
@@ -146,7 +147,7 @@ void SpriteRenderer::draw()
         {
             run.atlas->bind(ShaderBindings::SPRITE_ATLAS_UNIT);
 
-            Commands::draw_indexed(Primitive::Triangles, static_cast<graphics::opengl::GLsizei>(run.sprites * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_sprite * INDICES_PER_QUAD));
+            m_commands.draw_indexed(Primitive::Triangles, static_cast<graphics::opengl::GLsizei>(run.sprites * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_sprite * INDICES_PER_QUAD));
         }
     }
 

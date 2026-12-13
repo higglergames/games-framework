@@ -95,4 +95,6 @@ private:
     UniformBuffer<model_block>    m_model_buffer;
     UniformBuffer<light_block>    m_light_buffer;
     UniformBuffer<material_block> m_material_buffer;
+
+    Commands m_commands;
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opengl_functions.hpp"
+#include "core/rgb.hpp"
 
 // The buffers Commands::clear can clear. Combine them with |.
 enum class ClearBuffer : graphics::opengl::GLbitfield
@@ -25,24 +26,30 @@ enum class Primitive : graphics::opengl::GLenum
     Triangles = graphics::opengl::GL_TRIANGLES
 };
 
-// OpenGL commands that act on whatever is currently bound, such as draw calls.
+// OpenGL commands that act on whatever is currently bound, such as draw calls. It holds only the functions, so
+// making one is free.
 class Commands
 {
 public:
-    // Only static functions: there is nothing to create.
-    Commands() = delete;
+    explicit Commands(const OpenGLFunctions& opengl);
 
     // Sets the area of the window that drawing maps to, from the bottom left corner.
-    static void set_viewport(graphics::opengl::GLsizei width, graphics::opengl::GLsizei height);
+    void set_viewport(graphics::opengl::GLsizei width, graphics::opengl::GLsizei height) const;
 
-    // Clears the given buffers. The color comes from glClearColor.
-    static void clear(ClearBuffer buffers);
+    // The color clear() fills the color buffer with.
+    void set_clear_color(const core::rgb& color, float alpha) const;
+
+    // Clears the given buffers.
+    void clear(ClearBuffer buffers) const;
 
     // Draws primitives from the bound vertex array's index buffer, which must hold 32-bit indices, starting at
     // the index first_index.
-    static void draw_indexed(Primitive primitive, graphics::opengl::GLsizei index_count, graphics::opengl::GLsizei first_index = 0);
+    void draw_indexed(Primitive primitive, graphics::opengl::GLsizei index_count, graphics::opengl::GLsizei first_index = 0) const;
 
     // Draws primitives from vertex_count vertices in order, without an index buffer. With a vertex array that has
     // no attributes, the vertex shader makes the vertices itself from gl_VertexID.
-    static void draw(Primitive primitive, graphics::opengl::GLsizei vertex_count);
+    void draw(Primitive primitive, graphics::opengl::GLsizei vertex_count) const;
+
+private:
+    const OpenGLFunctions& m_opengl;
 };

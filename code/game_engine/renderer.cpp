@@ -5,6 +5,7 @@ Renderer::Renderer(const OpenGLFunctions& opengl)
     , m_model_buffer(opengl, ShaderBindings::MODEL_BLOCK)
     , m_light_buffer(opengl, ShaderBindings::LIGHT_BLOCK)
     , m_material_buffer(opengl, ShaderBindings::MATERIAL_BLOCK)
+    , m_commands(opengl)
 {
 }
 
@@ -39,7 +40,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const model_bloc
 
     mesh.vertex_array().bind();
 
-    Commands::draw_indexed(Primitive::Triangles, mesh.index_count());
+    m_commands.draw_indexed(Primitive::Triangles, mesh.index_count());
 }
 
 void Renderer::draw(const SceneObject& object) const
@@ -68,5 +69,5 @@ void Renderer::draw_unlit(const Mesh& mesh, const Primitive primitive, const cor
 
     mesh.vertex_array().bind();
 
-    Commands::draw_indexed(primitive, mesh.index_count());
+    m_commands.draw_indexed(primitive, mesh.index_count());
 }

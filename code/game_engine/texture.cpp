@@ -84,9 +84,9 @@ void Texture::update(const std::span<const std::byte> pixels) const
     {
         // Rows of 1 or 3-byte pixels often don't, for example 5 pixels make 15 bytes, so the rows are read
         // packed together instead. It is a global setting, so it is put back afterwards.
-        glPixelStorei(graphics::opengl::GL_UNPACK_ALIGNMENT, 1);
+        opengl().pixel_store_i(graphics::opengl::GL_UNPACK_ALIGNMENT, 1);
         opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
-        glPixelStorei(graphics::opengl::GL_UNPACK_ALIGNMENT, 4);
+        opengl().pixel_store_i(graphics::opengl::GL_UNPACK_ALIGNMENT, 4);
     }
 
     if (m_settings.mipmaps)
@@ -123,8 +123,7 @@ graphics::opengl::GLuint Texture::create(const OpenGLFunctions& opengl)
     return id;
 }
 
-// glDeleteTextures is OpenGL 1.1, which opengl32 exports directly, so it isn't in the function table.
-void Texture::destroy([[maybe_unused]] const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
+void Texture::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
 {
-    glDeleteTextures(1, &id);
+    opengl.delete_textures(1, &id);
 }

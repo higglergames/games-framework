@@ -1,6 +1,7 @@
 #pragma once
 
 #include "buffer.hpp"
+#include "commands.hpp"
 #include "opengl_functions.hpp"
 #include "sprite_atlas.hpp"
 #include "uniform_buffer.hpp"
@@ -131,4 +132,6 @@ private:
 
     VertexArray                 m_vertex_array;
     UniformBuffer<sprite_block> m_sprite_buffer;
+
+    Commands m_commands;
 };

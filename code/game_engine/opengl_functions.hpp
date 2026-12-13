@@ -4,32 +4,29 @@
 
 #include <windows.h>
 
-// The OpenGL 1.1 functions the framework uses, which opengl32.dll exports, so they are called directly.
-extern "C"
-{
-    WINGDIAPI void           APIENTRY glBlendFunc(graphics::opengl::GLenum source_factor, graphics::opengl::GLenum destination_factor);
-    WINGDIAPI void           APIENTRY glClear(graphics::opengl::GLbitfield mask);
-    WINGDIAPI void           APIENTRY glClearColor(graphics::opengl::GLclampf red, graphics::opengl::GLclampf green, graphics::opengl::GLclampf blue, graphics::opengl::GLclampf alpha);
-    WINGDIAPI void           APIENTRY glDeleteTextures(graphics::opengl::GLsizei count, const graphics::opengl::GLuint* textures);
-    WINGDIAPI void           APIENTRY glDisable(graphics::opengl::GLenum capability);
-    WINGDIAPI void           APIENTRY glDrawArrays(graphics::opengl::GLenum mode, graphics::opengl::GLint first, graphics::opengl::GLsizei count);
-    WINGDIAPI void           APIENTRY glDrawElements(graphics::opengl::GLenum mode, graphics::opengl::GLsizei count, graphics::opengl::GLenum type, const void* indices);
-    WINGDIAPI void           APIENTRY glEnable(graphics::opengl::GLenum capability);
-    WINGDIAPI void           APIENTRY glGetIntegerv(graphics::opengl::GLenum name, graphics::opengl::GLint* values);
-    WINGDIAPI const graphics::opengl::GLubyte* APIENTRY glGetString(graphics::opengl::GLenum name);
-    WINGDIAPI void           APIENTRY glPixelStorei(graphics::opengl::GLenum name, graphics::opengl::GLint value);
-    WINGDIAPI void           APIENTRY glViewport(graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLsizei width, graphics::opengl::GLsizei height);
-}
-
 // The callback the driver calls with each debug message (KHR_debug, core in OpenGL 4.3).
 using GLDEBUGPROC = void (APIENTRY *)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsizei length, const graphics::opengl::GLchar* message, const void* user_parameter);
 
-// The OpenGL functions above 1.1 that the framework uses. opengl32.dll only exports OpenGL 1.1,
-// so these are loaded from the driver. An OpenGL context must be current when this is created.
+// The OpenGL functions the framework uses. Those above 1.1 come from the driver, and the OpenGL 1.1 ones from
+// opengl32.dll, which exports them itself. An OpenGL context must be current when this is created.
 class OpenGLFunctions
 {
 public:
     OpenGLFunctions();
+
+    // OpenGL 1.1.
+    void                             (APIENTRY *blend_func)(graphics::opengl::GLenum source_factor, graphics::opengl::GLenum destination_factor);
+    void                             (APIENTRY *clear)(graphics::opengl::GLbitfield mask);
+    void                             (APIENTRY *clear_color)(graphics::opengl::GLclampf red, graphics::opengl::GLclampf green, graphics::opengl::GLclampf blue, graphics::opengl::GLclampf alpha);
+    void                             (APIENTRY *delete_textures)(graphics::opengl::GLsizei count, const graphics::opengl::GLuint* textures);
+    void                             (APIENTRY *disable)(graphics::opengl::GLenum capability);
+    void                             (APIENTRY *draw_arrays)(graphics::opengl::GLenum mode, graphics::opengl::GLint first, graphics::opengl::GLsizei count);
+    void                             (APIENTRY *draw_elements)(graphics::opengl::GLenum mode, graphics::opengl::GLsizei count, graphics::opengl::GLenum type, const void* indices);
+    void                             (APIENTRY *enable)(graphics::opengl::GLenum capability);
+    void                             (APIENTRY *get_integer_v)(graphics::opengl::GLenum name, graphics::opengl::GLint* values);
+    const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
+    void                             (APIENTRY *pixel_store_i)(graphics::opengl::GLenum name, graphics::opengl::GLint value);
+    void                             (APIENTRY *viewport)(graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLsizei width, graphics::opengl::GLsizei height);
 
     graphics::opengl::GLuint (APIENTRY *create_shader)(graphics::opengl::GLenum type);
     void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLsizei count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);

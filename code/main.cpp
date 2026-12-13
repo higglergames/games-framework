@@ -87,16 +87,17 @@ int main(const int argc, char* argv[])
             }
         };
 
-        std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(graphics::opengl::GL_VERSION)));
-        std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(graphics::opengl::GL_RENDERER)));
-
         const OpenGLFunctions opengl;
+        const Commands        commands { opengl };
+
+        std::println("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
+        std::println("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
 
         // In Debug builds, OpenGL mistakes are printed as they happen, and break into an attached debugger.
         const OpenGLDebugOutput opengl_debug_output { opengl };
 
         graphics::opengl::GLint samples = 0;
-        glGetIntegerv(graphics::opengl::GL_SAMPLES, &samples);
+        opengl.get_integer_v(graphics::opengl::GL_SAMPLES, &samples);
         std::println("Samples {}", samples);
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";
@@ -109,7 +110,7 @@ int main(const int argc, char* argv[])
 
         // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended
         // into what is behind.
-        const Pipeline overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
+        const Pipeline overlay_pipeline { opengl, { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
 
         SplashScreen splash { opengl, executable_directory() / "splash" / "logo.png", { } };
 
@@ -459,14 +460,14 @@ int main(const int argc, char* argv[])
 
         Wanderer wanderer { scene.objects().back() };
 
-        const Pipeline pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
+        const Pipeline pipeline { opengl, { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
         // Outlines show through whatever is in front of them.
-        const Pipeline outline_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
+        const Pipeline outline_pipeline { opengl, { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
 
         // The gizmo is drawn over a cleared depth buffer, so it shows in front of the scene while its own handles
         // still hide each other. Its rings are seen from inside too, so no faces are culled.
-        const Pipeline gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
+        const Pipeline gizmo_pipeline { opengl, { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
 
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
@@ -869,8 +870,8 @@ int main(const int argc, char* argv[])
             Framebuffer::bind_window(opengl, window_events.width(), window_events.height());
 
             // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
-            glClearColor(0.434f, 0.554f, 0.729f, 1.0f);
-            Commands::clear(ClearBuffer::Color | ClearBuffer::Depth);
+            commands.set_clear_color({ .r = 0.434f, .g = 0.554f, .b = 0.729f }, 1.0f);
+            commands.clear(ClearBuffer::Color | ClearBuffer::Depth);
 
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
@@ -892,7 +893,7 @@ int main(const int argc, char* argv[])
             if (selected != nullptr)
             {
                 gizmo_pipeline.apply();
-                Commands::clear(ClearBuffer::Depth);
+                commands.clear(ClearBuffer::Depth);
 
                 gizmo.draw(renderer, camera, *selected);
             }
