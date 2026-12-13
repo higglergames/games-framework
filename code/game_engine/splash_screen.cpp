@@ -1,8 +1,8 @@
 #include "splash_screen.hpp"
 
 #include "binary_file.hpp"
-#include "commands.hpp"
 #include "png_file.hpp"
+#include "graphics/opengl/commands.hpp"
 
 // Two triangles.
 constexpr graphics::opengl::GLsizei QUAD_VERTICES = 6;
@@ -28,7 +28,6 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_vertex_array(opengl)
     , m_splash_buffer(opengl, ShaderBindings::SPLASH_BLOCK)
-    , m_commands(opengl)
 {
 }
 
@@ -143,5 +142,5 @@ void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximu
         .textured  = textured ? 1 : 0
     });
 
-    m_commands.draw(Primitive::Triangles, QUAD_VERTICES);
+    graphics::opengl::Commands::draw_vertices(graphics::opengl::primitive::triangles, QUAD_VERTICES);
 }

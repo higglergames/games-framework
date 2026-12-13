@@ -1,6 +1,6 @@
 #include "text_renderer.hpp"
 
-#include "commands.hpp"
+#include "graphics/opengl/commands.hpp"
 
 constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
 constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
@@ -14,7 +14,6 @@ TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settin
     : m_opengl(opengl)
     , m_vertex_array(opengl)
     , m_text_buffer(opengl, ShaderBindings::TEXT_BLOCK)
-    , m_commands(opengl)
 {
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(text_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(text_vertex, texture_coordinate));
@@ -81,7 +80,7 @@ void TextRenderer::draw()
         {
             run.font->bind(ShaderBindings::FONT_ATLAS_UNIT);
 
-            m_commands.draw_indexed(Primitive::Triangles, static_cast<graphics::opengl::GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_glyph * INDICES_PER_QUAD));
+            graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, static_cast<graphics::opengl::GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_glyph * INDICES_PER_QUAD));
         }
     }
 

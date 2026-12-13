@@ -3,7 +3,6 @@
 #include "camera.hpp"
 #include "camera_timeline.hpp"
 #include "checkbox.hpp"
-#include "commands.hpp"
 #include "font_atlas.hpp"
 #include "framebuffer.hpp"
 #include "gizmo.hpp"
@@ -30,6 +29,7 @@
 #include "text_renderer.hpp"
 #include "game/options_menu.hpp"
 #include "game/wanderer.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
@@ -88,7 +88,6 @@ int main(const int argc, char* argv[])
         };
 
         const OpenGLFunctions opengl;
-        const Commands        commands { opengl };
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
@@ -576,7 +575,7 @@ int main(const int argc, char* argv[])
         {
             const math::aabb& bounds = object.bounds();
 
-            renderer.draw_unlit(box_edges, Primitive::Lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+            renderer.draw_unlit(box_edges, graphics::opengl::primitive::lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
         };
 
         // Everything is loaded, so the splash screen can fade out into the scene once it has been up long enough.
@@ -870,8 +869,8 @@ int main(const int argc, char* argv[])
             Framebuffer::bind_window(opengl, window_events.width(), window_events.height());
 
             // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
-            commands.set_clear_color({ .r = 0.434f, .g = 0.554f, .b = 0.729f }, 1.0f);
-            commands.clear(ClearBuffer::Color | ClearBuffer::Depth);
+            graphics::opengl::Commands::clear_color(0.434f, 0.554f, 0.729f, 1.0f);
+            graphics::opengl::Commands::clear(graphics::opengl::clear_buffer::color | graphics::opengl::clear_buffer::depth);
 
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
@@ -893,7 +892,7 @@ int main(const int argc, char* argv[])
             if (selected != nullptr)
             {
                 gizmo_pipeline.apply();
-                commands.clear(ClearBuffer::Depth);
+                graphics::opengl::Commands::clear(graphics::opengl::clear_buffer::depth);
 
                 gizmo.draw(renderer, camera, *selected);
             }

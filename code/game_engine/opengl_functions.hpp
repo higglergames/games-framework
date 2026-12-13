@@ -1,11 +1,12 @@
 #pragma once
 
 #include "graphics/opengl/constants.hpp"
+#include "graphics/opengl/functions.hpp"
 
 #include <windows.h>
 
 // The callback the driver calls with each debug message (KHR_debug, core in OpenGL 4.3).
-using GLDEBUGPROC = void (APIENTRY *)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsizei length, const graphics::opengl::GLchar* message, const void* user_parameter);
+using GLDEBUGPROC = void (APIENTRY*)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsizei length, const graphics::opengl::GLchar* message, const void* user_parameter);
 
 // The OpenGL functions the framework uses. Those above 1.1 come from the driver, and the OpenGL 1.1 ones from
 // opengl32.dll, which exports them itself. An OpenGL context must be current when this is created.
@@ -16,17 +17,12 @@ public:
 
     // OpenGL 1.1.
     void                             (APIENTRY *blend_func)(graphics::opengl::GLenum source_factor, graphics::opengl::GLenum destination_factor);
-    void                             (APIENTRY *clear)(graphics::opengl::GLbitfield mask);
-    void                             (APIENTRY *clear_color)(graphics::opengl::GLclampf red, graphics::opengl::GLclampf green, graphics::opengl::GLclampf blue, graphics::opengl::GLclampf alpha);
     void                             (APIENTRY *delete_textures)(graphics::opengl::GLsizei count, const graphics::opengl::GLuint* textures);
     void                             (APIENTRY *disable)(graphics::opengl::GLenum capability);
-    void                             (APIENTRY *draw_arrays)(graphics::opengl::GLenum mode, graphics::opengl::GLint first, graphics::opengl::GLsizei count);
-    void                             (APIENTRY *draw_elements)(graphics::opengl::GLenum mode, graphics::opengl::GLsizei count, graphics::opengl::GLenum type, const void* indices);
     void                             (APIENTRY *enable)(graphics::opengl::GLenum capability);
     void                             (APIENTRY *get_integer_v)(graphics::opengl::GLenum name, graphics::opengl::GLint* values);
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
     void                             (APIENTRY *pixel_store_i)(graphics::opengl::GLenum name, graphics::opengl::GLint value);
-    void                             (APIENTRY *viewport)(graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLsizei width, graphics::opengl::GLsizei height);
 
     graphics::opengl::GLuint (APIENTRY *create_shader)(graphics::opengl::GLenum type);
     void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLsizei count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);

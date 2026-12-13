@@ -1,7 +1,6 @@
 #pragma once
 
 #include "buffer.hpp"
-#include "commands.hpp"
 #include "opengl_functions.hpp"
 #include "text_layout.hpp"
 #include "uniform_buffer.hpp"
@@ -100,6 +99,4 @@ private:
 
     VertexArray               m_vertex_array;
     UniformBuffer<text_block> m_text_buffer;
-
-    Commands m_commands;
 };

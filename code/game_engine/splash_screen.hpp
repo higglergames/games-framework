@@ -1,6 +1,5 @@
 #pragma once
 
-#include "commands.hpp"
 #include "opengl_functions.hpp"
 #include "texture.hpp"
 #include "texture_sampler.hpp"
@@ -9,6 +8,7 @@
 #include "vertex_array.hpp"
 #include "core/rgb.hpp"
 #include "core/vec2.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "platforms/window_input.hpp"
 
 // Where a SplashScreen is in its showing.
@@ -129,6 +129,4 @@ private:
     VertexArray m_vertex_array;
 
     UniformBuffer<splash_block> m_splash_buffer;
-
-    Commands m_commands;
 };

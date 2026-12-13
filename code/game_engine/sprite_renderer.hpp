@@ -1,12 +1,12 @@
 #pragma once
 
 #include "buffer.hpp"
-#include "commands.hpp"
 #include "opengl_functions.hpp"
 #include "sprite_atlas.hpp"
 #include "uniform_buffer.hpp"
 #include "vertex_array.hpp"
 #include "core/vec2.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
 
 // Draws sprites from SpriteAtlases flat on the screen, placed in window pixels, as one textured quad each. Use it
@@ -132,6 +132,4 @@ private:
 
     VertexArray                 m_vertex_array;
     UniformBuffer<sprite_block> m_sprite_buffer;
-
-    Commands m_commands;
 };

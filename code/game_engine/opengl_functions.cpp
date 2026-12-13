@@ -35,17 +35,17 @@ namespace
 OpenGLFunctions::OpenGLFunctions()
 {
     load(blend_func,      "glBlendFunc");
-    load(clear,           "glClear");
-    load(clear_color,     "glClearColor");
+    load(graphics::opengl::glClear,      "glClear");
+    load(graphics::opengl::glClearColor, "glClearColor");
     load(delete_textures, "glDeleteTextures");
     load(disable,         "glDisable");
-    load(draw_arrays,     "glDrawArrays");
-    load(draw_elements,   "glDrawElements");
+    load(graphics::opengl::glDrawArrays, "glDrawArrays");
+    load(graphics::opengl::glDrawElements, "glDrawElements");
     load(enable,          "glEnable");
     load(get_integer_v,   "glGetIntegerv");
     load(get_string,      "glGetString");
     load(pixel_store_i,   "glPixelStorei");
-    load(viewport,        "glViewport");
+    load(graphics::opengl::glViewport, "glViewport");
 
     load(create_shader,        "glCreateShader");
     load(shader_source,        "glShaderSource");

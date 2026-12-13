@@ -1,18 +1,17 @@
 #pragma once
 
 #include "camera.hpp"
-#include "commands.hpp"
 #include "directional_light.hpp"
 #include "material.hpp"
-#include "mathematics/mat4.hpp"
-#include "core/rgb.hpp"
-#include "mathematics/vec3.hpp"
 #include "mesh.hpp"
 #include "opengl_functions.hpp"
 #include "scene.hpp"
-#include "scene_object.hpp"
 #include "shadow_map.hpp"
 #include "uniform_buffer.hpp"
+#include "core/rgb.hpp"
+#include "graphics/opengl/commands.hpp"
+#include "mathematics/mat4.hpp"
+#include "mathematics/vec3.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
 // Camera, Model, Light and Material binding points in ShaderBindings.
@@ -42,7 +41,7 @@ public:
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_unlit(const Mesh& mesh, Primitive primitive, const core::rgb& color, const math::mat4& model) const;
+    void draw_unlit(const Mesh& mesh, graphics::opengl::primitive primitive, const core::rgb& color, const math::mat4& model) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
@@ -95,6 +94,4 @@ private:
     UniformBuffer<model_block>    m_model_buffer;
     UniformBuffer<light_block>    m_light_buffer;
     UniformBuffer<material_block> m_material_buffer;
-
-    Commands m_commands;
 };
