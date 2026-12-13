@@ -1,5 +1,7 @@
 #include "audio.hpp"
 
+#include "core/constants.hpp"
+
 namespace
 {
     // Decoded music frames played are dropped from the front once there are this many.
@@ -318,7 +320,7 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
 std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
 {
     // An equal-power pan: a quarter circle from the left to the right.
-    const float angle = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * std::numbers::pi_v<float> / 4.0f;
+    const float angle = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * core::pi / 4.0f;
 
     return { volume * std::cos(angle) * std::numbers::sqrt2_v<float>, volume * std::sin(angle) * std::numbers::sqrt2_v<float> };
 }

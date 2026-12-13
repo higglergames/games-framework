@@ -1,5 +1,7 @@
 #include "easing.hpp"
 
+#include "core/constants.hpp"
+
 namespace
 {
     // How far Back eases overshoot: about 10%.
@@ -9,7 +11,7 @@ namespace
     constexpr float BACK_IN_OUT_OVERSHOOT = BACK_OVERSHOOT * 1.525f;
 
     // How long each of ElasticOut's swings takes, for t going from 0 to 1 over 10 units.
-    constexpr float ELASTIC_PERIOD = 2.0f * std::numbers::pi_v<float> / 3.0f;
+    constexpr float ELASTIC_PERIOD = 2.0f * core::pi / 3.0f;
 
     constexpr std::array<std::pair<Easing, std::string_view>, 16> NAMES
     {{
@@ -40,16 +42,14 @@ float Ease::apply(const Easing easing, const float t)
 {
     const float x = std::clamp(t, 0.0f, 1.0f);
 
-    constexpr float PI = std::numbers::pi_v<float>;
-
     switch (easing)
     {
         case Easing::Linear:     return x;
         case Easing::Smoothstep: return x * x * (3.0f - 2.0f * x);
 
-        case Easing::SineIn:    return 1.0f - std::cos(x * PI / 2.0f);
-        case Easing::SineOut:   return std::sin(x * PI / 2.0f);
-        case Easing::SineInOut: return (1.0f - std::cos(x * PI)) / 2.0f;
+        case Easing::SineIn:    return 1.0f - std::cos(x * core::pi / 2.0f);
+        case Easing::SineOut:   return std::sin(x * core::pi / 2.0f);
+        case Easing::SineInOut: return (1.0f - std::cos(x * core::pi)) / 2.0f;
 
         case Easing::QuadIn:    return x * x;
         case Easing::QuadOut:   return 1.0f - (1.0f - x) * (1.0f - x);

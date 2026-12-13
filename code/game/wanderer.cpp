@@ -1,5 +1,7 @@
 #include "wanderer.hpp"
 
+#include "core/constants.hpp"
+
 namespace
 {
     using seconds = std::chrono::duration<float>;
@@ -50,7 +52,7 @@ namespace
     // The same direction as an angle between -pi and pi, so turning takes the short way round.
     float wrapped(const float angle)
     {
-        return std::remainder(angle, 2.0f * std::numbers::pi_v<float>);
+        return std::remainder(angle, 2.0f * core::pi);
     }
 }
 
@@ -178,7 +180,7 @@ protected:
     {
         const float progress = std::min((context.time - m_started) / LOOK_AROUND_TIME, 1.0f);
 
-        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * std::numbers::pi_v<float> * progress);
+        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * core::pi * progress);
         m_wanderer.place(m_wanderer.feet());
 
         return progress >= 1.0f ? behaviour::NodeStatus::Success : behaviour::NodeStatus::Running;

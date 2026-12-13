@@ -27,6 +27,7 @@
 #include "text_file.hpp"
 #include "text_layout.hpp"
 #include "text_renderer.hpp"
+#include "core/constants.hpp"
 #include "game/options_menu.hpp"
 #include "game/wanderer.hpp"
 #include "graphics/opengl/commands.hpp"
@@ -793,7 +794,7 @@ int main(const int argc, char* argv[])
 
             if (star_spinning)
             {
-                star_angle = std::fmod(star_angle + star_direction * frame_seconds * star_speed * 2.0f * std::numbers::pi_v<float>, 2.0f * std::numbers::pi_v<float>);
+                star_angle = std::fmod(star_angle + star_direction * frame_seconds * star_speed * 2.0f * core::pi, 2.0f * core::pi);
             }
 
             // A drag started on the gizmo keeps the mouse until it ends, even over the interface, so it sees the
