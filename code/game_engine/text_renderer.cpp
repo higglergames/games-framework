@@ -2,9 +2,9 @@
 
 #include "commands.hpp"
 
-constexpr GLuint POSITION_LOCATION           = 0;
-constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
-constexpr GLuint COLOR_LOCATION              = 2;
+constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
+constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
+constexpr graphics::opengl::GLuint COLOR_LOCATION              = 2;
 
 // Corners of a glyph's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
@@ -80,7 +80,7 @@ void TextRenderer::draw()
         {
             run.font->bind(ShaderBindings::FONT_ATLAS_UNIT);
 
-            Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<GLsizei>(run.first_glyph * INDICES_PER_QUAD));
+            Commands::draw_indexed(Primitive::Triangles, static_cast<graphics::opengl::GLsizei>(run.glyphs * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_glyph * INDICES_PER_QUAD));
         }
     }
 

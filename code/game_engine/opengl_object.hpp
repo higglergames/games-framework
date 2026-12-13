@@ -17,7 +17,7 @@ public:
     OpenGLObject(const OpenGLObject&)            = delete;
     OpenGLObject& operator=(const OpenGLObject&) = delete;
 
-    [[nodiscard]] GLuint id() const
+    [[nodiscard]] graphics::opengl::GLuint id() const
     {
         return m_id;
     }
@@ -44,5 +44,5 @@ protected:
 
 private:
     const OpenGLFunctions& m_opengl;
-    GLuint                 m_id { };
+    graphics::opengl::GLuint                 m_id { };
 };

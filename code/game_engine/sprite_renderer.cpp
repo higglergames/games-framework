@@ -2,8 +2,8 @@
 
 #include "commands.hpp"
 
-constexpr GLuint POSITION_LOCATION           = 0;
-constexpr GLuint TEXTURE_COORDINATE_LOCATION = 1;
+constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
+constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
 
 // Corners of a sprite's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
@@ -146,7 +146,7 @@ void SpriteRenderer::draw()
         {
             run.atlas->bind(ShaderBindings::SPRITE_ATLAS_UNIT);
 
-            Commands::draw_indexed(Primitive::Triangles, static_cast<GLsizei>(run.sprites * INDICES_PER_QUAD), static_cast<GLsizei>(run.first_sprite * INDICES_PER_QUAD));
+            Commands::draw_indexed(Primitive::Triangles, static_cast<graphics::opengl::GLsizei>(run.sprites * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.first_sprite * INDICES_PER_QUAD));
         }
     }
 

@@ -14,5 +14,5 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
 # They change what the Windows headers declare.
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-# Windows, OpenGL, the audio's thread priority, and the mathematics module for core/rgb.hpp.
-target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 opengl32 ole32 avrt mathematics-module)
+# Windows, the audio's thread priority, the graphics module for OpenGL, and the mathematics module for core/rgb.hpp.
+target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 ole32 avrt graphics-module mathematics-module)

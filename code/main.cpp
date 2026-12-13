@@ -87,16 +87,16 @@ int main(const int argc, char* argv[])
             }
         };
 
-        std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
-        std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+        std::println("OpenGL {}", reinterpret_cast<const char*>(glGetString(graphics::opengl::GL_VERSION)));
+        std::println("Renderer {}", reinterpret_cast<const char*>(glGetString(graphics::opengl::GL_RENDERER)));
 
         const OpenGLFunctions opengl;
 
         // In Debug builds, OpenGL mistakes are printed as they happen, and break into an attached debugger.
         const OpenGLDebugOutput opengl_debug_output { opengl };
 
-        GLint samples = 0;
-        glGetIntegerv(GL_SAMPLES, &samples);
+        graphics::opengl::GLint samples = 0;
+        glGetIntegerv(graphics::opengl::GL_SAMPLES, &samples);
         std::println("Samples {}", samples);
 
         const std::filesystem::path shaders_directory = executable_directory() / "shaders";

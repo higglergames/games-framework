@@ -65,7 +65,7 @@ public:
     [[nodiscard]] float line_height() const;
 
     // Makes the texture and its sampler available to the shaders on this unit.
-    void bind(GLuint unit) const;
+    void bind(graphics::opengl::GLuint unit) const;
 
     // Whether it came from a cache file rather than from filling the font's glyphs.
     [[nodiscard]] bool loaded_from_cache() const;

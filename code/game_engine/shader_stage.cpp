@@ -30,19 +30,19 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType ty
 
     const std::string definitions = std::format("{}#line {}\n", ShaderBindings::glsl_definitions(), version_line + 1);
 
-    const std::array<const GLchar*, 3> parts   { version.data(), definitions.data(), body.data() };
-    const std::array<GLint, 3>         lengths { static_cast<GLint>(version.size()), static_cast<GLint>(definitions.size()), static_cast<GLint>(body.size()) };
+    const std::array<const graphics::opengl::GLchar*, 3> parts   { version.data(), definitions.data(), body.data() };
+    const std::array<graphics::opengl::GLint, 3>         lengths { static_cast<graphics::opengl::GLint>(version.size()), static_cast<graphics::opengl::GLint>(definitions.size()), static_cast<graphics::opengl::GLint>(body.size()) };
 
-    opengl.shader_source(id(), static_cast<GLsizei>(parts.size()), parts.data(), lengths.data());
+    opengl.shader_source(id(), static_cast<graphics::opengl::GLsizei>(parts.size()), parts.data(), lengths.data());
     opengl.compile_shader(id());
 
-    GLint compiled = GL_FALSE;
-    opengl.get_shader_iv(id(), GL_COMPILE_STATUS, &compiled);
+    graphics::opengl::GLint compiled = graphics::opengl::GL_FALSE;
+    opengl.get_shader_iv(id(), graphics::opengl::GL_COMPILE_STATUS, &compiled);
 
-    if (compiled == GL_FALSE)
+    if (compiled == graphics::opengl::GL_FALSE)
     {
-        GLint log_length = 0;
-        opengl.get_shader_iv(id(), GL_INFO_LOG_LENGTH, &log_length);
+        graphics::opengl::GLint log_length = 0;
+        opengl.get_shader_iv(id(), graphics::opengl::GL_INFO_LOG_LENGTH, &log_length);
 
         std::string log(static_cast<std::size_t>(log_length), '\0');
         opengl.get_shader_info_log(id(), log_length, nullptr, log.data());
@@ -52,12 +52,12 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType ty
     }
 }
 
-GLuint ShaderStage::create(const OpenGLFunctions& opengl, const ShaderStageType type)
+graphics::opengl::GLuint ShaderStage::create(const OpenGLFunctions& opengl, const ShaderStageType type)
 {
-    return opengl.create_shader(static_cast<GLenum>(type));
+    return opengl.create_shader(static_cast<graphics::opengl::GLenum>(type));
 }
 
-void ShaderStage::destroy(const OpenGLFunctions& opengl, const GLuint id)
+void ShaderStage::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
 {
     opengl.delete_shader(id);
 }

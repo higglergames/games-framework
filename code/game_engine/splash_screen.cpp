@@ -5,7 +5,7 @@
 #include "png_file.hpp"
 
 // Two triangles.
-constexpr GLsizei QUAD_VERTICES = 6;
+constexpr graphics::opengl::GLsizei QUAD_VERTICES = 6;
 
 namespace
 {

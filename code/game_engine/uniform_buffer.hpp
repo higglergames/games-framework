@@ -11,11 +11,11 @@ template <typename Block>
 class UniformBuffer
 {
 public:
-    UniformBuffer(const OpenGLFunctions& opengl, const GLuint binding)
+    UniformBuffer(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
         : m_claim(binding)
         , m_buffer(opengl, as_bytes(Block { }), BufferStorage::Dynamic)
     {
-        opengl.bind_buffer_base(GL_UNIFORM_BUFFER, binding, m_buffer.id());
+        opengl.bind_buffer_base(graphics::opengl::GL_UNIFORM_BUFFER, binding, m_buffer.id());
     }
 
     void set(const Block& block) const

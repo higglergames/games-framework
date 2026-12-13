@@ -22,11 +22,11 @@ public:
     [[nodiscard]] bool enabled() const;
 
 private:
-    static void APIENTRY on_message(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* user_parameter);
+    static void APIENTRY on_message(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsizei length, const graphics::opengl::GLchar* message, const void* user_parameter);
 
-    [[nodiscard]] static std::string_view source_name(GLenum source);
-    [[nodiscard]] static std::string_view type_name(GLenum type);
-    [[nodiscard]] static std::string_view severity_name(GLenum severity);
+    [[nodiscard]] static std::string_view source_name(graphics::opengl::GLenum source);
+    [[nodiscard]] static std::string_view type_name(graphics::opengl::GLenum type);
+    [[nodiscard]] static std::string_view severity_name(graphics::opengl::GLenum severity);
 
     const OpenGLFunctions& m_opengl;
     bool                   m_enabled { };

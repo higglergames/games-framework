@@ -15,17 +15,17 @@ Renderbuffer::Renderbuffer(const OpenGLFunctions& opengl, const settings& settin
     }
 
     // OpenGL counts a renderbuffer without multisampling as 0 samples.
-    const GLsizei samples = m_settings.samples > 1 ? m_settings.samples : 0;
+    const graphics::opengl::GLsizei samples = m_settings.samples > 1 ? m_settings.samples : 0;
 
-    opengl.named_renderbuffer_storage_multisample(id(), samples, static_cast<GLenum>(m_settings.format), m_settings.width, m_settings.height);
+    opengl.named_renderbuffer_storage_multisample(id(), samples, static_cast<graphics::opengl::GLenum>(m_settings.format), m_settings.width, m_settings.height);
 }
 
-GLsizei Renderbuffer::width() const
+graphics::opengl::GLsizei Renderbuffer::width() const
 {
     return m_settings.width;
 }
 
-GLsizei Renderbuffer::height() const
+graphics::opengl::GLsizei Renderbuffer::height() const
 {
     return m_settings.height;
 }
@@ -35,15 +35,15 @@ RenderbufferFormat Renderbuffer::format() const
     return m_settings.format;
 }
 
-GLuint Renderbuffer::create(const OpenGLFunctions& opengl)
+graphics::opengl::GLuint Renderbuffer::create(const OpenGLFunctions& opengl)
 {
-    GLuint id = 0;
+    graphics::opengl::GLuint id = 0;
     opengl.create_renderbuffers(1, &id);
 
     return id;
 }
 
-void Renderbuffer::destroy(const OpenGLFunctions& opengl, const GLuint id)
+void Renderbuffer::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
 {
     opengl.delete_renderbuffers(1, &id);
 }

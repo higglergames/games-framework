@@ -15,6 +15,6 @@ public:
 private:
     friend class OpenGLObject<ShaderProgram>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 };

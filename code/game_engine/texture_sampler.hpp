@@ -14,16 +14,16 @@ enum class TextureFilter
 };
 
 // What happens to texture coordinates outside 0 to 1.
-enum class TextureWrap : GLint
+enum class TextureWrap : graphics::opengl::GLint
 {
     // The texture tiles.
-    Repeat         = GL_REPEAT,
+    Repeat         = graphics::opengl::GL_REPEAT,
 
     // The texture tiles, mirrored every other time, so the tiles meet without a seam.
-    MirroredRepeat = GL_MIRRORED_REPEAT,
+    MirroredRepeat = graphics::opengl::GL_MIRRORED_REPEAT,
 
     // The edge texels stretch outwards.
-    ClampToEdge    = GL_CLAMP_TO_EDGE
+    ClampToEdge    = graphics::opengl::GL_CLAMP_TO_EDGE
 };
 
 // How the shaders read a texture: its filtering and wrapping. It is separate from the texture, so one sampler
@@ -46,11 +46,11 @@ public:
 
     // Makes the shaders read whatever texture is bound to this unit with this sampler, in place of the
     // texture's own settings.
-    void bind(GLuint unit) const;
+    void bind(graphics::opengl::GLuint unit) const;
 
 private:
     friend class OpenGLObject<TextureSampler>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 };

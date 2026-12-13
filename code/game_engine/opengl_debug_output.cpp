@@ -3,10 +3,10 @@
 OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     : m_opengl(opengl)
 {
-    GLint context_flags = 0;
-    glGetIntegerv(GL_CONTEXT_FLAGS, &context_flags);
+    graphics::opengl::GLint context_flags = 0;
+    glGetIntegerv(graphics::opengl::GL_CONTEXT_FLAGS, &context_flags);
 
-    m_enabled = (context_flags & GL_CONTEXT_FLAG_DEBUG_BIT) != 0;
+    m_enabled = (context_flags & graphics::opengl::GL_CONTEXT_FLAG_DEBUG_BIT) != 0;
 
     if (!m_enabled)
     {
@@ -14,13 +14,13 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     }
 
     // Synchronous, so the callback runs on this thread inside the call at fault, rather than later on a driver thread.
-    glEnable(GL_DEBUG_OUTPUT);
-    glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    glEnable(graphics::opengl::GL_DEBUG_OUTPUT);
+    glEnable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
 
     m_opengl.debug_message_callback(&on_message, nullptr);
 
     // Notifications are the driver describing what it did, such as where it put a buffer, not mistakes.
-    m_opengl.debug_message_control(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
+    m_opengl.debug_message_control(graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, graphics::opengl::GL_FALSE);
 
     std::println("OpenGL debug output is on");
 }
@@ -33,8 +33,8 @@ OpenGLDebugOutput::~OpenGLDebugOutput()
     }
 
     m_opengl.debug_message_callback(nullptr, nullptr);
-    glDisable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    glDisable(GL_DEBUG_OUTPUT);
+    glDisable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    glDisable(graphics::opengl::GL_DEBUG_OUTPUT);
 }
 
 bool OpenGLDebugOutput::enabled() const
@@ -42,8 +42,8 @@ bool OpenGLDebugOutput::enabled() const
     return m_enabled;
 }
 
-void APIENTRY OpenGLDebugOutput::on_message(const GLenum source, const GLenum type, const GLuint id, const GLenum severity, const GLsizei length,
-                                            const GLchar* message, const void*)
+void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLsizei length,
+                                            const graphics::opengl::GLchar* message, const void*)
 {
     // The driver calls this from inside a C API, so nothing may be thrown out of it.
     const std::string_view text = length > 0 ? std::string_view { message, static_cast<std::size_t>(length) } : std::string_view { message };
@@ -51,49 +51,49 @@ void APIENTRY OpenGLDebugOutput::on_message(const GLenum source, const GLenum ty
     std::println(stderr, "OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
 
     // Stop at the call that caused an error, while it is still on the call stack.
-    if ((type == GL_DEBUG_TYPE_ERROR || severity == GL_DEBUG_SEVERITY_HIGH) && IsDebuggerPresent())
+    if ((type == graphics::opengl::GL_DEBUG_TYPE_ERROR || severity == graphics::opengl::GL_DEBUG_SEVERITY_HIGH) && IsDebuggerPresent())
     {
         __debugbreak();
     }
 }
 
-std::string_view OpenGLDebugOutput::source_name(const GLenum source)
+std::string_view OpenGLDebugOutput::source_name(const graphics::opengl::GLenum source)
 {
     switch (source)
     {
-        case GL_DEBUG_SOURCE_API:             return "the API";
-        case GL_DEBUG_SOURCE_WINDOW_SYSTEM:   return "the window system";
-        case GL_DEBUG_SOURCE_SHADER_COMPILER: return "the shader compiler";
-        case GL_DEBUG_SOURCE_THIRD_PARTY:     return "a third party";
-        case GL_DEBUG_SOURCE_APPLICATION:     return "the application";
+        case graphics::opengl::GL_DEBUG_SOURCE_API:             return "the API";
+        case graphics::opengl::GL_DEBUG_SOURCE_WINDOW_SYSTEM:   return "the window system";
+        case graphics::opengl::GL_DEBUG_SOURCE_SHADER_COMPILER: return "the shader compiler";
+        case graphics::opengl::GL_DEBUG_SOURCE_THIRD_PARTY:     return "a third party";
+        case graphics::opengl::GL_DEBUG_SOURCE_APPLICATION:     return "the application";
         default:                              return "another source";
     }
 }
 
-std::string_view OpenGLDebugOutput::type_name(const GLenum type)
+std::string_view OpenGLDebugOutput::type_name(const graphics::opengl::GLenum type)
 {
     switch (type)
     {
-        case GL_DEBUG_TYPE_ERROR:               return "error";
-        case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: return "deprecated behaviour";
-        case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:  return "undefined behaviour";
-        case GL_DEBUG_TYPE_PORTABILITY:         return "portability issue";
-        case GL_DEBUG_TYPE_PERFORMANCE:         return "performance issue";
-        case GL_DEBUG_TYPE_MARKER:              return "marker";
-        case GL_DEBUG_TYPE_PUSH_GROUP:          return "group push";
-        case GL_DEBUG_TYPE_POP_GROUP:           return "group pop";
+        case graphics::opengl::GL_DEBUG_TYPE_ERROR:               return "error";
+        case graphics::opengl::GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: return "deprecated behaviour";
+        case graphics::opengl::GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:  return "undefined behaviour";
+        case graphics::opengl::GL_DEBUG_TYPE_PORTABILITY:         return "portability issue";
+        case graphics::opengl::GL_DEBUG_TYPE_PERFORMANCE:         return "performance issue";
+        case graphics::opengl::GL_DEBUG_TYPE_MARKER:              return "marker";
+        case graphics::opengl::GL_DEBUG_TYPE_PUSH_GROUP:          return "group push";
+        case graphics::opengl::GL_DEBUG_TYPE_POP_GROUP:           return "group pop";
         default:                                return "message";
     }
 }
 
-std::string_view OpenGLDebugOutput::severity_name(const GLenum severity)
+std::string_view OpenGLDebugOutput::severity_name(const graphics::opengl::GLenum severity)
 {
     switch (severity)
     {
-        case GL_DEBUG_SEVERITY_HIGH:         return "high";
-        case GL_DEBUG_SEVERITY_MEDIUM:       return "medium";
-        case GL_DEBUG_SEVERITY_LOW:          return "low";
-        case GL_DEBUG_SEVERITY_NOTIFICATION: return "notification";
+        case graphics::opengl::GL_DEBUG_SEVERITY_HIGH:         return "high";
+        case graphics::opengl::GL_DEBUG_SEVERITY_MEDIUM:       return "medium";
+        case graphics::opengl::GL_DEBUG_SEVERITY_LOW:          return "low";
+        case graphics::opengl::GL_DEBUG_SEVERITY_NOTIFICATION: return "notification";
         default:                             return "unknown";
     }
 }

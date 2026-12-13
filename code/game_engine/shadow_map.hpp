@@ -16,7 +16,7 @@ public:
     struct settings
     {
         // The width and height in texels. More gives sharper shadows, for more memory and drawing time.
-        GLsizei size { 2048 };
+        graphics::opengl::GLsizei size { 2048 };
     };
 
     ShadowMap(const OpenGLFunctions& opengl, const settings& settings);
@@ -34,7 +34,7 @@ public:
     void begin() const;
 
     // Makes the shadow map available to the shaders' sampler2DShadow with layout(binding = unit).
-    void bind(GLuint unit) const;
+    void bind(graphics::opengl::GLuint unit) const;
 
     // Moves world positions to the light's view, with x, y and z from -1 to 1 inside the shadow map.
     [[nodiscard]] const math::mat4& view_projection() const;

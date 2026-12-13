@@ -16,13 +16,13 @@ ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& v
     opengl.detach_shader(id(), vertex_stage.id());
     opengl.detach_shader(id(), fragment_stage.id());
 
-    GLint linked = GL_FALSE;
-    opengl.get_program_iv(id(), GL_LINK_STATUS, &linked);
+    graphics::opengl::GLint linked = graphics::opengl::GL_FALSE;
+    opengl.get_program_iv(id(), graphics::opengl::GL_LINK_STATUS, &linked);
 
-    if (linked == GL_FALSE)
+    if (linked == graphics::opengl::GL_FALSE)
     {
-        GLint log_length = 0;
-        opengl.get_program_iv(id(), GL_INFO_LOG_LENGTH, &log_length);
+        graphics::opengl::GLint log_length = 0;
+        opengl.get_program_iv(id(), graphics::opengl::GL_INFO_LOG_LENGTH, &log_length);
 
         std::string log(static_cast<std::size_t>(log_length), '\0');
         opengl.get_program_info_log(id(), log_length, nullptr, log.data());
@@ -37,12 +37,12 @@ void ShaderProgram::use() const
     opengl().use_program(id());
 }
 
-GLuint ShaderProgram::create(const OpenGLFunctions& opengl)
+graphics::opengl::GLuint ShaderProgram::create(const OpenGLFunctions& opengl)
 {
     return opengl.create_program();
 }
 
-void ShaderProgram::destroy(const OpenGLFunctions& opengl, const GLuint id)
+void ShaderProgram::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
 {
     opengl.delete_program(id);
 }

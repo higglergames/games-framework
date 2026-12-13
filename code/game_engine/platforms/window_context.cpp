@@ -1,6 +1,6 @@
 #include "window_context.hpp"
 
-#include "opengl_constants.hpp"
+#include "graphics/opengl/constants.hpp"
 
 namespace platform
 {
@@ -139,9 +139,9 @@ namespace platform
     {
         std::vector<int> attributes
         {
-            WGL_DRAW_TO_WINDOW_ARB, GL_TRUE,
-            WGL_SUPPORT_OPENGL_ARB, GL_TRUE,
-            WGL_DOUBLE_BUFFER_ARB,  GL_TRUE,
+            WGL_DRAW_TO_WINDOW_ARB, graphics::opengl::GL_TRUE,
+            WGL_SUPPORT_OPENGL_ARB, graphics::opengl::GL_TRUE,
+            WGL_DOUBLE_BUFFER_ARB,  graphics::opengl::GL_TRUE,
             WGL_ACCELERATION_ARB,   WGL_FULL_ACCELERATION_ARB,
             WGL_PIXEL_TYPE_ARB,     WGL_TYPE_RGBA_ARB,
             WGL_COLOR_BITS_ARB,     32,
@@ -149,12 +149,12 @@ namespace platform
             WGL_STENCIL_BITS_ARB,   8,
 
             // Lets the framebuffer turn the linear colors the shaders write into sRGB, once GL_FRAMEBUFFER_SRGB is on.
-            WGL_FRAMEBUFFER_SRGB_CAPABLE_ARB, GL_TRUE
+            WGL_FRAMEBUFFER_SRGB_CAPABLE_ARB, graphics::opengl::GL_TRUE
         };
 
         if (samples > 1)
         {
-            attributes.insert(attributes.end(), { WGL_SAMPLE_BUFFERS_ARB, GL_TRUE, WGL_SAMPLES_ARB, samples });
+            attributes.insert(attributes.end(), { WGL_SAMPLE_BUFFERS_ARB, graphics::opengl::GL_TRUE, WGL_SAMPLES_ARB, samples });
         }
 
         attributes.push_back(0);

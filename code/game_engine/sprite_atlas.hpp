@@ -66,7 +66,7 @@ public:
     [[nodiscard]] bool loaded_from_cache() const;
 
     // Makes the texture and its sampler available to the shaders on this unit.
-    void bind(GLuint unit) const;
+    void bind(graphics::opengl::GLuint unit) const;
 
 private:
     // A PNG file in the folder.

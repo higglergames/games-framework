@@ -246,7 +246,7 @@ bool SpriteAtlas::loaded_from_cache() const
     return m_loaded_from_cache;
 }
 
-void SpriteAtlas::bind(const GLuint unit) const
+void SpriteAtlas::bind(const graphics::opengl::GLuint unit) const
 {
     m_texture.bind(unit);
     m_sampler.bind(unit);

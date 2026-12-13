@@ -17,11 +17,11 @@ public:
     Mesh& operator=(const Mesh&) = delete;
 
     [[nodiscard]] const VertexArray& vertex_array() const;
-    [[nodiscard]] GLsizei            index_count() const;
+    [[nodiscard]] graphics::opengl::GLsizei            index_count() const;
 
 private:
     Buffer      m_vertex_buffer;
     Buffer      m_index_buffer;
     VertexArray m_vertex_array;
-    GLsizei     m_index_count { };
+    graphics::opengl::GLsizei     m_index_count { };
 };

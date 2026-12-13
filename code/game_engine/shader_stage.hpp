@@ -4,10 +4,10 @@
 #include "opengl_object.hpp"
 #include "text_file.hpp"
 
-enum class ShaderStageType : GLenum
+enum class ShaderStageType : graphics::opengl::GLenum
 {
-    Vertex   = GL_VERTEX_SHADER,
-    Fragment = GL_FRAGMENT_SHADER
+    Vertex   = graphics::opengl::GL_VERTEX_SHADER,
+    Fragment = graphics::opengl::GL_FRAGMENT_SHADER
 };
 
 // A compiled shader stage. Throws with the compiler's log if the source does not compile. The binding points and
@@ -20,6 +20,6 @@ public:
 private:
     friend class OpenGLObject<ShaderStage>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl, ShaderStageType type);
-    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl, ShaderStageType type);
+    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 };

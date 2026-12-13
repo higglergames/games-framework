@@ -5,7 +5,7 @@ namespace
     // How update() takes the pixels of a format.
     struct pixel_layout
     {
-        GLenum      format          { };
+        graphics::opengl::GLenum      format          { };
         std::size_t bytes_per_pixel { };
     };
 
@@ -15,15 +15,15 @@ namespace
         switch (format)
         {
             case TextureFormat::R8:
-                return pixel_layout { .format = GL_RED, .bytes_per_pixel = 1 };
+                return pixel_layout { .format = graphics::opengl::GL_RED, .bytes_per_pixel = 1 };
 
             case TextureFormat::Rgb8:
             case TextureFormat::Srgb8:
-                return pixel_layout { .format = GL_RGB, .bytes_per_pixel = 3 };
+                return pixel_layout { .format = graphics::opengl::GL_RGB, .bytes_per_pixel = 3 };
 
             case TextureFormat::Rgba8:
             case TextureFormat::Srgb8Alpha8:
-                return pixel_layout { .format = GL_RGBA, .bytes_per_pixel = 4 };
+                return pixel_layout { .format = graphics::opengl::GL_RGBA, .bytes_per_pixel = 4 };
 
             default:
                 return std::nullopt;
@@ -47,10 +47,10 @@ Texture::Texture(const OpenGLFunctions& opengl, const settings& settings)
 
     // Halving the larger side until it reaches 1 takes as many steps as it has binary digits.
     const auto largest_side = static_cast<unsigned int>(std::max(m_settings.width, m_settings.height));
-    const auto levels       = m_settings.mipmaps ? static_cast<GLsizei>(std::bit_width(largest_side)) : 1;
+    const auto levels       = m_settings.mipmaps ? static_cast<graphics::opengl::GLsizei>(std::bit_width(largest_side)) : 1;
 
     // The size and format are fixed from here on, which lets the driver check and lay out the texture once.
-    opengl.texture_storage_2d(id(), levels, static_cast<GLenum>(m_settings.format), m_settings.width, m_settings.height);
+    opengl.texture_storage_2d(id(), levels, static_cast<graphics::opengl::GLenum>(m_settings.format), m_settings.width, m_settings.height);
 }
 
 Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const std::span<const std::byte> pixels)
@@ -78,15 +78,15 @@ void Texture::update(const std::span<const std::byte> pixels) const
     if (layout->bytes_per_pixel == 4)
     {
         // Rows of 4-byte pixels always start on a multiple of 4 bytes, as OpenGL expects by default.
-        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, GL_UNSIGNED_BYTE, pixels.data());
+        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
     }
     else
     {
         // Rows of 1 or 3-byte pixels often don't, for example 5 pixels make 15 bytes, so the rows are read
         // packed together instead. It is a global setting, so it is put back afterwards.
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, GL_UNSIGNED_BYTE, pixels.data());
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glPixelStorei(graphics::opengl::GL_UNPACK_ALIGNMENT, 1);
+        opengl().texture_sub_image_2d(id(), 0, 0, 0, m_settings.width, m_settings.height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
+        glPixelStorei(graphics::opengl::GL_UNPACK_ALIGNMENT, 4);
     }
 
     if (m_settings.mipmaps)
@@ -95,17 +95,17 @@ void Texture::update(const std::span<const std::byte> pixels) const
     }
 }
 
-void Texture::bind(const GLuint unit) const
+void Texture::bind(const graphics::opengl::GLuint unit) const
 {
     opengl().bind_texture_unit(unit, id());
 }
 
-GLsizei Texture::width() const
+graphics::opengl::GLsizei Texture::width() const
 {
     return m_settings.width;
 }
 
-GLsizei Texture::height() const
+graphics::opengl::GLsizei Texture::height() const
 {
     return m_settings.height;
 }
@@ -115,16 +115,16 @@ TextureFormat Texture::format() const
     return m_settings.format;
 }
 
-GLuint Texture::create(const OpenGLFunctions& opengl)
+graphics::opengl::GLuint Texture::create(const OpenGLFunctions& opengl)
 {
-    GLuint id = 0;
-    opengl.create_textures(GL_TEXTURE_2D, 1, &id);
+    graphics::opengl::GLuint id = 0;
+    opengl.create_textures(graphics::opengl::GL_TEXTURE_2D, 1, &id);
 
     return id;
 }
 
 // glDeleteTextures is OpenGL 1.1, which opengl32 exports directly, so it isn't in the function table.
-void Texture::destroy([[maybe_unused]] const OpenGLFunctions& opengl, const GLuint id)
+void Texture::destroy([[maybe_unused]] const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
 {
     glDeleteTextures(1, &id);
 }

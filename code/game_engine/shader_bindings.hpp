@@ -9,19 +9,19 @@ class ShaderBindings
 {
 public:
     // Uniform block binding points, used with UniformBuffer.
-    static constexpr GLuint CAMERA_BLOCK   = 0;
-    static constexpr GLuint MODEL_BLOCK    = 1;
-    static constexpr GLuint LIGHT_BLOCK    = 2;
-    static constexpr GLuint MATERIAL_BLOCK = 3;
-    static constexpr GLuint TEXT_BLOCK     = 4;
-    static constexpr GLuint SPRITE_BLOCK   = 5;
-    static constexpr GLuint SPLASH_BLOCK   = 6;
+    static constexpr graphics::opengl::GLuint CAMERA_BLOCK   = 0;
+    static constexpr graphics::opengl::GLuint MODEL_BLOCK    = 1;
+    static constexpr graphics::opengl::GLuint LIGHT_BLOCK    = 2;
+    static constexpr graphics::opengl::GLuint MATERIAL_BLOCK = 3;
+    static constexpr graphics::opengl::GLuint TEXT_BLOCK     = 4;
+    static constexpr graphics::opengl::GLuint SPRITE_BLOCK   = 5;
+    static constexpr graphics::opengl::GLuint SPLASH_BLOCK   = 6;
 
     // Texture units, used with Texture::bind and TextureSampler::bind.
-    static constexpr GLuint SHADOW_MAP_UNIT   = 0;
-    static constexpr GLuint FONT_ATLAS_UNIT   = 1;
-    static constexpr GLuint SPRITE_ATLAS_UNIT = 2;
-    static constexpr GLuint SPLASH_LOGO_UNIT  = 3;
+    static constexpr graphics::opengl::GLuint SHADOW_MAP_UNIT   = 0;
+    static constexpr graphics::opengl::GLuint FONT_ATLAS_UNIT   = 1;
+    static constexpr graphics::opengl::GLuint SPRITE_ATLAS_UNIT = 2;
+    static constexpr graphics::opengl::GLuint SPLASH_LOGO_UNIT  = 3;
 
     // One #define line for each binding point and texture unit, for ShaderStage to put in every shader.
     [[nodiscard]] static std::string glsl_definitions();
@@ -30,7 +30,7 @@ private:
     struct binding
     {
         std::string_view name;
-        GLuint           index;
+        graphics::opengl::GLuint           index;
     };
 
     static constexpr std::array BLOCKS
@@ -79,18 +79,18 @@ private:
 class UniformBlockClaim
 {
 public:
-    explicit UniformBlockClaim(GLuint binding);
+    explicit UniformBlockClaim(graphics::opengl::GLuint binding);
     ~UniformBlockClaim();
 
     // A copy would free the binding point twice.
     UniformBlockClaim(const UniformBlockClaim&)            = delete;
     UniformBlockClaim& operator=(const UniformBlockClaim&) = delete;
 
-    [[nodiscard]] GLuint binding() const;
+    [[nodiscard]] graphics::opengl::GLuint binding() const;
 
 private:
     // The binding points held now. OpenGL is only used from the main thread.
-    static std::vector<GLuint>& claimed();
+    static std::vector<graphics::opengl::GLuint>& claimed();
 
-    GLuint m_binding;
+    graphics::opengl::GLuint m_binding;
 };

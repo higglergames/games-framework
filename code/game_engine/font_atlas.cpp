@@ -211,7 +211,7 @@ float FontAtlas::line_height() const
     return m_line_height;
 }
 
-void FontAtlas::bind(const GLuint unit) const
+void FontAtlas::bind(const graphics::opengl::GLuint unit) const
 {
     m_texture.bind(unit);
     m_sampler.bind(unit);

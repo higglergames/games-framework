@@ -4,33 +4,33 @@
 #include "opengl_object.hpp"
 
 // How the texture stores each texel.
-enum class TextureFormat : GLenum
+enum class TextureFormat : graphics::opengl::GLenum
 {
     // 8-bit red only, used as it is. For one channel masks, such as how much of each pixel a font glyph covers.
-    R8              = GL_R8,
+    R8              = graphics::opengl::GL_R8,
 
     // 8-bit red, green and blue, with or without alpha, used as they are. For data such as normal maps, masks
     // or roughness. The Rgb formats are for images without transparency, such as most model textures. Their
     // pixels are 3 bytes instead of 4, which makes the files and the pixel data smaller, though many GPUs still
     // store them with 4.
-    Rgb8            = GL_RGB8,
-    Rgba8           = GL_RGBA8,
+    Rgb8            = graphics::opengl::GL_RGB8,
+    Rgba8           = graphics::opengl::GL_RGBA8,
 
     // Like Rgb8 and Rgba8, but the color channels are in sRGB, like most images, and turned into linear color
     // when the shaders sample them, so lighting works in linear color. Alpha stays linear.
-    Srgb8           = GL_SRGB8,
-    Srgb8Alpha8     = GL_SRGB8_ALPHA8,
+    Srgb8           = graphics::opengl::GL_SRGB8,
+    Srgb8Alpha8     = graphics::opengl::GL_SRGB8_ALPHA8,
 
     // 16-bit floats for red, green, blue and alpha. For colors brighter than 1 that are drawn into a
     // Framebuffer, such as a scene lit in HDR before tone mapping.
-    Rgba16F         = GL_RGBA16F,
+    Rgba16F         = graphics::opengl::GL_RGBA16F,
 
     // Depth only, for a Framebuffer's depth that shaders read later, such as a shadow map.
-    Depth24         = GL_DEPTH_COMPONENT24,
-    Depth32F        = GL_DEPTH_COMPONENT32F,
+    Depth24         = graphics::opengl::GL_DEPTH_COMPONENT24,
+    Depth32F        = graphics::opengl::GL_DEPTH_COMPONENT32F,
 
     // Depth with an 8-bit stencil.
-    Depth24Stencil8 = GL_DEPTH24_STENCIL8
+    Depth24Stencil8 = graphics::opengl::GL_DEPTH24_STENCIL8
 };
 
 // A 2D OpenGL texture. Either filled with pixels on creation, or left empty to be drawn into as part of a
@@ -40,8 +40,8 @@ class Texture : public OpenGLObject<Texture>
 public:
     struct settings
     {
-        GLsizei width  { 1 };
-        GLsizei height { 1 };
+        graphics::opengl::GLsizei width  { 1 };
+        graphics::opengl::GLsizei height { 1 };
 
         TextureFormat format { TextureFormat::Srgb8Alpha8 };
 
@@ -64,17 +64,17 @@ public:
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
     // Bind a TextureSampler to the same unit to set how it is read.
-    void bind(GLuint unit) const;
+    void bind(graphics::opengl::GLuint unit) const;
 
-    [[nodiscard]] GLsizei        width() const;
-    [[nodiscard]] GLsizei       height() const;
+    [[nodiscard]] graphics::opengl::GLsizei        width() const;
+    [[nodiscard]] graphics::opengl::GLsizei       height() const;
     [[nodiscard]] TextureFormat format() const;
 
 private:
     friend class OpenGLObject<Texture>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 
     settings m_settings;
 };

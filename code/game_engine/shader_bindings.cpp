@@ -17,7 +17,7 @@ std::string ShaderBindings::glsl_definitions()
     return definitions;
 }
 
-UniformBlockClaim::UniformBlockClaim(const GLuint binding)
+UniformBlockClaim::UniformBlockClaim(const graphics::opengl::GLuint binding)
     : m_binding(binding)
 {
     if (std::ranges::contains(claimed(), binding))
@@ -33,14 +33,14 @@ UniformBlockClaim::~UniformBlockClaim()
     std::erase(claimed(), m_binding);
 }
 
-GLuint UniformBlockClaim::binding() const
+graphics::opengl::GLuint UniformBlockClaim::binding() const
 {
     return m_binding;
 }
 
-std::vector<GLuint>& UniformBlockClaim::claimed()
+std::vector<graphics::opengl::GLuint>& UniformBlockClaim::claimed()
 {
-    static std::vector<GLuint> bindings;
+    static std::vector<graphics::opengl::GLuint> bindings;
 
     return bindings;
 }

@@ -10,17 +10,17 @@ class VertexArray : public OpenGLObject<VertexArray>
 public:
     explicit VertexArray(const OpenGLFunctions& opengl);
 
-    void set_vertex_buffer(const Buffer& buffer, GLsizei stride) const;
+    void set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsizei stride) const;
     void set_index_buffer(const Buffer& buffer) const;
 
     // A vertex attribute of float components, read at offset bytes into each vertex.
-    void add_float_attribute(GLuint location, GLint components, GLuint offset) const;
+    void add_float_attribute(graphics::opengl::GLuint location, graphics::opengl::GLint components, graphics::opengl::GLuint offset) const;
 
     void bind() const;
 
 private:
     friend class OpenGLObject<VertexArray>;
 
-    [[nodiscard]] static GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, GLuint id);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
+    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 };

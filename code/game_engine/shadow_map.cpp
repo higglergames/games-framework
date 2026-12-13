@@ -41,7 +41,7 @@ void ShadowMap::begin() const
     Commands::clear(ClearBuffer::Depth);
 }
 
-void ShadowMap::bind(const GLuint unit) const
+void ShadowMap::bind(const graphics::opengl::GLuint unit) const
 {
     m_depth.bind(unit);
     m_sampler.bind(unit);
