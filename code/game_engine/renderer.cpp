@@ -39,7 +39,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const model_bloc
 
     mesh.vertex_array().bind();
 
-    graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, mesh.index_count(), 0);
+    graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, 0, mesh.index_count());
 }
 
 void Renderer::draw(const SceneObject& object) const
@@ -68,5 +68,5 @@ void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::primitive pr
 
     mesh.vertex_array().bind();
 
-    graphics::opengl::Commands::draw_elements(primitive, mesh.index_count(), 0);
+    graphics::opengl::Commands::draw_elements(primitive, 0, mesh.index_count());
 }

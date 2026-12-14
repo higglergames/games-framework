@@ -142,5 +142,5 @@ void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximu
         .textured  = textured ? 1 : 0
     });
 
-    graphics::opengl::Commands::draw_vertices(graphics::opengl::primitive::triangles, QUAD_VERTICES);
+    graphics::opengl::Commands::draw_vertices(graphics::opengl::primitive::triangles, 0, QUAD_VERTICES);
 }
