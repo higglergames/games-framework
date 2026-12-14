@@ -40,8 +40,8 @@ class Texture : public OpenGLObject<Texture>
 public:
     struct settings
     {
-        graphics::opengl::GLsizei width  { 1 };
-        graphics::opengl::GLsizei height { 1 };
+        graphics::opengl::GLsize width  { 1 };
+        graphics::opengl::GLsize height { 1 };
 
         TextureFormat format { TextureFormat::Srgb8Alpha8 };
 
@@ -66,9 +66,9 @@ public:
     // Bind a TextureSampler to the same unit to set how it is read.
     void bind(graphics::opengl::GLuint unit) const;
 
-    [[nodiscard]] graphics::opengl::GLsizei        width() const;
-    [[nodiscard]] graphics::opengl::GLsizei       height() const;
-    [[nodiscard]] TextureFormat format() const;
+    [[nodiscard]] graphics::opengl::GLsize  width() const;
+    [[nodiscard]] graphics::opengl::GLsize height() const;
+    [[nodiscard]] TextureFormat            format() const;
 
 private:
     friend class OpenGLObject<Texture>;

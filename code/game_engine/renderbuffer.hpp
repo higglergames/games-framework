@@ -22,20 +22,20 @@ class Renderbuffer : public OpenGLObject<Renderbuffer>
 public:
     struct settings
     {
-        graphics::opengl::GLsizei width  { 1 };
-        graphics::opengl::GLsizei height { 1 };
+        graphics::opengl::GLsize width  { 1 };
+        graphics::opengl::GLsize height { 1 };
 
         RenderbufferFormat format { RenderbufferFormat::Rgba8 };
 
         // Samples per pixel for multisample anti-aliasing. 1 turns it off. Every attachment of a framebuffer
         // needs the same number.
-        graphics::opengl::GLsizei samples { 1 };
+        graphics::opengl::GLsize samples { 1 };
     };
 
     Renderbuffer(const OpenGLFunctions& opengl, const settings& settings);
 
-    [[nodiscard]] graphics::opengl::GLsizei            width() const;
-    [[nodiscard]] graphics::opengl::GLsizei            height() const;
+    [[nodiscard]] graphics::opengl::GLsize            width() const;
+    [[nodiscard]] graphics::opengl::GLsize            height() const;
     [[nodiscard]] RenderbufferFormat format() const;
 
 private:

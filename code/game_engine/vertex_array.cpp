@@ -10,7 +10,7 @@ VertexArray::VertexArray(const OpenGLFunctions& opengl)
 {
 }
 
-void VertexArray::set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsizei stride) const
+void VertexArray::set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsize stride) const
 {
     opengl().vertex_array_vertex_buffer(id(), BINDING, buffer.id(), 0, stride);
 }

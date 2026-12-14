@@ -39,7 +39,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const model_bloc
 
     mesh.vertex_array().bind();
 
-    graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, 0, mesh.index_count());
+    graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, 0, mesh.index_count());
 }
 
 void Renderer::draw(const SceneObject& object) const
@@ -61,7 +61,7 @@ void Renderer::draw(const Scene& scene) const
     }
 }
 
-void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::primitive primitive, const core::rgb& color, const math::mat4& model) const
+void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model) const
 {
     m_model_buffer.set({ .model = model });
     m_material_buffer.set({ .diffuse = color });

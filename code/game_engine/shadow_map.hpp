@@ -17,7 +17,7 @@ public:
     struct settings
     {
         // The width and height in texels. More gives sharper shadows, for more memory and drawing time.
-        graphics::opengl::GLsizei size { 2048 };
+        graphics::opengl::GLsize size { 2048 };
     };
 
     ShadowMap(const OpenGLFunctions& opengl, const settings& settings);

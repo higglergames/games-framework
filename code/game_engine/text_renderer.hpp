@@ -10,7 +10,7 @@
 #include "mathematics/mat4.hpp"
 
 // Draws text flat on the screen, placed in window pixels, as one textured quad per glyph. Use it with the text
-// shaders, and a Pipeline with alpha blending and no depth test, after the scene.
+// shaders, and a PipelineState with alpha blending and no depth test, after the scene.
 //
 // Text is gathered over the frame with add() and drawn all at once by draw(), in one draw call for each font,
 // since each glyph's color is in its vertices. The glyphs come from TextLayouts, laid out once, so adding text is

@@ -146,7 +146,7 @@ void SpriteRenderer::draw()
         {
             run.atlas->bind(ShaderBindings::SPRITE_ATLAS_UNIT);
 
-            graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_sprite * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.sprites * INDICES_PER_QUAD));
+            graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_sprite * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.sprites * INDICES_PER_QUAD));
         }
     }
 

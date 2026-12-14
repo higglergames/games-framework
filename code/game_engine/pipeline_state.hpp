@@ -1,9 +1,7 @@
 #pragma once
 
-#include "opengl_functions.hpp"
-
 // The fixed-function render state used while drawing.
-class Pipeline
+class PipelineState
 {
 public:
     struct settings
@@ -24,13 +22,11 @@ public:
         bool alpha_blending { };
     };
 
-    Pipeline(const OpenGLFunctions& opengl, const settings& settings);
+    explicit PipelineState(const settings& settings);
 
     // Sets the OpenGL state to match these settings.
     void apply() const;
 
 private:
-    const OpenGLFunctions& m_opengl;
-
     settings m_settings;
 };

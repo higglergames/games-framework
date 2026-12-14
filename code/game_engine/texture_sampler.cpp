@@ -16,8 +16,8 @@ TextureSampler::TextureSampler(const OpenGLFunctions& opengl, const settings& se
     opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_MIN_FILTER, nearest ? graphics::opengl::GL_NEAREST_MIPMAP_NEAREST : graphics::opengl::GL_LINEAR_MIPMAP_LINEAR);
     opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_MAG_FILTER, nearest ? graphics::opengl::GL_NEAREST : graphics::opengl::GL_LINEAR);
 
-    opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_WRAP_S, static_cast<graphics::opengl::GLint>(settings.wrap));
-    opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_WRAP_T, static_cast<graphics::opengl::GLint>(settings.wrap));
+    opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_WRAP_S, std::to_underlying(settings.wrap));
+    opengl.sampler_parameter_i(id(), graphics::opengl::GL_TEXTURE_WRAP_T, std::to_underlying(settings.wrap));
 
     if (settings.compare_depth)
     {

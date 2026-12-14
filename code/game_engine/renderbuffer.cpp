@@ -15,17 +15,17 @@ Renderbuffer::Renderbuffer(const OpenGLFunctions& opengl, const settings& settin
     }
 
     // OpenGL counts a renderbuffer without multisampling as 0 samples.
-    const graphics::opengl::GLsizei samples = m_settings.samples > 1 ? m_settings.samples : 0;
+    const graphics::opengl::GLsize samples = m_settings.samples > 1 ? m_settings.samples : 0;
 
-    opengl.named_renderbuffer_storage_multisample(id(), samples, static_cast<graphics::opengl::GLenum>(m_settings.format), m_settings.width, m_settings.height);
+    opengl.named_renderbuffer_storage_multisample(id(), samples, std::to_underlying(m_settings.format), m_settings.width, m_settings.height);
 }
 
-graphics::opengl::GLsizei Renderbuffer::width() const
+graphics::opengl::GLsize Renderbuffer::width() const
 {
     return m_settings.width;
 }
 
-graphics::opengl::GLsizei Renderbuffer::height() const
+graphics::opengl::GLsize Renderbuffer::height() const
 {
     return m_settings.height;
 }

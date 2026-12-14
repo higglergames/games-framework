@@ -41,7 +41,7 @@ public:
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_unlit(const Mesh& mesh, graphics::opengl::primitive primitive, const core::rgb& color, const math::mat4& model) const;
+    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model) const;
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float

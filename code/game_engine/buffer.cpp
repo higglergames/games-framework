@@ -3,12 +3,12 @@
 Buffer::Buffer(const OpenGLFunctions& opengl, const std::span<const std::byte> data, const BufferStorage storage)
     : OpenGLObject(opengl)
 {
-    opengl.named_buffer_storage(id(), static_cast<graphics::opengl::GLsizeiptr>(data.size()), data.data(), static_cast<graphics::opengl::GLbitfield>(storage));
+    opengl.named_buffer_storage(id(), static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data(), std::to_underlying(storage));
 }
 
 void Buffer::update(const std::span<const std::byte> data, const graphics::opengl::GLintptr offset) const
 {
-    opengl().named_buffer_sub_data(id(), offset, static_cast<graphics::opengl::GLsizeiptr>(data.size()), data.data());
+    opengl().named_buffer_sub_data(id(), offset, static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data());
 }
 
 graphics::opengl::GLuint Buffer::create(const OpenGLFunctions& opengl)

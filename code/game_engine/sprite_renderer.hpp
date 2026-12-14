@@ -10,7 +10,7 @@
 #include "mathematics/mat4.hpp"
 
 // Draws sprites from SpriteAtlases flat on the screen, placed in window pixels, as one textured quad each. Use it
-// with the sprite shaders, and a Pipeline with alpha blending and no depth test.
+// with the sprite shaders, and a PipelineState with alpha blending and no depth test.
 //
 // Sprites are gathered with add() and add_sliced() and drawn all at once by draw(), in one draw call for each run
 // of sprites from the same atlas. Sprites added later cover the earlier ones. When everything added is the same as

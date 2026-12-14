@@ -39,7 +39,7 @@ void ShadowMap::begin() const
 {
     m_framebuffer.bind();
 
-    graphics::opengl::Commands::clear(graphics::opengl::clear_buffer::depth);
+    graphics::opengl::Commands::clear(graphics::opengl::command_clear_buffer::depth);
 }
 
 void ShadowMap::bind(const graphics::opengl::GLuint unit) const

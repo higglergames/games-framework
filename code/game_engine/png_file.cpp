@@ -444,7 +444,7 @@ namespace
 
                     const auto filter = static_cast<Filter>(data[offset]);
 
-                    if (static_cast<std::uint8_t>(filter) > static_cast<std::uint8_t>(Filter::Paeth))
+                    if (std::to_underlying(filter) > std::to_underlying(Filter::Paeth))
                     {
                         throw std::runtime_error(std::format("A row has the unknown filter {}", static_cast<int>(filter)));
                     }

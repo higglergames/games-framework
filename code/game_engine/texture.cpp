@@ -47,10 +47,10 @@ Texture::Texture(const OpenGLFunctions& opengl, const settings& settings)
 
     // Halving the larger side until it reaches 1 takes as many steps as it has binary digits.
     const auto largest_side = static_cast<unsigned int>(std::max(m_settings.width, m_settings.height));
-    const auto levels       = m_settings.mipmaps ? static_cast<graphics::opengl::GLsizei>(std::bit_width(largest_side)) : 1;
+    const auto levels       = m_settings.mipmaps ? static_cast<graphics::opengl::GLsize>(std::bit_width(largest_side)) : 1;
 
     // The size and format are fixed from here on, which lets the driver check and lay out the texture once.
-    opengl.texture_storage_2d(id(), levels, static_cast<graphics::opengl::GLenum>(m_settings.format), m_settings.width, m_settings.height);
+    opengl.texture_storage_2d(id(), levels, std::to_underlying(m_settings.format), m_settings.width, m_settings.height);
 }
 
 Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const std::span<const std::byte> pixels)
@@ -100,12 +100,12 @@ void Texture::bind(const graphics::opengl::GLuint unit) const
     opengl().bind_texture_unit(unit, id());
 }
 
-graphics::opengl::GLsizei Texture::width() const
+graphics::opengl::GLsize Texture::width() const
 {
     return m_settings.width;
 }
 
-graphics::opengl::GLsizei Texture::height() const
+graphics::opengl::GLsize Texture::height() const
 {
     return m_settings.height;
 }

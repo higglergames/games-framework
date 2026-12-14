@@ -80,7 +80,7 @@ void TextRenderer::draw()
         {
             run.font->bind(ShaderBindings::FONT_ATLAS_UNIT);
 
-            graphics::opengl::Commands::draw_elements(graphics::opengl::primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_glyph * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsizei>(run.glyphs * INDICES_PER_QUAD));
+            graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_glyph * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.glyphs * INDICES_PER_QUAD));
         }
     }
 

@@ -7,7 +7,7 @@ Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
     : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }))
     , m_index_buffer(opengl, std::as_bytes(std::span { geometry.indices() }))
     , m_vertex_array(opengl)
-    , m_index_count(static_cast<graphics::opengl::GLsizei>(geometry.indices().size()))
+    , m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
 {
     m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(vertex));
     m_vertex_array.set_index_buffer(m_index_buffer);
@@ -21,7 +21,7 @@ const VertexArray& Mesh::vertex_array() const
     return m_vertex_array;
 }
 
-graphics::opengl::GLsizei Mesh::index_count() const
+graphics::opengl::GLsize Mesh::index_count() const
 {
     return m_index_count;
 }

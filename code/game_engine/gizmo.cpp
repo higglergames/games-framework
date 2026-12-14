@@ -113,7 +113,7 @@ void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObje
     {
         const core::rgb& color = highlighted == axis ? HIGHLIGHT_COLOR : AXIS_COLORS[axis];
 
-        renderer.draw_unlit(mesh, graphics::opengl::primitive::triangles, color, placement * orientation(axis));
+        renderer.draw_unlit(mesh, graphics::opengl::command_primitive::triangles, color, placement * orientation(axis));
     }
 }
 

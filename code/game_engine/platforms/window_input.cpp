@@ -4,17 +4,17 @@ namespace platform
 {
     bool WindowInput::is_key_down(Key key) const
     {
-        return m_keys_down[static_cast<std::uint8_t>(key)];
+        return m_keys_down[std::to_underlying(key)];
     }
 
     bool WindowInput::was_key_pressed(const Key key) const
     {
-        return m_keys_pressed[static_cast<std::uint8_t>(key)];
+        return m_keys_pressed[std::to_underlying(key)];
     }
 
     bool WindowInput::was_key_typed(const Key key) const
     {
-        return m_keys_typed[static_cast<std::uint8_t>(key)];
+        return m_keys_typed[std::to_underlying(key)];
     }
 
     std::u32string_view WindowInput::typed_text() const
@@ -24,12 +24,12 @@ namespace platform
 
     bool WindowInput::is_mouse_button_down(const MouseButton button) const
     {
-        return m_mouse_buttons_down[static_cast<std::size_t>(button)];
+        return m_mouse_buttons_down[std::to_underlying(button)];
     }
 
     bool WindowInput::was_mouse_button_pressed(const MouseButton button) const
     {
-        return m_mouse_buttons_pressed[static_cast<std::size_t>(button)];
+        return m_mouse_buttons_pressed[std::to_underlying(button)];
     }
 
     bool WindowInput::was_focus_lost() const
@@ -127,7 +127,7 @@ namespace platform
 
     void WindowInput::set_mouse_button_down(const MouseButton button, const bool down)
     {
-        const auto index = static_cast<std::size_t>(button);
+        const auto index = std::to_underlying(button);
 
         if (down && !m_mouse_buttons_down[index])
         {
@@ -157,8 +157,8 @@ namespace platform
 
     void WindowInput::consume_key_press(const Key key)
     {
-        m_keys_pressed[static_cast<std::uint8_t>(key)] = false;
-        m_keys_typed[static_cast<std::uint8_t>(key)]   = false;
+        m_keys_pressed[std::to_underlying(key)] = false;
+        m_keys_typed[std::to_underlying(key)]   = false;
     }
 
     void WindowInput::begin_frame()

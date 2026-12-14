@@ -10,7 +10,7 @@ class VertexArray : public OpenGLObject<VertexArray>
 public:
     explicit VertexArray(const OpenGLFunctions& opengl);
 
-    void set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsizei stride) const;
+    void set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsize stride) const;
     void set_index_buffer(const Buffer& buffer) const;
 
     // A vertex attribute of float components, read at offset bytes into each vertex.

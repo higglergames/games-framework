@@ -1,5 +1,7 @@
 #include "opengl_debug_output.hpp"
 
+#include "graphics/opengl/pipeline_functions.hpp"
+
 OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     : m_opengl(opengl)
 {
@@ -14,8 +16,8 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     }
 
     // Synchronous, so the callback runs on this thread inside the call at fault, rather than later on a driver thread.
-    m_opengl.enable(graphics::opengl::GL_DEBUG_OUTPUT);
-    m_opengl.enable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    graphics::opengl::glEnable(graphics::opengl::GL_DEBUG_OUTPUT);
+    graphics::opengl::glEnable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
 
     m_opengl.debug_message_callback(&on_message, nullptr);
 
@@ -33,8 +35,9 @@ OpenGLDebugOutput::~OpenGLDebugOutput()
     }
 
     m_opengl.debug_message_callback(nullptr, nullptr);
-    m_opengl.disable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    m_opengl.disable(graphics::opengl::GL_DEBUG_OUTPUT);
+
+    graphics::opengl::glDisable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    graphics::opengl::glDisable(graphics::opengl::GL_DEBUG_OUTPUT);
 }
 
 bool OpenGLDebugOutput::enabled() const
@@ -42,7 +45,7 @@ bool OpenGLDebugOutput::enabled() const
     return m_enabled;
 }
 
-void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLsizei length,
+void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLsize length,
                                             const graphics::opengl::GLchar* message, const void*)
 {
     // The driver calls this from inside a C API, so nothing may be thrown out of it.

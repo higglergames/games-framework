@@ -12,7 +12,7 @@
 #include "opengl_debug_output.hpp"
 #include "opengl_functions.hpp"
 #include "orbit_camera_controller.hpp"
-#include "pipeline.hpp"
+#include "pipeline_state.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
 #include "settings_file.hpp"
@@ -110,7 +110,7 @@ int main(const int argc, char* argv[])
 
         // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended
         // into what is behind.
-        const Pipeline overlay_pipeline { opengl, { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
+        const PipelineState overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
 
         SplashScreen splash { opengl, executable_directory() / "splash" / "logo.png", { } };
 
@@ -460,14 +460,14 @@ int main(const int argc, char* argv[])
 
         Wanderer wanderer { scene.objects().back() };
 
-        const Pipeline pipeline { opengl, { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
+        const PipelineState pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
         // Outlines show through whatever is in front of them.
-        const Pipeline outline_pipeline { opengl, { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
+        const PipelineState outline_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
 
         // The gizmo is drawn over a cleared depth buffer, so it shows in front of the scene while its own handles
         // still hide each other. Its rings are seen from inside too, so no faces are culled.
-        const Pipeline gizmo_pipeline { opengl, { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
+        const PipelineState gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
 
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
         const Mesh box_edges { opengl, Geometry::box_edges() };
@@ -576,7 +576,7 @@ int main(const int argc, char* argv[])
         {
             const math::aabb& bounds = object.bounds();
 
-            renderer.draw_unlit(box_edges, graphics::opengl::primitive::lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+            renderer.draw_unlit(box_edges, graphics::opengl::command_primitive::lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
         };
 
         // Everything is loaded, so the splash screen can fade out into the scene once it has been up long enough.
@@ -871,7 +871,7 @@ int main(const int argc, char* argv[])
 
             // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
             graphics::opengl::Commands::clear_color(0.434f, 0.554f, 0.729f, 1.0f);
-            graphics::opengl::Commands::clear(graphics::opengl::clear_buffer::color | graphics::opengl::clear_buffer::depth);
+            graphics::opengl::Commands::clear(graphics::opengl::command_clear_buffer::color | graphics::opengl::command_clear_buffer::depth);
 
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
@@ -893,7 +893,7 @@ int main(const int argc, char* argv[])
             if (selected != nullptr)
             {
                 gizmo_pipeline.apply();
-                graphics::opengl::Commands::clear(graphics::opengl::clear_buffer::depth);
+                graphics::opengl::Commands::clear(graphics::opengl::command_clear_buffer::depth);
 
                 gizmo.draw(renderer, camera, *selected);
             }

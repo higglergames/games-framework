@@ -33,7 +33,7 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType ty
     const std::array<const graphics::opengl::GLchar*, 3> parts   { version.data(), definitions.data(), body.data() };
     const std::array<graphics::opengl::GLint, 3>         lengths { static_cast<graphics::opengl::GLint>(version.size()), static_cast<graphics::opengl::GLint>(definitions.size()), static_cast<graphics::opengl::GLint>(body.size()) };
 
-    opengl.shader_source(id(), static_cast<graphics::opengl::GLsizei>(parts.size()), parts.data(), lengths.data());
+    opengl.shader_source(id(), static_cast<graphics::opengl::GLsize>(parts.size()), parts.data(), lengths.data());
     opengl.compile_shader(id());
 
     graphics::opengl::GLint compiled = graphics::opengl::GL_FALSE;
@@ -54,7 +54,7 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType ty
 
 graphics::opengl::GLuint ShaderStage::create(const OpenGLFunctions& opengl, const ShaderStageType type)
 {
-    return opengl.create_shader(static_cast<graphics::opengl::GLenum>(type));
+    return opengl.create_shader(std::to_underlying(type));
 }
 
 void ShaderStage::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)

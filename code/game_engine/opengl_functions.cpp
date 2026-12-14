@@ -1,5 +1,8 @@
 #include "opengl_functions.hpp"
 
+#include "graphics/opengl/commands_functions.hpp"
+#include "graphics/opengl/pipeline_functions.hpp"
+
 namespace
 {
     // Whether wglGetProcAddress found the function. Some drivers return 1, 2, 3 or -1 instead of nullptr for a
@@ -34,14 +37,14 @@ namespace
 
 OpenGLFunctions::OpenGLFunctions()
 {
-    load(blend_func,      "glBlendFunc");
+    load(graphics::opengl::glBlendFunc,  "glBlendFunc");
     load(graphics::opengl::glClear,      "glClear");
     load(graphics::opengl::glClearColor, "glClearColor");
     load(delete_textures, "glDeleteTextures");
-    load(disable,         "glDisable");
+    load(graphics::opengl::glDisable, "glDisable");
     load(graphics::opengl::glDrawArrays, "glDrawArrays");
     load(graphics::opengl::glDrawElements, "glDrawElements");
-    load(enable,          "glEnable");
+    load(graphics::opengl::glEnable, "glEnable");
     load(get_integer_v,   "glGetIntegerv");
     load(get_string,      "glGetString");
     load(pixel_store_i,   "glPixelStorei");
