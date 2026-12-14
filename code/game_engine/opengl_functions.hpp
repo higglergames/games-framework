@@ -1,7 +1,7 @@
 #pragma once
 
 #include "graphics/opengl/constants.hpp"
-#include "graphics/opengl/functions.hpp"
+#include "graphics/opengl/commands_functions.hpp"
 
 #include <windows.h>
 
