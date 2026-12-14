@@ -40,8 +40,10 @@ void PipelineState::apply() const
     {
         graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::blend);
 
-        graphics::opengl::glBlendFuncSeparate(graphics::opengl::GL_SRC_ALPHA, graphics::opengl::GL_ONE_MINUS_SRC_ALPHA,
-                                              graphics::opengl::GL_ONE,       graphics::opengl::GL_ONE_MINUS_SRC_ALPHA);
+        using enum graphics::opengl::pipeline_blend_factor;
+
+        graphics::opengl::Pipeline::blend_function(src_alpha, one_minus_src_alpha,
+                                                   one,       one_minus_src_alpha);
     }
     else
     {
