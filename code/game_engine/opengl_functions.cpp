@@ -37,9 +37,9 @@ namespace
 
 OpenGLFunctions::OpenGLFunctions()
 {
-    load(graphics::opengl::glBlendFunc,  "glBlendFunc");
-    load(graphics::opengl::glClear,      "glClear");
-    load(graphics::opengl::glClearColor, "glClearColor");
+    load(graphics::opengl::glBlendFuncSeparate, "glBlendFuncSeparate");
+    load(graphics::opengl::glClear,             "glClear");
+    load(graphics::opengl::glClearColor,        "glClearColor");
     load(delete_textures, "glDeleteTextures");
     load(graphics::opengl::glDisable, "glDisable");
     load(graphics::opengl::glDrawArrays, "glDrawArrays");
