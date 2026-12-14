@@ -31,6 +31,7 @@
 #include "game/options_menu.hpp"
 #include "game/wanderer.hpp"
 #include "graphics/opengl/commands.hpp"
+#include "graphics/opengl/functions.hpp"
 #include "platforms/window_manager.hpp"
 
 namespace
@@ -89,6 +90,8 @@ int main(const int argc, char* argv[])
         };
 
         const OpenGLFunctions opengl;
+
+        graphics::opengl::Functions::init();
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
