@@ -4,7 +4,8 @@
 
 namespace platform
 {
-    // Keys use their Win32 virtual key codes as values. Letter keys' codes are their capital letters.
+    // Keys use their Win32 virtual key codes as values. Letter keys' codes are their capital letters, and digit
+    // keys' codes their digits.
     enum class Key : std::uint8_t
     {
         Backspace = VK_BACK,
@@ -19,10 +20,86 @@ namespace platform
         Right     = VK_RIGHT,
         Delete    = VK_DELETE,
         F11       = VK_F11,
+
+        // The letter keys.
+        A         = 'A',
+        B         = 'B',
+        C         = 'C',
+        D         = 'D',
         E         = 'E',
+        F         = 'F',
+        G         = 'G',
+        H         = 'H',
+        I         = 'I',
+        J         = 'J',
         K         = 'K',
-        W         = 'W'
+        L         = 'L',
+        M         = 'M',
+        N         = 'N',
+        O         = 'O',
+        P         = 'P',
+        Q         = 'Q',
+        R         = 'R',
+        S         = 'S',
+        T         = 'T',
+        U         = 'U',
+        V         = 'V',
+        W         = 'W',
+        X         = 'X',
+        Y         = 'Y',
+        Z         = 'Z',
+
+        // The digit keys above the letters.
+        Digit0    = '0',
+        Digit1    = '1',
+        Digit2    = '2',
+        Digit3    = '3',
+        Digit4    = '4',
+        Digit5    = '5',
+        Digit6    = '6',
+        Digit7    = '7',
+        Digit8    = '8',
+        Digit9    = '9',
+
+        // The digit keys on the keypad, which type digits while Num Lock is on.
+        Numpad0   = VK_NUMPAD0,
+        Numpad1   = VK_NUMPAD1,
+        Numpad2   = VK_NUMPAD2,
+        Numpad3   = VK_NUMPAD3,
+        Numpad4   = VK_NUMPAD4,
+        Numpad5   = VK_NUMPAD5,
+        Numpad6   = VK_NUMPAD6,
+        Numpad7   = VK_NUMPAD7,
+        Numpad8   = VK_NUMPAD8,
+        Numpad9   = VK_NUMPAD9
     };
+
+    // The digit key above the letters for a digit from 0 to 9, such as Key::Digit1 for 1.
+    [[nodiscard]] constexpr Key digit_key(const int digit)
+    {
+        if (digit < 0 || digit > 9)
+        {
+            throw std::out_of_range(std::format("{} isn't a digit from 0 to 9", digit));
+        }
+
+        return static_cast<Key>(std::to_underlying(Key::Digit0) + digit);
+    }
+
+    // The keypad's digit key for a digit from 0 to 9, such as Key::Numpad1 for 1.
+    [[nodiscard]] constexpr Key numpad_key(const int digit)
+    {
+        if (digit < 0 || digit > 9)
+        {
+            throw std::out_of_range(std::format("{} isn't a digit from 0 to 9", digit));
+        }
+
+        return static_cast<Key>(std::to_underlying(Key::Numpad0) + digit);
+    }
+
+    // digit_key() and numpad_key() count from 0, so the codes must follow each other.
+    static_assert(std::to_underlying(Key::Digit9)  - std::to_underlying(Key::Digit0)  == 9);
+    static_assert(std::to_underlying(Key::Numpad9) - std::to_underlying(Key::Numpad0) == 9);
+    static_assert(digit_key(7) == Key::Digit7 && numpad_key(7) == Key::Numpad7);
 
     enum class MouseButton : std::uint8_t
     {
