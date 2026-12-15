@@ -547,6 +547,9 @@ int main(const int argc, char* argv[])
 
         const PipelineState pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
+        // The window is cleared of both color and depth each frame, in one clear.
+        constexpr auto color_and_depth = static_cast<graphics::opengl::command_clear_buffer>(std::to_underlying(graphics::opengl::command_clear_buffer::color) | std::to_underlying(graphics::opengl::command_clear_buffer::depth));
+
         // See-through surfaces are drawn over the solid ones, blended, and hidden by them, but without hiding
         // anything themselves.
         const PipelineState see_through_pipeline { { .depth_test = true, .depth_write = false, .cull_back_faces = true, .srgb_framebuffer = true, .alpha_blending = true } };
@@ -975,7 +978,7 @@ int main(const int argc, char* argv[])
 
             // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
             graphics::opengl::Commands::clear_color(0.434f, 0.554f, 0.729f, 1.0f);
-            graphics::opengl::Commands::clear(graphics::opengl::command_clear_buffer::color | graphics::opengl::command_clear_buffer::depth);
+            graphics::opengl::Commands::clear(color_and_depth);
 
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
