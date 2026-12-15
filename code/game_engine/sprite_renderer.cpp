@@ -4,6 +4,7 @@
 
 constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
 constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
+constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
 
 // Corners of a sprite's quad.
 constexpr std::size_t VERTICES_PER_QUAD = 4;
@@ -16,6 +17,7 @@ SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& se
 {
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(sprite_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(sprite_vertex, texture_coordinate));
+    m_vertex_array.add_float_attribute(OPACITY_LOCATION, 1, offsetof(sprite_vertex, opacity));
 
     reserve(std::max(settings.sprite_capacity, std::size_t { 1 }));
 }
@@ -71,7 +73,7 @@ void SpriteRenderer::add(const SpriteAtlas& atlas, const std::span<const sprite_
             positions[corner] = placement.position + core::vec2 { offset.x * cosine - offset.y * sine, offset.x * sine + offset.y * cosine };
         }
 
-        add_quad(atlas, positions, texture_coordinates);
+        add_quad(atlas, positions, texture_coordinates, placement.opacity);
     }
 }
 
@@ -119,7 +121,8 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
                     core::vec2 { texture_x[column + 1], texture_y[row] },
                     core::vec2 { texture_x[column + 1], texture_y[row + 1] },
                     core::vec2 { texture_x[column], texture_y[row + 1] }
-                });
+                },
+                1.0f);
         }
     }
 }
@@ -154,7 +157,7 @@ void SpriteRenderer::draw()
     m_runs.clear();
 }
 
-void SpriteRenderer::add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates)
+void SpriteRenderer::add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates, const float opacity)
 {
     // A new run when the atlas changes.
     if (m_runs.empty() || m_runs.back().atlas != &atlas)
@@ -166,7 +169,7 @@ void SpriteRenderer::add_quad(const SpriteAtlas& atlas, const std::array<core::v
 
     for (std::size_t corner = 0; corner < VERTICES_PER_QUAD; ++corner)
     {
-        m_vertices.push_back({ .position = positions[corner], .texture_coordinate = texture_coordinates[corner] });
+        m_vertices.push_back({ .position = positions[corner], .texture_coordinate = texture_coordinates[corner], .opacity = opacity });
     }
 }
 

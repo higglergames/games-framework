@@ -12,6 +12,7 @@
 #include "opengl_debug_output.hpp"
 #include "opengl_functions.hpp"
 #include "orbit_camera_controller.hpp"
+#include "particle_system.hpp"
 #include "pipeline_state.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
@@ -22,6 +23,7 @@
 #include "shadow_map.hpp"
 #include "sprite_atlas.hpp"
 #include "splash_screen.hpp"
+#include "sprite_particle_system.hpp"
 #include "sprite_renderer.hpp"
 #include "text_field.hpp"
 #include "text_file.hpp"
@@ -232,6 +234,37 @@ int main(const int argc, char* argv[])
         const SpriteAtlas::sprite& gem_sprite   = sprite_atlas.find("icons/gem");
         const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
         const SpriteAtlas::sprite& arrow_sprite = sprite_atlas.find("icons/arrow");
+
+        // Small stars, coins and gems thrown up from the demo's star, which fall back turning, land on top of the
+        // demo's panel or the bottom of the window, and fade out.
+        SpriteParticleSystem sparkles
+        {
+            sprite_atlas,
+            { &star_sprite, &coin_sprite, &gem_sprite },
+            {
+                .velocity_minimum = { -90.0f, -380.0f },
+                .velocity_maximum = {  30.0f, -260.0f },
+                .spin_minimum     = -4.0f,
+                .spin_maximum     =  4.0f,
+                .scale_minimum    = 0.25f,
+                .scale_maximum    = 0.45f,
+                .gravity          = 700.0f,
+                .drag             = 0.5f,
+                .rate             = 6.0f,
+                .lifetime         = 4.0f,
+                .rest_time        = 1.0f,
+                .fade_time        = 0.6f,
+                .floor            = [&window_manager, &panel_sprite](const float x)
+                {
+                    const float bottom    = static_cast<float>(window_manager.events().height());
+                    const float panel_top = bottom - 16.0f - static_cast<float>(panel_sprite.height);
+
+                    return x >= 16.0f && x <= 16.0f + static_cast<float>(panel_sprite.width) ? panel_top : bottom;
+                }
+            },
+            // A fixed seed, like the snow's.
+            7
+        };
 
         // The demo's star: how fast it turns, and which way.
         constexpr float SLOWEST_STAR_SPEED = 1.0f / 16.0f;
@@ -462,6 +495,59 @@ int main(const int argc, char* argv[])
         scene.add(wanderer_model);
 
         Wanderer wanderer { scene.objects().back() };
+
+        // A snowflake: a small, flattened, low sphere, white and barely shiny.
+        const std::array<Model::made_part, 1> snowflake_parts
+        {
+            {
+                {
+                    Geometry::sphere(6, 3).transformed(math::mat4::scaling({ 0.06f, 0.02f, 0.06f })),
+                    { .diffuse = { 0.9f, 0.92f, 0.95f }, .specular = { 0.02f, 0.02f, 0.02f }, .shininess = 8.0f }
+                }
+            }
+        };
+
+        const Model snowflake { opengl, "Snowflake", snowflake_parts };
+
+        // Snow falls over the whole scene, drifting a little, and melts away soon after it lands. Flakes over the
+        // house land on top of its walls, under the roof, so none fall into the room behind the windows.
+        const auto walls = std::ranges::find(house.objects(), std::string_view { "House_Walls" }, &Model::object::name);
+
+        if (walls == house.objects().end())
+        {
+            throw std::runtime_error("The house model has no House_Walls object, which the snow lands on");
+        }
+
+        const math::aabb walls_bounds = walls->bounds;
+        const math::aabb scene_bounds = scene.bounds();
+
+        ParticleSystem snow
+        {
+            snowflake,
+            {
+                .spread           = { scene_bounds.size().x, 0.0f, scene_bounds.size().z },
+                .velocity_minimum = { -0.25f, -0.6f, -0.25f },
+                .velocity_maximum = {  0.25f, -0.3f,  0.25f },
+                .spin_minimum     = 1.0f,
+                .spin_maximum     = 3.0f,
+                .gravity          = 1.5f,
+                .drag             = 1.5f,
+                .rate             = 120.0f,
+                .rest_time        = 2.5f,
+                .fade_time        = 1.0f,
+                .floor            = [walls_bounds](const float x, const float z)
+                {
+                    const bool over_house = x >= walls_bounds.minimum.x && x <= walls_bounds.maximum.x && z >= walls_bounds.minimum.z && z <= walls_bounds.maximum.z;
+
+                    return over_house ? walls_bounds.maximum.y : 0.0f;
+                }
+            },
+            // A fixed seed, so the snow falls the same way each run.
+            2025
+        };
+
+        snow.set_position({ scene_bounds.centre().x, scene_bounds.maximum.y + 1.0f, scene_bounds.centre().z });
+        snow.warm_up(std::chrono::seconds { 12 });
 
         const PipelineState pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
@@ -860,6 +946,13 @@ int main(const int argc, char* argv[])
                 wanderer.update(std::chrono::duration<float> { frame_seconds }, selected == &wanderer.object() && gizmo.dragging());
             }
 
+            // At most a tenth of a second, so a long frame, such as after loading, doesn't drop a clump of snow.
+            snow.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
+
+            // From the demo's star, which moves with the bottom of the window.
+            sparkles.set_position({ panel_corner.x + 250.0f, panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f });
+            sparkles.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
+
             shadow_map.fit(sun, scene.bounds());
 
             // Applied before clearing, since the sRGB conversion also applies to the clear color.
@@ -868,7 +961,8 @@ int main(const int argc, char* argv[])
             renderer.set_camera(camera);
             renderer.set_light(sun, shadow_map);
 
-            // First the scene's depth as the sun sees it. See-through surfaces cast no shadow.
+            // First the scene's depth as the sun sees it. See-through surfaces cast no shadow, and neither does the
+            // snow, whose flakes are too small for their shadows to show.
             shadow_map.begin();
             shadow_program.use();
             renderer.draw_solid(scene);
@@ -883,9 +977,11 @@ int main(const int argc, char* argv[])
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
             renderer.draw_solid(scene);
+            snow.draw_solid(renderer);
 
             see_through_pipeline.apply();
             renderer.draw_see_through(scene, camera);
+            snow.draw_see_through(renderer, camera);
 
             outline_pipeline.apply();
             unlit_program.use();
@@ -932,6 +1028,7 @@ int main(const int argc, char* argv[])
                     }};
 
                     sprite_renderer.add(sprite_atlas, demo);
+                    sparkles.draw(sprite_renderer);
                 }
 
                 star_panel.draw_sprites(sprite_renderer);

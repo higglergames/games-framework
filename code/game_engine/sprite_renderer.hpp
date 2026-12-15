@@ -39,6 +39,10 @@ public:
         // The point it is placed by and turns around, from (0, 0) at its top left corner to (1, 1) at its
         // bottom right one.
         core::vec2 pivot { 0.5f, 0.5f };
+
+        // How much it covers what is behind it: 1 as the atlas has it, 0.5 lets half of what is behind show, 0
+        // hides it.
+        float opacity { 1.0f };
     };
 
     // A sprite of the atlas being drawn, and where.
@@ -82,6 +86,9 @@ private:
 
         // Where in the atlas, from 0 to 1.
         core::vec2 texture_coordinate;
+
+        // What the sprite's alpha is multiplied by.
+        float opacity { };
     };
 
     // This matches the std140 uniform block in the sprite shaders, as in Renderer.
@@ -98,12 +105,12 @@ private:
         std::size_t        sprites      { };
     };
 
-    static_assert(sizeof(sprite_vertex) == 4 * sizeof(float));
+    static_assert(sizeof(sprite_vertex) == 5 * sizeof(float));
     static_assert(sizeof(sprite_block) == 16 * sizeof(float));
 
     // Adds a quad from the atlas: its 4 corners, from the top left one clockwise on the screen, with their texture
-    // coordinates.
-    void add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates);
+    // coordinates, and how much it covers what is behind it.
+    void add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates, float opacity);
 
     // Makes the buffers hold at least this many sprites, doubling their size until they do.
     void reserve(std::size_t sprites);
