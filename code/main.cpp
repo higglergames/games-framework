@@ -227,23 +227,22 @@ int main(const int argc, char* argv[])
             std::println("Packed {} sprites from {} into a {} x {} atlas", sprite_atlas.sprites().size(), sprites_directory.string(), sprite_atlas.width(), sprite_atlas.height());
         }
 
-        // The sprites the demo in the bottom left corner draws.
+        // The sprites the demo in the bottom corners draws.
         const SpriteAtlas::sprite& panel_sprite = sprite_atlas.find("ui/panel");
         const SpriteAtlas::sprite& heart_sprite = sprite_atlas.find("icons/heart");
         const SpriteAtlas::sprite& coin_sprite  = sprite_atlas.find("icons/coin");
         const SpriteAtlas::sprite& gem_sprite   = sprite_atlas.find("icons/gem");
         const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
-        const SpriteAtlas::sprite& arrow_sprite = sprite_atlas.find("icons/arrow");
 
-        // Small stars, coins and gems thrown up from the demo's star, which fall back turning, land on top of the
-        // demo's panel or the bottom of the window, and fade out.
+        // Small stars, coins and gems thrown up and to the left from the demo's star, which fall back turning, land
+        // on the bottom of the window, and fade out.
         SpriteParticleSystem sparkles
         {
             sprite_atlas,
             { &star_sprite, &coin_sprite, &gem_sprite },
             {
-                .velocity_minimum = { -90.0f, -380.0f },
-                .velocity_maximum = {  30.0f, -260.0f },
+                .velocity_minimum = { -140.0f, -380.0f },
+                .velocity_maximum = {   10.0f, -260.0f },
                 .spin_minimum     = -4.0f,
                 .spin_maximum     =  4.0f,
                 .scale_minimum    = 0.25f,
@@ -254,12 +253,9 @@ int main(const int argc, char* argv[])
                 .lifetime         = 4.0f,
                 .rest_time        = 1.0f,
                 .fade_time        = 0.6f,
-                .floor            = [&window_manager, &panel_sprite](const float x)
+                .floor            = [&window_manager](float)
                 {
-                    const float bottom    = static_cast<float>(window_manager.events().height());
-                    const float panel_top = bottom - 16.0f - static_cast<float>(panel_sprite.height);
-
-                    return x >= 16.0f && x <= 16.0f + static_cast<float>(panel_sprite.width) ? panel_top : bottom;
+                    return static_cast<float>(window_manager.events().height());
                 }
             },
             // A fixed seed, like the snow's.
@@ -790,6 +786,13 @@ int main(const int argc, char* argv[])
             // Where the demo's panel of icons goes, in the bottom left corner.
             const core::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
 
+            // Where the demo's turning star goes, in the bottom right corner, level with the middle of the panel.
+            const core::vec2 star_position
+            {
+                static_cast<float>(window_events.width()) - 16.0f - static_cast<float>(star_sprite.width) / 2.0f,
+                panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f
+            };
+
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
 
@@ -949,8 +952,8 @@ int main(const int argc, char* argv[])
             // At most a tenth of a second, so a long frame, such as after loading, doesn't drop a clump of snow.
             snow.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
 
-            // From the demo's star, which moves with the bottom of the window.
-            sparkles.set_position({ panel_corner.x + 250.0f, panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f });
+            // From the demo's star, which moves with the bottom right corner of the window.
+            sparkles.set_position(star_position);
             sparkles.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
 
             shadow_map.fit(sun, scene.bounds());
@@ -1009,22 +1012,21 @@ int main(const int argc, char* argv[])
             // The showcase shows only the scene.
             if (!showcase)
             {
-                // The demo: a panel in the bottom left corner with icons on it, a turning star beside it and an arrow,
-                // mirrored, pointing at the panel, when they are shown, and the panel that controls the star.
+                // The demo: a panel in the bottom left corner with icons on it and a turning star in the bottom right
+                // one, throwing sparkles, when they are shown, and the panel that controls the star.
                 sprite_program.use();
 
                 if (show_icons.checked())
                 {
                     const float panel_middle = panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f;
 
-                    const std::array<SpriteRenderer::sprite_draw, 6> demo
+                    const std::array<SpriteRenderer::sprite_draw, 5> demo
                     {{
                         { .sprite = &panel_sprite, .placement = { .position = panel_corner, .pivot = { 0.0f, 0.0f } } },
                         { .sprite = &heart_sprite, .placement = { .position = { panel_corner.x + 40.0f, panel_middle } } },
                         { .sprite = &coin_sprite,  .placement = { .position = { panel_corner.x + 100.0f, panel_middle } } },
                         { .sprite = &gem_sprite,   .placement = { .position = { panel_corner.x + 160.0f, panel_middle } } },
-                        { .sprite = &star_sprite,  .placement = { .position = { panel_corner.x + 250.0f, panel_middle }, .rotation = star_angle } },
-                        { .sprite = &arrow_sprite, .placement = { .position = { panel_corner.x + 320.0f, panel_middle }, .scale = { -1.0f, 1.0f } } }
+                        { .sprite = &star_sprite,  .placement = { .position = star_position, .rotation = star_angle } }
                     }};
 
                     sprite_renderer.add(sprite_atlas, demo);
