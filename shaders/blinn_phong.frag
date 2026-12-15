@@ -34,6 +34,7 @@ layout(std140, binding = MATERIAL_BLOCK) uniform Material
     vec3  diffuse;
     float shininess;
     vec3  specular;
+    float opacity;
 } material;
 
 layout(location = 0) out vec4 out_color;
@@ -106,6 +107,7 @@ void main()
     vec3 diffuse  = in_light * diffuse_amount * light_color * material.diffuse;
     vec3 specular = in_light * specular_amount * light_color * material.specular;
 
-    // In linear color. The framebuffer turns it into sRGB for the screen.
-    out_color = vec4(ambient + diffuse + specular, 1.0);
+    // In linear color. The framebuffer turns it into sRGB for the screen. The alpha only matters where the
+    // pipeline blends, for see-through surfaces.
+    out_color = vec4(ambient + diffuse + specular, material.opacity);
 }

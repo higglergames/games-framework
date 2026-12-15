@@ -57,8 +57,17 @@ namespace
             {
                 current().shininess = std::max(parse_float(take_word(line)), MINIMUM_SHININESS);
             }
+            else if (keyword == "d")
+            {
+                current().opacity = take_fraction(line);
+            }
+            else if (keyword == "Tr")
+            {
+                // Transparency, which some exporters write instead of d: how much shows through.
+                current().opacity = 1.0f - take_fraction(line);
+            }
 
-            // Anything else (Ka, Ke, Ni, d, illum, map_Kd, ...) isn't used yet.
+            // Anything else (Ka, Ke, Ni, illum, map_Kd, ...) isn't used yet.
         }
 
         [[nodiscard]] material& current() const
@@ -69,6 +78,19 @@ namespace
             }
 
             return *m_current;
+        }
+
+        // A number from 0 to 1, as d and Tr hold.
+        [[nodiscard]] float take_fraction(std::string_view& text) const
+        {
+            const float value = parse_float(take_word(text));
+
+            if (value < 0.0f || value > 1.0f)
+            {
+                fail(std::format("The value {} isn't from 0 to 1", value));
+            }
+
+            return value;
         }
 
         [[nodiscard]] core::rgb take_color(std::string_view& text) const

@@ -465,6 +465,10 @@ int main(const int argc, char* argv[])
 
         const PipelineState pipeline { { .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true } };
 
+        // See-through surfaces are drawn over the solid ones, blended, and hidden by them, but without hiding
+        // anything themselves.
+        const PipelineState see_through_pipeline { { .depth_test = true, .depth_write = false, .cull_back_faces = true, .srgb_framebuffer = true, .alpha_blending = true } };
+
         // Outlines show through whatever is in front of them.
         const PipelineState outline_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true } };
 
@@ -864,10 +868,10 @@ int main(const int argc, char* argv[])
             renderer.set_camera(camera);
             renderer.set_light(sun, shadow_map);
 
-            // First the scene's depth as the sun sees it.
+            // First the scene's depth as the sun sees it. See-through surfaces cast no shadow.
             shadow_map.begin();
             shadow_program.use();
-            renderer.draw(scene);
+            renderer.draw_solid(scene);
 
             // Then the scene from the camera, into the window, lit where the shadow map shows nothing in the way.
             Framebuffer::bind_window(opengl, window_events.width(), window_events.height());
@@ -878,7 +882,10 @@ int main(const int argc, char* argv[])
 
             shader_program.use();
             shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
-            renderer.draw(scene);
+            renderer.draw_solid(scene);
+
+            see_through_pipeline.apply();
+            renderer.draw_see_through(scene, camera);
 
             outline_pipeline.apply();
             unlit_program.use();

@@ -6,6 +6,7 @@ layout(std140, binding = MATERIAL_BLOCK) uniform Material
     vec3  diffuse;
     float shininess;
     vec3  specular;
+    float opacity;
 } material;
 
 layout(location = 0) out vec4 out_color;

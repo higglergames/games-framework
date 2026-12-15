@@ -8,6 +8,11 @@ public:
     {
         bool depth_test { };
 
+        // Records the depth of what is drawn, so things behind it are hidden. Turn it off for see-through
+        // surfaces, which shouldn't hide what is drawn behind them after them. The depth buffer is only cleared
+        // while it is on, so the pipeline applied before clearing must keep it.
+        bool depth_write { true };
+
         // Skips triangles facing away from the camera, which can't be seen on closed objects. Front faces are the
         // ones whose corners go counter-clockwise on screen. Turn it off for single sided surfaces, such as a lone
         // plane, which would otherwise disappear when seen from behind.

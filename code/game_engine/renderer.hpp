@@ -30,14 +30,18 @@ public:
     // Uploads the light and the shadow map's view of it, used by every draw until the light is set again.
     void set_light(const directional_light& light, const ShadowMap& shadow_map) const;
 
-    // Draws the mesh with the bound shader program and the given material, placed in the world by model.
+    // Draws the mesh with the bound shader program and the given material, placed in the world by model. A
+    // see-through material only shows through when the pipeline blends, and is best drawn after everything solid.
     void draw(const Mesh& mesh, const material& material, const math::mat4& model) const;
 
-    // Draws each part of the object with its own material, placed where the object is in the world.
-    void draw(const SceneObject& object) const;
+    // Draws the solid parts of every object. In the shadow map these are all that is drawn, so see-through parts
+    // cast no shadow.
+    void draw_solid(const Scene& scene) const;
 
-    // Draws every object of the scene.
-    void draw(const Scene& scene) const;
+    // Draws the see-through parts of every object, farthest object from the camera first, so nearer ones blend over
+    // farther ones. Draw them after the solid parts, with a pipeline that blends and doesn't write depth, so they
+    // don't hide each other.
+    void draw_see_through(const Scene& scene, const Camera& camera) const;
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
@@ -79,7 +83,7 @@ private:
         core::rgb diffuse;
         float     shininess { };
         core::rgb specular;
-        float     unused    { };
+        float     opacity   { };
     };
 
     static_assert(sizeof(camera_block)   == 36 * sizeof(float));
@@ -89,6 +93,9 @@ private:
 
     // Draws the mesh with the given material and placement, which the parts of one object share.
     void draw(const Mesh& mesh, const material& material, const model_block& placement) const;
+
+    // Draws the parts of the object that are see-through, or the ones that are solid.
+    void draw(const SceneObject& object, bool see_through) const;
 
     UniformBuffer<camera_block>   m_camera_buffer;
     UniformBuffer<model_block>    m_model_buffer;

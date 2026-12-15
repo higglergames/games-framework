@@ -18,6 +18,8 @@ void PipelineState::apply() const
         graphics::opengl::Pipeline::disable(graphics::opengl::pipeline_option::depth_test);
     }
 
+    graphics::opengl::Pipeline::depth_mask(m_settings.depth_write);
+
     if (m_settings.cull_back_faces)
     {
         graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::cull_face);
@@ -42,8 +44,7 @@ void PipelineState::apply() const
 
         using enum graphics::opengl::pipeline_blend_factor;
 
-        graphics::opengl::Pipeline::blend_function(src_alpha, one_minus_src_alpha,
-                                                   one,       one_minus_src_alpha);
+        graphics::opengl::Pipeline::blend_function(src_alpha, one_minus_src_alpha, one, one_minus_src_alpha);
     }
     else
     {
