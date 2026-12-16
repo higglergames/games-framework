@@ -17,12 +17,19 @@ enum class TextAlignment
 class Label : public Control
 {
 public:
-    struct settings
+    // The font and color of a label, which many labels can share.
+    struct style
     {
-        std::string text;
+        // Must outlive the label.
+        const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
         core::rgb color { 1.0f, 1.0f, 1.0f };
+    };
+
+    struct settings
+    {
+        std::string text;
 
         TextAlignment alignment { TextAlignment::Left };
 
@@ -31,8 +38,8 @@ public:
         core::vec2 minimum_size { };
     };
 
-    // The font must outlive the label.
-    Label(const FontAtlas& font, const settings& settings);
+    // Throws if the style has no font.
+    Label(const settings& settings, const style& style);
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
@@ -41,6 +48,10 @@ public:
     void set_text(std::string_view text);
 
 private:
+    // The style's font, checked before the layout is made with it. Throws if there is none.
+    [[nodiscard]] static const FontAtlas& font_of(const style& style);
+
     settings   m_settings;
+    style      m_style;
     TextLayout m_layout;
 };

@@ -69,7 +69,7 @@ void LayoutGroup::update(const platform::WindowInput& input)
     }
 
     // A button pressed on the panel keeps it, so a drag that starts on it doesn't also move the camera.
-    m_hovered = m_settings.background != nullptr && is_mouse_over(input, m_hovered);
+    m_hovered = has_background() && is_mouse_over(input, m_hovered);
 }
 
 bool LayoutGroup::has_mouse() const
@@ -94,7 +94,7 @@ bool LayoutGroup::has_keyboard() const
 
 void LayoutGroup::draw_sprites(SpriteRenderer& renderer) const
 {
-    if (m_settings.atlas != nullptr && m_settings.background != nullptr)
+    if (has_background())
     {
         renderer.add_sliced(*m_settings.atlas, *m_settings.background, position(), size(), m_settings.border);
     }
@@ -126,4 +126,9 @@ float LayoutGroup::across(const core::vec2& size) const
 core::vec2 LayoutGroup::from_along_and_across(const float along, const float across) const
 {
     return m_settings.direction == LayoutDirection::Horizontal ? core::vec2 { along, across } : core::vec2 { across, along };
+}
+
+bool LayoutGroup::has_background() const
+{
+    return m_settings.atlas != nullptr && m_settings.background != nullptr;
 }

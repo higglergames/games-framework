@@ -329,7 +329,7 @@ int main(const int argc, char* argv[])
 
         if (font_atlas)
         {
-            star_title_label = &star_panel.add<Label>(*font_atlas, Label::settings { .text = std::string { DEFAULT_STAR_NAME }, .color = { 1.0f, 0.85f, 0.3f } });
+            star_title_label = &star_panel.add<Label>(Label::settings { .text = std::string { DEFAULT_STAR_NAME } }, Label::style { .font = &*font_atlas, .color = { 1.0f, 0.85f, 0.3f } });
 
             const TextField::style text_field_style
             {
@@ -352,7 +352,7 @@ int main(const int argc, char* argv[])
 
         if (font_atlas)
         {
-            star_speed_label = &star_panel.add<Label>(*font_atlas, Label::settings { .text = star_speed_text() });
+            star_speed_label = &star_panel.add<Label>(Label::settings { .text = star_speed_text() }, Label::style { .font = &*font_atlas });
         }
 
         LayoutGroup& speed_row     = star_panel.add<LayoutGroup>(button_row);

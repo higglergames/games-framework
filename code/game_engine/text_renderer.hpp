@@ -75,9 +75,6 @@ private:
     // Makes the buffers hold at least this many glyphs, doubling their size until they do.
     void reserve(std::size_t glyphs);
 
-    // The two triangles of every quad, which never change: each glyph's 4 corners make 6 indices.
-    [[nodiscard]] static std::vector<std::uint32_t> quad_indices(std::size_t quads);
-
     const OpenGLFunctions& m_opengl;
 
     // From window pixels to the screen, set by set_viewport_size.

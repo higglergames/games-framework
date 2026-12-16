@@ -1,14 +1,11 @@
 #include "text_renderer.hpp"
 
+#include "screen_quads.hpp"
 #include "graphics/opengl/commands.hpp"
 
 constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
 constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
 constexpr graphics::opengl::GLuint COLOR_LOCATION              = 2;
-
-// Corners of a glyph's quad.
-constexpr std::size_t VERTICES_PER_QUAD = 4;
-constexpr std::size_t INDICES_PER_QUAD  = 6;
 
 TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_opengl(opengl)
@@ -24,8 +21,7 @@ TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settin
 
 void TextRenderer::set_viewport_size(const int width, const int height)
 {
-    // Pixels from the top left corner: y = 0 is the top edge and y = height the bottom one.
-    m_projection = math::mat4::orthographic(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
+    m_projection = ScreenQuads::projection(width, height);
 }
 
 void TextRenderer::add(const TextLayout& layout, const core::vec2& position, const core::rgb& color)
@@ -38,7 +34,7 @@ void TextRenderer::add(const TextLayout& layout, const core::vec2& position, con
     // A new run when the font changes.
     if (m_runs.empty() || m_runs.back().font != &layout.font())
     {
-        m_runs.push_back({ .font = &layout.font(), .first_glyph = m_vertices.size() / VERTICES_PER_QUAD });
+        m_runs.push_back({ .font = &layout.font(), .first_glyph = m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD });
     }
 
     m_runs.back().glyphs += layout.quads().size();
@@ -62,7 +58,7 @@ void TextRenderer::draw()
 {
     if (!m_vertices.empty())
     {
-        reserve(m_vertices.size() / VERTICES_PER_QUAD);
+        reserve(m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD);
 
         // Text that didn't change since the last frame is already in the buffer.
         const bool same = m_vertices.size() == m_uploaded.size() && std::memcmp(m_vertices.data(), m_uploaded.data(), m_vertices.size() * sizeof(text_vertex)) == 0;
@@ -80,7 +76,7 @@ void TextRenderer::draw()
         {
             run.font->bind(ShaderBindings::FONT_ATLAS_UNIT);
 
-            graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_glyph * INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.glyphs * INDICES_PER_QUAD));
+            graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_glyph * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.glyphs * ScreenQuads::INDICES_PER_QUAD));
         }
     }
 
@@ -102,8 +98,8 @@ void TextRenderer::reserve(const std::size_t glyphs)
         capacity *= 2;
     }
 
-    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * VERTICES_PER_QUAD * sizeof(text_vertex)), BufferStorage::Dynamic);
-    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { quad_indices(capacity) }));
+    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(text_vertex)), BufferStorage::Dynamic);
+    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }));
 
     m_vertex_array.set_vertex_buffer(*m_vertex_buffer, sizeof(text_vertex));
     m_vertex_array.set_index_buffer(*m_index_buffer);
@@ -112,19 +108,4 @@ void TextRenderer::reserve(const std::size_t glyphs)
 
     // The new buffer holds nothing yet.
     m_uploaded.clear();
-}
-
-std::vector<std::uint32_t> TextRenderer::quad_indices(const std::size_t quads)
-{
-    std::vector<std::uint32_t> indices;
-
-    for (std::size_t quad = 0; quad < quads; ++quad)
-    {
-        const auto first = static_cast<std::uint32_t>(quad * VERTICES_PER_QUAD);
-
-        // Top left, top right, bottom right, then bottom right, bottom left, top left.
-        indices.insert(indices.end(), { first, first + 1, first + 2, first + 2, first + 3, first });
-    }
-
-    return indices;
 }

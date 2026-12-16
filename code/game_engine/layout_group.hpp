@@ -101,6 +101,10 @@ private:
     // A size or position from how far it reaches along the direction and across it.
     [[nodiscard]] core::vec2 from_along_and_across(float along, float across) const;
 
+    // Whether it has a background to draw, which needs both the atlas and the sprite. Only then does the mouse
+    // on it count, so a panel that isn't drawn doesn't catch clicks either.
+    [[nodiscard]] bool has_background() const;
+
     settings m_settings;
 
     std::vector<std::unique_ptr<Control>> m_controls;

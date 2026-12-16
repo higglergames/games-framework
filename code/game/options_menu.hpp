@@ -129,4 +129,8 @@ private:
 
     bool m_open           { };
     bool m_quit_requested { };
+
+    // The window size the panel was last arranged for, which it is arranged again only when this changes, or
+    // nothing while it needs arranging, such as after opening.
+    std::optional<core::vec2> m_arranged_for;
 };

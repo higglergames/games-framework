@@ -51,7 +51,7 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
 
         m_value_width = std::ceil(TextLayout { *style.font, WIDEST_VALUE }.size().x);
 
-        m_panel.add<Label>(*style.font, Label::settings { .text = settings.title, .color = style.title_color });
+        m_panel.add<Label>(Label::settings { .text = settings.title }, Label::style { .font = style.font, .color = style.title_color });
     }
 
     add_volume_row(VOLUME_NAMES[0], audio.volume(), [this](const float volume) { m_audio.set_volume(volume); });
@@ -83,6 +83,8 @@ void OptionsMenu::open()
 {
     m_open = true;
     m_panel.cancel_input();
+
+    m_arranged_for.reset();
 }
 
 void OptionsMenu::close()
@@ -105,11 +107,17 @@ void OptionsMenu::update(const platform::WindowInput& input, const core::vec2& w
         return;
     }
 
-    // In the middle, on whole pixels so it stays sharp. Its size doesn't change with the values, since their
-    // column is as wide as the widest.
-    const core::vec2 size = m_panel.preferred_size();
+    // In the middle, on whole pixels so it stays sharp. Only when it opens or the window changes size: its own
+    // size doesn't change with the values, since their column is as wide as the widest.
+    if (!m_arranged_for || m_arranged_for->x != window_size.x || m_arranged_for->y != window_size.y)
+    {
+        const core::vec2 size = m_panel.preferred_size();
 
-    m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
+        m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
+
+        m_arranged_for = window_size;
+    }
+
     m_panel.update(input);
 
     if (m_back_button->clicked())
@@ -176,7 +184,7 @@ void OptionsMenu::add_volume_row(const std::string_view name, const float volume
 
     if (m_style.font != nullptr)
     {
-        row.add<Label>(*m_style.font, Label::settings { .text = std::string { name }, .color = m_style.text_color, .minimum_size = { m_name_width, m_row_height } });
+        row.add<Label>(Label::settings { .text = std::string { name }, .minimum_size = { m_name_width, m_row_height } }, Label::style { .font = m_style.font, .color = m_style.text_color });
     }
 
     volume_row added;
@@ -185,7 +193,7 @@ void OptionsMenu::add_volume_row(const std::string_view name, const float volume
 
     if (m_style.font != nullptr)
     {
-        added.value = &row.add<Label>(*m_style.font, Label::settings { .color = m_style.text_color, .alignment = TextAlignment::Right, .minimum_size = { m_value_width, m_row_height } });
+        added.value = &row.add<Label>(Label::settings { .alignment = TextAlignment::Right, .minimum_size = { m_value_width, m_row_height } }, Label::style { .font = m_style.font, .color = m_style.text_color });
     }
 
     show_value(added);
