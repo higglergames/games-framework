@@ -9,8 +9,8 @@ namespace
 }
 
 Audio::Audio(const settings& settings)
-    : m_volumes(settings.volumes)
-    , m_played_volumes(settings.volumes)
+    : m_volumes(checked_volumes(settings.volumes))
+    , m_played_volumes(m_volumes)
 {
     try
     {
@@ -45,7 +45,7 @@ sound_handle Audio::play(const Sound& sound, const play_settings& settings)
         return { };
     }
 
-    const auto [left, right] = pan_volumes(settings.volume, settings.pan);
+    const auto [left, right] = pan_volumes(checked_volume(settings.volume), settings.pan);
 
     const std::scoped_lock lock { m_mutex };
 
@@ -55,7 +55,7 @@ sound_handle Audio::play(const Sound& sound, const play_settings& settings)
     {
         .id      = id,
         .samples = samples,
-        .step    = static_cast<double>(samples->sample_rate) / static_cast<double>(m_sample_rate) * std::max(settings.pitch, 0.01f),
+        .step    = static_cast<double>(samples->sample_rate) / static_cast<double>(m_sample_rate) * (std::isfinite(settings.pitch) ? std::max(settings.pitch, 0.01f) : 1.0f),
         .left    = left,
         .right   = right,
         .loop    = settings.loop
@@ -90,7 +90,7 @@ void Audio::play_music(const Music& music, const music_settings& settings)
 
     voice.decoder = music.decoder();
     voice.step    = static_cast<double>(voice.decoder->sample_rate()) / static_cast<double>(m_sample_rate);
-    voice.volume  = settings.volume;
+    voice.volume  = checked_volume(settings.volume);
     voice.loop    = settings.loop;
 
     const std::scoped_lock lock { m_mutex };
@@ -122,21 +122,21 @@ void Audio::set_volume(const float volume)
 {
     const std::scoped_lock lock { m_mutex };
 
-    m_volumes.overall = std::max(volume, 0.0f);
+    m_volumes.overall = checked_volume(volume);
 }
 
 void Audio::set_sound_volume(const float volume)
 {
     const std::scoped_lock lock { m_mutex };
 
-    m_volumes.sounds = std::max(volume, 0.0f);
+    m_volumes.sounds = checked_volume(volume);
 }
 
 void Audio::set_music_volume(const float volume)
 {
     const std::scoped_lock lock { m_mutex };
 
-    m_volumes.music = std::max(volume, 0.0f);
+    m_volumes.music = checked_volume(volume);
 }
 
 float Audio::volume() const
@@ -319,8 +319,18 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
 
 std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
 {
-    // An equal-power pan: a quarter circle from the left to the right.
-    const float angle = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * core::pi / 4.0f;
+    // An equal-power pan: a quarter circle from the left to the right. A pan that isn't a number is the middle.
+    const float angle = ((std::isnan(pan) ? 0.0f : std::clamp(pan, -1.0f, 1.0f)) + 1.0f) * core::pi / 4.0f;
 
     return { volume * std::cos(angle) * std::numbers::sqrt2_v<float>, volume * std::sin(angle) * std::numbers::sqrt2_v<float> };
+}
+
+float Audio::checked_volume(const float volume)
+{
+    return std::isfinite(volume) ? std::max(volume, 0.0f) : 0.0f;
+}
+
+Audio::volume_levels Audio::checked_volumes(const volume_levels& volumes)
+{
+    return { .overall = checked_volume(volumes.overall), .sounds = checked_volume(volumes.sounds), .music = checked_volume(volumes.music) };
 }

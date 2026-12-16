@@ -16,9 +16,9 @@
 //     key 4  0 3 12   0 1.5 0  sine_in_out
 //
 // curve is smooth or linear, loop is there or not, and speed plays it faster or slower, 1 being as the keys'
-// times say. Each key is its time in seconds, the camera's position, the point it looks at, and optionally an
-// easing name as Ease::name gives it, linear if there is none: how the camera moves towards it from the key
-// before.
+// times say, up to 1000. Each key is its time in seconds, the camera's position, the point it looks at, and
+// optionally an easing name as Ease::name gives it, linear if there is none: how the camera moves towards it
+// from the key before.
 class CameraTimeline
 {
 public:

@@ -1,1 +1,82 @@
 # Games Framework
+
+A small C++23 game framework for Windows, written without external libraries, and a demo scene built on it: a house
+in a snowy yard, lit by the sun with shadows, with a character that runs from the mouse, an interface and sound.
+
+## Building
+
+You need:
+
+- Windows, with a graphics card and driver for OpenGL 4.6;
+- Visual Studio with C++23 support, for its compiler and build tools;
+- CMake 3.28 or newer.
+
+The modules are git submodules, so clone with them:
+
+```
+git clone --recurse-submodules https://github.com/higglergames/games-framework.git
+```
+
+In a clone made without them, fetch them with `git submodule update --init`.
+
+Then configure once, and build either configuration:
+
+```
+cmake --preset default
+cmake --build --preset debug
+cmake --build --preset release
+```
+
+The executable is `build/code/Debug/games_framework.exe` or `build/code/Release/games_framework.exe`. Each build
+copies the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to it, so it runs from there.
+
+## Running
+
+Run the executable. After the splash screen, the scene shows with the demo interface.
+
+| Input | Does |
+|---|---|
+| Middle mouse drag | Turns the camera around the scene |
+| Shift + middle mouse drag | Moves the camera sideways |
+| Mouse wheel | Zooms in and out |
+| Left click | Selects the object under the mouse |
+| Drag a gizmo handle | Moves or turns the selected object |
+| W / E | Switches the gizmo to moving / turning |
+| K | Adds the camera's place as a key at the end of the showcase |
+| Escape | Opens and closes the options menu |
+| F11, or Alt + Enter | Switches between a window and fullscreen |
+
+The panel in the top right corner controls the turning star in the bottom right one. The player's settings, such as
+the volumes and fullscreen, are saved in `settings.txt` next to the executable. Fonts and sprites are packed into
+atlases the first time, and cached in `cache/` next to it.
+
+### The showcase
+
+```
+games_framework.exe --showcase
+```
+
+plays `cinematics/showcase.txt`: the camera flies along its keys, with only the scene on the screen, as a demo reel.
+Escape quits it. The file describes its own format. K in the normal mode adds keys to it, both to the repository's
+copy and to the one next to the executable, so the next `--showcase` plays them without building again.
+
+## Layout
+
+| Folder | Holds |
+|---|---|
+| `code/game_engine` | The engine: windows and input, OpenGL wrappers, rendering, shadows, sprites and text, the interface controls, particles, audio, file formats and the camera |
+| `code/game` | The demo's own parts: the wandering character and the options menu |
+| `code/main.cpp` | The demo scene, which puts it all together |
+| `modules` | Libraries of their own, each a git submodule (see below) |
+| `shaders`, `models`, `fonts`, `sprites`, `sounds`, `splash`, `cinematics` | The data the demo loads at run time |
+
+### Modules
+
+| Module | Holds |
+|---|---|
+| `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Commands` and `Pipeline` classes |
+| `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `core::PI` |
+| `platforms`, `physics`, `resources` | Placeholders for later, not built yet |
+
+The modules are header-only libraries, each with its own precompiled header for the standard library. The engine is
+moving its OpenGL code into the graphics module one part at a time, so some of it still lives in `code/game_engine`.

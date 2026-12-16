@@ -2,13 +2,7 @@
 
 void Clickable::update(const platform::WindowInput& input)
 {
-    // A mouse button held down since before the mouse came over the control is dragging something else, such as
-    // the camera, which the control leaves alone.
-    const bool mouse_free = m_held || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
-
-    const std::optional<core::vec2> mouse = mouse_position(input);
-
-    m_hovered = mouse_free && mouse && contains(*mouse);
+    m_hovered = is_mouse_over(input, m_held);
     m_clicked = false;
 
     // Losing focus or the mouse capture lets go of the button without the user releasing it, such as pressing

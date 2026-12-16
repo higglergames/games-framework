@@ -123,7 +123,11 @@ private:
     };
 
     void read_identification(std::span<const std::byte> packet);
+    void read_comment(std::span<const std::byte> packet);
     void read_setup(std::span<const std::byte> packet);
+
+    // Whether the next six bytes are "vorbis", which each header has after its packet type.
+    [[nodiscard]] static bool read_signature(BitReader& reader);
 
     [[nodiscard]] codebook read_codebook(BitReader& reader) const;
     [[nodiscard]] floor    read_floor(BitReader& reader) const;

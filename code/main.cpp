@@ -57,6 +57,33 @@ namespace
         }
     }
 
+    // A build without a console, opened from Explorer, has no standard output or error, and std::println to them
+    // then throws. Those go to NUL instead, so their messages are simply lost.
+    void discard_output_without_console()
+    {
+        for (FILE* stream : { stdout, stderr })
+        {
+            // INFO _fileno is -2 for a stream with nothing behind it.
+            if (_fileno(stream) < 0)
+            {
+                FILE* reopened = nullptr;
+                freopen_s(&reopened, "NUL", "w", stream);
+            }
+        }
+    }
+
+    // Shows an error that stops the game in a message box, since the builds without a console would otherwise
+    // close without a word. The message is UTF-8, as file paths in it can be.
+    void show_fatal_error(const std::string_view message)
+    {
+        const int length = MultiByteToWideChar(CP_UTF8, 0, message.data(), static_cast<int>(message.size()), nullptr, 0);
+
+        std::wstring text(static_cast<std::size_t>(length), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, message.data(), static_cast<int>(message.size()), text.data(), length);
+
+        MessageBoxW(nullptr, text.c_str(), L"Games Framework", MB_OK | MB_ICONERROR);
+    }
+
     // The centre of the pixel under the mouse, from -1 to 1 across the window with y going up, as
     // Camera::ray_through takes it.
     std::pair<float, float> mouse_screen_point(const platform::WindowInput& input, const platform::WindowEvents& events)
@@ -70,6 +97,8 @@ namespace
 
 int main(const int argc, char* argv[])
 {
+    discard_output_without_console();
+
     try
     {
         // --showcase flies the camera along cinematics/showcase.txt, with only the scene on the screen, as a demo
@@ -78,8 +107,11 @@ int main(const int argc, char* argv[])
 
         const bool showcase_mode = std::ranges::contains(arguments, std::string_view { "--showcase" });
 
+        // Where the app runs from, which the build copies its data next to.
+        const std::filesystem::path app_directory = executable_directory();
+
         // The player's settings, such as the volumes and fullscreen, kept next to the app between runs.
-        SettingsFile user_settings { executable_directory() / "settings.txt" };
+        SettingsFile user_settings { app_directory / "settings.txt" };
 
         platform::WindowManager window_manager
         {
@@ -105,19 +137,17 @@ int main(const int argc, char* argv[])
         opengl.get_integer_v(graphics::opengl::GL_SAMPLES, &samples);
         std::println("Samples {}", samples);
 
-        const std::filesystem::path shaders_directory = executable_directory() / "shaders";
+        const std::filesystem::path shaders_directory = app_directory / "shaders";
 
         // The splash screen goes up first, with only its own shaders and logo, so there is something to see while
         // everything else loads.
-        const ShaderStage splash_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "splash.vert" } };
-        const ShaderStage splash_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "splash.frag" } };
-        const ShaderProgram splash_program { opengl, splash_vertex_stage, splash_fragment_stage };
+        const ShaderProgram splash_program { opengl, shaders_directory / "splash.vert", shaders_directory / "splash.frag" };
 
         // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended
         // into what is behind.
         const PipelineState overlay_pipeline { { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true } };
 
-        SplashScreen splash { opengl, executable_directory() / "splash" / "logo.png", { } };
+        SplashScreen splash { opengl, app_directory / "splash" / "logo.png", { } };
 
         splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
 
@@ -154,29 +184,15 @@ int main(const int argc, char* argv[])
             window_manager.context().swap_buffers();
         }
 
-        const ShaderStage vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "blinn_phong.vert" } };
-        const ShaderStage fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "blinn_phong.frag" } };
-        const ShaderProgram shader_program { opengl, vertex_stage, fragment_stage };
-
-        const ShaderStage unlit_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "unlit.vert" } };
-        const ShaderStage unlit_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "unlit.frag" } };
-        const ShaderProgram unlit_program { opengl, unlit_vertex_stage, unlit_fragment_stage };
-
-        const ShaderStage shadow_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "shadow_depth.vert" } };
-        const ShaderStage shadow_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "shadow_depth.frag" } };
-        const ShaderProgram shadow_program { opengl, shadow_vertex_stage, shadow_fragment_stage };
-
-        const ShaderStage text_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "text.vert" } };
-        const ShaderStage text_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "text.frag" } };
-        const ShaderProgram text_program { opengl, text_vertex_stage, text_fragment_stage };
-
-        const ShaderStage sprite_vertex_stage { opengl, ShaderStageType::Vertex, TextFile { shaders_directory / "sprite.vert" } };
-        const ShaderStage sprite_fragment_stage { opengl, ShaderStageType::Fragment, TextFile { shaders_directory / "sprite.frag" } };
-        const ShaderProgram sprite_program { opengl, sprite_vertex_stage, sprite_fragment_stage };
+        const ShaderProgram shader_program { opengl, shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag" };
+        const ShaderProgram unlit_program { opengl, shaders_directory / "unlit.vert", shaders_directory / "unlit.frag" };
+        const ShaderProgram shadow_program { opengl, shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag" };
+        const ShaderProgram text_program { opengl, shaders_directory / "text.vert", shaders_directory / "text.frag" };
+        const ShaderProgram sprite_program { opengl, shaders_directory / "sprite.vert", shaders_directory / "sprite.frag" };
 
         std::println("Loaded shaders from {}", shaders_directory.string());
 
-        const std::filesystem::path models_directory = executable_directory() / "models";
+        const std::filesystem::path models_directory = app_directory / "models";
 
         const Model house { opengl, models_directory / "house.obj" };
 
@@ -184,12 +200,12 @@ int main(const int argc, char* argv[])
 
         // The font text will be drawn with, which fonts/default.ttf in the repository holds. The app still runs
         // without one, so a fresh checkout works before a font is added.
-        const std::filesystem::path font_path = executable_directory() / "fonts" / "default.ttf";
+        const std::filesystem::path font_path = app_directory / "fonts" / "default.ttf";
 
         const FontAtlas::settings font_settings { .pixel_size = 20.0f };
 
         // The atlas made from the font, kept beside the app so later starts don't read the font again.
-        const std::filesystem::path font_cache_path = executable_directory() / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
+        const std::filesystem::path font_cache_path = app_directory / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
 
         std::optional<FontAtlas> font_atlas;
 
@@ -213,8 +229,8 @@ int main(const int argc, char* argv[])
 
         // The images in the sprites folder, packed into one texture, kept beside the app so later starts don't
         // pack them again.
-        const std::filesystem::path sprites_directory = executable_directory() / "sprites";
-        const std::filesystem::path sprite_cache_path  = executable_directory() / "cache" / "sprites.png";
+        const std::filesystem::path sprites_directory = app_directory / "sprites";
+        const std::filesystem::path sprite_cache_path  = app_directory / "cache" / "sprites.png";
 
         const SpriteAtlas sprite_atlas { opengl, sprites_directory, sprite_cache_path, { } };
 
@@ -390,7 +406,7 @@ int main(const int argc, char* argv[])
             }
         };
 
-        const std::filesystem::path sounds_directory = executable_directory() / "sounds";
+        const std::filesystem::path sounds_directory = app_directory / "sounds";
 
         const auto load_sound = [&sounds_directory](const std::string_view name) -> std::optional<Sound>
         {
@@ -473,12 +489,23 @@ int main(const int argc, char* argv[])
             save_settings();
         };
 
-        // At its size, in the top right corner. Again after its labels change, since that can change its size.
-        const auto arrange_star_panel = [&star_panel, &window_manager]
+        // Whether the star panel must be arranged again: at the start, when the window changes size, and when its
+        // labels change, which can change its size.
+        bool star_panel_changed = true;
+
+        // At its size, in the top right corner, when it changed.
+        const auto arrange_star_panel = [&star_panel, &window_manager, &star_panel_changed]
         {
+            if (!star_panel_changed)
+            {
+                return;
+            }
+
             const core::vec2 size = star_panel.preferred_size();
 
             star_panel.arrange({ static_cast<float>(window_manager.events().width()) - 16.0f - size.x, 16.0f }, size);
+
+            star_panel_changed = false;
         };
 
         // A small character run by a behaviour tree, which patrols the yard and runs from the mouse.
@@ -603,7 +630,7 @@ int main(const int argc, char* argv[])
 
         // The showcase's camera moves. In the normal mode, K adds the camera where it is as a key at the end of the
         // repository's copy, and of the one beside the executable so --showcase plays it without building again.
-        const std::filesystem::path showcase_path        = executable_directory() / "cinematics" / "showcase.txt";
+        const std::filesystem::path showcase_path        = app_directory / "cinematics" / "showcase.txt";
         const std::filesystem::path showcase_source_path = (std::filesystem::path { SOURCE_DIRECTORY } / "cinematics" / "showcase.txt").make_preferred();
 
         // A new key goes this long after the last one, which can be changed in the file afterwards.
@@ -733,6 +760,8 @@ int main(const int argc, char* argv[])
                 text_renderer.set_viewport_size(window_events.width(), window_events.height());
                 sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
                 splash.set_viewport_size(window_events.width(), window_events.height());
+
+                star_panel_changed = true;
             }
 
             // While the splash screen hides the scene, it takes the input, and the scene stands still.
@@ -774,6 +803,13 @@ int main(const int argc, char* argv[])
             if (showcase)
             {
                 showcase_time += std::chrono::duration<float> { frame_seconds * showcase->speed() };
+
+                // Kept within one play when it loops, so it keeps its precision however long it plays. The
+                // timeline wraps the time the same way when sampling it.
+                if (showcase->loops() && showcase->end() > std::chrono::duration<float>::zero())
+                {
+                    showcase_time = std::chrono::duration<float> { std::fmod(showcase_time.count(), showcase->end().count()) };
+                }
 
                 const CameraTimeline::pose pose = showcase->sample(showcase_time);
 
@@ -865,6 +901,8 @@ int main(const int argc, char* argv[])
                 const std::string name = star_name_field->text();
 
                 star_title_label->set_text(name.empty() ? std::string { DEFAULT_STAR_NAME } : name);
+                star_panel_changed = true;
+
                 std::println("Named the star '{}'", name);
             }
 
@@ -872,6 +910,7 @@ int main(const int argc, char* argv[])
             {
                 star_spinning = !star_spinning;
                 spin_button.set_label(star_spinning ? "Stop" : "Spin");
+                star_panel_changed = true;
             }
 
             if (reverse_button.clicked())
@@ -886,6 +925,7 @@ int main(const int argc, char* argv[])
                 if (star_speed_label != nullptr)
                 {
                     star_speed_label->set_text(star_speed_text());
+                    star_panel_changed = true;
                 }
             }
 
@@ -1045,17 +1085,18 @@ int main(const int argc, char* argv[])
                 {
                     text_program.use();
 
-                    const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}\nWanderer: {}",
-                        frames_per_second,
-                        gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
-                        selected != nullptr ? selected->name() : "nothing",
-                        hovered ? hovered->object->name() : "nothing",
-                        wanderer.activity());
-
-                    status_layout->set_text(status);
-
+                    // Only while it shows. set_text lays the text out again only when it changed.
                     if (show_status.checked())
                     {
+                        const std::string status = std::format("{:.0f} FPS\nGizmo: {}\nSelected: {}\nHovered: {}\nWanderer: {}",
+                            frames_per_second,
+                            gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
+                            selected != nullptr ? selected->name() : "nothing",
+                            hovered ? hovered->object->name() : "nothing",
+                            wanderer.activity());
+
+                        status_layout->set_text(status);
+
                         text_renderer.add(*status_layout, status_position + shadow_offset, text_shadow_color);
                         text_renderer.add(*status_layout, status_position, text_color);
                     }
@@ -1124,6 +1165,8 @@ int main(const int argc, char* argv[])
     catch (const std::exception& exception)
     {
         std::println(stderr, "{}", exception.what());
+        show_fatal_error(exception.what());
+
         return 1;
     }
 

@@ -32,6 +32,11 @@ ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& v
     }
 }
 
+ShaderProgram::ShaderProgram(const OpenGLFunctions& opengl, const std::filesystem::path& vertex_path, const std::filesystem::path& fragment_path)
+    : ShaderProgram(opengl, ShaderStage { opengl, ShaderStageType::Vertex, TextFile { vertex_path } }, ShaderStage { opengl, ShaderStageType::Fragment, TextFile { fragment_path } })
+{
+}
+
 void ShaderProgram::use() const
 {
     opengl().use_program(id());

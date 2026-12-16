@@ -46,6 +46,6 @@ namespace behaviour
     private:
         settings m_settings;
 
-        std::chrono::duration<float> m_started { };
+        std::chrono::duration<double> m_started { };
     };
 }

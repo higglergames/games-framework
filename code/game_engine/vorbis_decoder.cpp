@@ -28,6 +28,10 @@ namespace
     // Floor 1's amplitude range for each of its multipliers.
     constexpr std::array<int, 4> FLOOR_RANGES { 256, 128, 86, 64 };
 
+    // Keeps a floor's points to 15 bits, as libvorbis does. A valid stream's points are always below its range,
+    // but a damaged one can push them anywhere, and render_point would then overflow an int.
+    constexpr int FLOOR_POINT_MASK = 0x7fff;
+
     // How many bits hold an integer up to value: ilog in the specification.
     int bits_for(std::uint32_t value)
     {
@@ -211,8 +215,7 @@ VorbisDecoder::VorbisDecoder(std::shared_ptr<const std::vector<std::byte>> file)
 
     read_identification(identification->bytes);
 
-    BitReader comment_reader { comment->bytes };
-    check(comment_reader.read(8) == COMMENT_PACKET, "its second packet isn't the comment header");
+    read_comment(comment->bytes);
 
     read_setup(setup->bytes);
 
@@ -321,11 +324,7 @@ void VorbisDecoder::read_identification(const std::span<const std::byte> packet)
     BitReader reader { packet };
 
     check(reader.read(8) == IDENTIFICATION_PACKET, "its first packet isn't the identification header");
-
-    for (const char letter : std::string_view { "vorbis" })
-    {
-        check(reader.read(8) == static_cast<std::uint32_t>(letter), "it isn't Vorbis");
-    }
+    check(read_signature(reader), "it isn't Vorbis");
 
     check(reader.read(32) == 0, "it is a later Vorbis version");
 
@@ -346,16 +345,21 @@ void VorbisDecoder::read_identification(const std::span<const std::byte> packet)
     check(reader.read(1) == 1 && !reader.ran_out(), "its identification header is damaged");
 }
 
+// Only checked: the comments, such as the title and artist, aren't used.
+void VorbisDecoder::read_comment(const std::span<const std::byte> packet)
+{
+    BitReader reader { packet };
+
+    check(reader.read(8) == COMMENT_PACKET, "its second packet isn't the comment header");
+    check(read_signature(reader), "its comment header is damaged");
+}
+
 void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
 {
     BitReader reader { packet };
 
     check(reader.read(8) == SETUP_PACKET, "its third packet isn't the setup header");
-
-    for (const char letter : std::string_view { "vorbis" })
-    {
-        check(reader.read(8) == static_cast<std::uint32_t>(letter), "its setup header is damaged");
-    }
+    check(read_signature(reader), "its setup header is damaged");
 
     const std::uint32_t codebook_count = reader.read(8) + 1;
     std::size_t         values         = 0;
@@ -410,9 +414,11 @@ void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
 
         mode.long_block = reader.read(1) == 1;
 
-        // Window and transform types, which are always 0.
-        (void)reader.read(16);
-        (void)reader.read(16);
+        // The window and transform types. Vorbis I only has type 0 of each.
+        const std::uint32_t window_type    = reader.read(16);
+        const std::uint32_t transform_type = reader.read(16);
+
+        check(window_type == 0 && transform_type == 0, "a mode has a window or transform Vorbis I doesn't have");
 
         mode.mapping = static_cast<int>(reader.read(8));
 
@@ -422,6 +428,19 @@ void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
     }
 
     check(reader.read(1) == 1 && !reader.ran_out(), "its setup header is damaged");
+}
+
+bool VorbisDecoder::read_signature(BitReader& reader)
+{
+    // Every letter is read, so the reader ends up past the signature either way.
+    bool matches = true;
+
+    for (const char letter : std::string_view { "vorbis" })
+    {
+        matches = reader.read(8) == static_cast<std::uint32_t>(letter) && matches;
+    }
+
+    return matches;
 }
 
 VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
@@ -931,6 +950,8 @@ void VorbisDecoder::synthesize_floor(const floor& floor, const std::vector<int>&
         {
             final_points[index] = value % 2 == 1 ? predicted - (value + 1) / 2 : predicted + value / 2;
         }
+
+        final_points[index] &= FLOOR_POINT_MASK;
     }
 
     // Straight lines between the points that count, from left to right, in levels.

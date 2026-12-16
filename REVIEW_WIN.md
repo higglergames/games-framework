@@ -49,16 +49,10 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-UI-14` | **Partly fixed.** `Button::set_label` and `Checkbox::set_label` now update their settings. `Label::set_text` and `TextField::set_text` still leave stale copies. (`label.cpp`, `text_field.cpp`) | Drop the stale copies. |
 | `M-LOOP-06` | **Not reproduced.** See "How it was checked". (`platforms/window_events.cpp`) | Still worth a `WaitMessage` while minimised. |
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
-| `M-LOOP-08` | **Worse.** `executable_directory()` is called 11 times. (`main.cpp`) | As in the Mac review. |
-| `M-UI-12` | **Worse.** The hover logic is now written four ways; `Slider` copies it. (`slider.cpp:36`) | As in the Mac review. |
 | `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
-| `M-BLD-05` | **Worse.** Settings and audio failures go only to the console's stderr. (`code/CMakeLists.txt`) | See `W-WIN-13`. |
 | `M-LOOP-04` | **Still present, moved.** (`main.cpp:662`) | As in the Mac review. |
-| `M-LOOP-05` | **Still present, moved.** Worse than described. (`main.cpp:669`) | See `W-CORE-03`. |
-| `M-LOOP-10` | **Still present, moved.** The two `arrange_star_panel()` calls. (`main.cpp:686`, `:771`) | As in the Mac review. |
 
 ## 2. Window, fullscreen and settings
 
@@ -72,7 +66,7 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 | `W-WIN-09` | Notepad's "UTF-8 with BOM" makes the first name `\xEF\xBB\xBFvolume.effects`, which is ignored silently. (`settings_file.cpp:33-37`) | Strip a BOM on the first line. |
 | `W-WIN-11` | F11 in `--showcase` writes `settings.txt`, so recording a demo in fullscreen changes the next normal start. (`main.cpp:430-435`) | Don't save from the showcase. |
 | `W-WIN-12` | Suspected: No messages are pumped between the splash fade-in and the main loop. A load over about 5 s makes Windows mark the window "Not Responding". (`main.cpp:145-573`) | Pump messages between load steps. |
-| `W-WIN-13` | Settings and audio failures are reported only on the console (`M-BLD-05`), which is why `W-WIN-07` stays invisible. (stderr) | Show them where the player sees them, or log to a file. |
+| `W-WIN-13` | Settings and audio failures are reported only on the console, which only Debug has, so in Release they are lost, which is why `W-WIN-07` stays invisible. (stderr) | Show them where the player sees them, or log to a file. |
 | `W-WIN-14` | Nothing pauses in the background: no `WM_ACTIVATEAPP` handling, so after Alt+Tab the game renders at full rate and the music keeps playing. (`platforms/window_events.cpp`) | Lower the frame rate and mute when inactive, or say in a comment that running on is intended. |
 
 ## 3. Input routing and UI
@@ -103,14 +97,11 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 | `W-AUD-09` | Heavy work runs inside the shared mutex on the high-priority thread. The audio thread decodes Vorbis (about 15 allocations a packet) under the lock, so `play()` and the volume setters wait. In the other direction, `play_music` can free a whole OGG file under the lock, and `stop()` a sound's samples; Windows locks don't pass on priority. (`audio.cpp:156-189`, `:96`) | Decode ahead on a worker thread into a ring buffer, keep scratch buffers in the decoder, and send commands through a queue. |
 | `W-AUD-10` | No recovery when the output changes. On `AUDCLNT_E_DEVICE_INVALIDATED` the thread ends and the game is silent until restarted; a new default device isn't followed. The `ReleaseBuffer` result is ignored. (`platforms/audio_device.cpp:187-191`, `:209`) | Register an `IMMNotificationClient`, and reopen on either event. |
 | `W-AUD-11` | The promise is captured by reference, so `get()` can return and destroy `opened` while the thread is still inside `set_value()`. Formally undefined behaviour. (`platforms/audio_device.cpp:84-87`) | Move the promise into the thread. |
-| `W-AUD-12` | Suspected: A hostile floor can push `final_points` far out of range, and `render_point` then overflows `int`. Valid files never do this. (`vorbis_decoder.cpp:894`, `:898`, `:85`) | Mask the values as libvorbis does (`& 0x7fff`). |
 | `W-AUD-13` | The `fmt ` chunk size isn't checked: a chunk shorter than 16 bytes reads its bit depth from whatever follows. In bounds, but wrong. (`wav_file.cpp:68-73`) | Require at least 16 bytes. |
-| `W-AUD-14` | NaN reaches the output: float WAV samples and `set_volume(NaN)` pass through `std::clamp`. (`audio.cpp:123`, `wav_file.cpp`) | Reject non-finite volumes, and replace NaN samples with 0. |
 | `W-AUD-15` | The equal-power pan is 1 in the centre but √2 (+3 dB) hard left or right, so a full-volume sound panned all the way clips. (`audio.cpp:310`) | Scale it so the maximum is 1, or document it. |
 | `W-AUD-16` | `stop`, `stop_sounds`, `stop_music` and replacing the music cut instantly, which clicks. (`audio.cpp`) | Fade out over about 5 ms. |
 | `W-AUD-17` | A track's own volume can't change after it starts; only the music group volume can. (`audio.cpp`) | Let it change. |
 | `W-AUD-18` | The comment says a damaged packet adds silence. A rejected packet adds nothing, and a truncated one decodes partly. (`vorbis_decoder.hpp:22`) | Fix the comment. |
-| `W-AUD-19` | The comment header's "vorbis" signature and the mode's window and transform types aren't checked. (`vorbis_decoder.cpp`) | Check them. |
 | `W-AUD-20` | Locals share their type's name (`floor floor`, `residue residue`, `mode mode`); `VorbisDecoder::floor` hides `std::floor` in the class; `mode mode;` and `packet result;` aren't brace-initialised. (`vorbis_decoder.cpp`, `ogg_reader.cpp:44`) | Rename, and brace-initialise. |
 
 ## 5. Decoders, maths, timeline and behaviour tree
@@ -120,15 +111,12 @@ These are new findings. Every `M-FMT` and `M-CORE` item still stands.
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `W-CORE-02` | Smooth timelines overshoot at a jump. Same-time keys make a jump, but the tangent is taken across it: with keys 0, 0, 10, 10 at times 0, 1, 1, 2, the camera dips to −1.25 between the first two keys, which are both 0. (`timeline.hpp:180-187`) | Use a one-sided tangent when a neighbour has the same time. |
-| `W-CORE-03` | Float time stops after about 6 days at 60 fps (`M-LOOP-05` underestimated it): slow after 1.5 days, double speed after 3, stopped after 6, so a looping showcase freezes and `Wait` never ends. `speed 3e38` reaches infinity within about 70 frames, and `loop` makes it NaN. `Timeline::sample` now handles that by returning the first key, but the showcase still stops moving. (`main.cpp:669`, `behaviour/tree.cpp:17`, `tween.hpp`) | Wrap the showcase time when it loops, and use `double` or whole ticks for long-running clocks. |
 | `W-CORE-04` | Every glyph is parsed up front, although the atlas uses 224 characters. A large CJK font pays for tens of thousands of outlines. (`ttf_file.cpp:235-262`) | Parse lazily by glyph index. |
 | `W-CORE-06` | `units_per_em` is accepted down to 1 (the spec says at least 16), so a hostile font can ask the rasterizer for a glyph millions of pixels wide. The `bad_alloc` gets past the `runtime_error` catches. (`ttf_file.cpp:151-158`, `font_atlas.cpp`) | Validate upem, and cap the glyph image size. |
 | `W-CORE-07` | `mtllib a.mtl b.mtl` is read as one file name. (`obj_file.cpp:236`) | Split on whitespace. |
 | `W-CORE-08` | Smoothing groups (`s`) are ignored, so a hard-edged OBJ without `vn` looks blobby, and a vertex whose triangles are all degenerate gets a zero normal and renders black. (`obj_file.cpp`) | Honour smoothing groups, and fall back to a face normal. |
 | `W-CORE-09` | `CameraTimeline::record` rewrites the file in place, so a crash part-way loses the cinematic, and the write is checked before the file is flushed. (`camera_timeline.cpp:226-233`) | Write a temporary file and rename it, as `SettingsFile` does. |
 | `W-CORE-10` | The atlas caches don't hash their constants: changing `PADDING`, the character range or the curve tolerance reuses a stale cache unless the version is bumped. (`font_atlas.cpp:228-236`, `sprite_atlas.cpp:292-298`) | Hash those constants into the fingerprint. |
-| `W-CORE-12` | `Ease::apply` passes NaN through `std::clamp`, so a NaN tween duration spreads. (`easing.cpp:41`) | Map non-finite values to 0 or 1. |
-| `W-CORE-14` | `Blackboard::get`/`find` pointers dangle after `set()` on the same key. (`behaviour/blackboard.hpp:16`) | Document it. |
 | `W-CORE-15` | A duplicate `newmtl` fails the whole MTL, and a second `PLTE` chunk appends to the palette. (`mtl_file.cpp:39-42`, `png_file.cpp:313`) | Warn and keep the first, or reject the second. |
 
 ## What is solid in the new code

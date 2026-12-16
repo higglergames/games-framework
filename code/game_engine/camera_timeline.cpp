@@ -5,6 +5,10 @@
 
 constexpr int FILE_VERSION = 1;
 
+// The fastest a showcase plays. Far faster than anyone would watch, and small enough that a frame's step is
+// always a number.
+constexpr float MAXIMUM_SPEED = 1000.0f;
+
 namespace
 {
     // Reads a camera timeline's file, as CameraTimeline describes.
@@ -90,9 +94,10 @@ namespace
             {
                 m_result.speed = parse_float(take_word(line));
 
-                if (m_result.speed <= 0.0f)
+                // At most MAXIMUM_SPEED, so a frame's step stays a number however long the frame is.
+                if (m_result.speed <= 0.0f || m_result.speed > MAXIMUM_SPEED)
                 {
-                    fail("The speed has to be more than 0");
+                    fail(std::format("The speed has to be more than 0 and at most {:g}", MAXIMUM_SPEED));
                 }
             }
             else if (keyword == "key")

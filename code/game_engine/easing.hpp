@@ -36,8 +36,8 @@ class Ease
 public:
     Ease() = delete;
 
-    // Where the curve is at t, which goes from 0 at the start to 1 at the end and is clamped to that. It gives 0
-    // at the start and 1 at the end, and may go past them on the way for Back and Elastic.
+    // Where the curve is at t, which goes from 0 at the start to 1 at the end and is clamped to that, with NaN as
+    // 0. It gives 0 at the start and 1 at the end, and may go past them on the way for Back and Elastic.
     [[nodiscard]] static float apply(Easing easing, float t);
 
     // Its name in files, in lower case with underscores, such as "sine_in_out".

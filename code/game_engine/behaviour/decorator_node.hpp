@@ -138,7 +138,7 @@ namespace behaviour
     private:
         settings m_settings;
 
-        std::chrono::duration<float> m_started { };
+        std::chrono::duration<double> m_started { };
     };
 
     // After the child finishes, or is aborted while running, fails without running it for a time, such as a spell
@@ -162,9 +162,9 @@ namespace behaviour
         settings m_settings;
 
         // The tree's time when the child can run again.
-        std::chrono::duration<float> m_ready { };
+        std::chrono::duration<double> m_ready { };
 
         // The tree's time at the last tick, which an abort counts the wait from, since it isn't told the time.
-        std::chrono::duration<float> m_last_tick { };
+        std::chrono::duration<double> m_last_tick { };
     };
 }

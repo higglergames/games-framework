@@ -178,7 +178,7 @@ protected:
 
     behaviour::NodeStatus on_tick(const behaviour::tick_context& context) override
     {
-        const float progress = std::min((context.time - m_started) / LOOK_AROUND_TIME, 1.0f);
+        const float progress = std::min(static_cast<float>((context.time - m_started) / LOOK_AROUND_TIME), 1.0f);
 
         m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * core::pi * progress);
         m_wanderer.place(m_wanderer.feet());
@@ -195,8 +195,8 @@ protected:
 private:
     Wanderer& m_wanderer;
 
-    seconds m_started { };
-    float   m_start_heading { };
+    std::chrono::duration<double> m_started { };
+    float                         m_start_heading { };
 };
 
 Model Wanderer::model(const OpenGLFunctions& opengl)

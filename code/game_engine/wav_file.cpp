@@ -120,7 +120,10 @@ WavFile::WavFile(const BinaryFile& file)
 
         if (real)
         {
-            m_samples[index] = std::bit_cast<float>(raw);
+            // Infinities and NaN, which a damaged file can hold, are silence, so they don't spread into the mix.
+            const float value = std::bit_cast<float>(raw);
+
+            m_samples[index] = std::isfinite(value) ? value : 0.0f;
         }
         else if (bits_per_sample == 8)
         {

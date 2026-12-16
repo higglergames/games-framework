@@ -48,13 +48,9 @@ core::vec2 Slider::preferred_size() const
 
 void Slider::update(const platform::WindowInput& input)
 {
-    // A mouse button held down since before the mouse came over the slider is dragging something else, such as
-    // the camera, which the slider leaves alone, as Clickable does.
-    const bool mouse_free = m_dragging || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
-
     const std::optional<core::vec2> mouse = mouse_position(input);
 
-    m_hovered = mouse_free && mouse && contains(*mouse);
+    m_hovered = is_mouse_over(input, m_dragging);
     m_changed = false;
 
     if (m_hovered && input.was_mouse_button_pressed(platform::MouseButton::Left))

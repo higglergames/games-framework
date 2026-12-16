@@ -52,6 +52,15 @@ bool Control::contains(const core::vec2& point) const
     return point.x >= m_position.x && point.y >= m_position.y && point.x < m_position.x + m_size.x && point.y < m_position.y + m_size.y;
 }
 
+bool Control::is_mouse_over(const platform::WindowInput& input, const bool busy) const
+{
+    const bool mouse_free = busy || !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
+
+    const std::optional<core::vec2> mouse = mouse_position(input);
+
+    return mouse_free && mouse && contains(*mouse);
+}
+
 std::optional<core::vec2> Control::mouse_position(const platform::WindowInput& input)
 {
     if (!input.has_mouse_position())

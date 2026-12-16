@@ -52,7 +52,7 @@ namespace behaviour
         return m_name;
     }
 
-    std::chrono::duration<float> Tree::time() const
+    std::chrono::duration<double> Tree::time() const
     {
         return m_time;
     }

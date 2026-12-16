@@ -39,8 +39,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | --- | --- | --- |
 | `M-BLD-02` | The C++ standard is only set in the preset. Configuring without it falls back to the compiler's default, and `<print>`, `<format>` and `std::ranges::contains` then fail to compile. (`CMakePresets.json`) | Put `target_compile_features(games-framework PRIVATE cxx_std_23)` on the target, and keep the preset for the build folder only. |
 | `M-BLD-04` | The project is Windows-only, but CMake doesn't say so. `target_link_libraries(... user32 gdi32 opengl32 ...)` is unconditional, so a configure on macOS or Linux fails at link time with an unclear error. (`code/CMakeLists.txt`) | Guard it with `if(WIN32)`, or fail early with `message(FATAL_ERROR ...)`. |
-| `M-BLD-05` | The executable is a console program: `add_executable` has no `WIN32` flag, so a console window always opens next to the game. (`code/CMakeLists.txt`) | If that is intended, add a comment saying so. |
-| `M-BLD-06` | Most submodule commits reuse the parent repository's messages. For example, `physics-module`'s "Update the house model with a road, flower beds and grass" only adds an empty `CMakeLists.txt`, so their history is meaningless. (submodules) | Give the submodule commits their own messages. |
 | `M-BLD-07` | No branch is named for any submodule, so `git submodule update --remote` follows each one's `main`, not `0.0.1`. Clones still check out the pinned commits. (`.gitmodules`) | If they should track `0.0.1`, run `git submodule set-branch --branch 0.0.1 <path>`. |
 | `M-BLD-08` | It adds `platforms`, `graphics` and `mathematics` but not `physics` or `resources`. `resources` has no `CMakeLists.txt` at all. (`modules/CMakeLists.txt`) | Add them, or say why they are left out. |
 | `M-BLD-09` | Empty scaffolding: `graphics/core`, `graphics/opengl`, `graphics/vulkan`, `platforms/core` and `platforms/{windows,macos,linux}` are empty, while the real platform and graphics code lives in `code/`. The layout suggests a structure the code doesn't have. (`modules/`) | Move the code into its modules, or drop the empty folders until they hold something. |
@@ -49,7 +47,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-BLD-13` | The precompiled header holds every std header, and no source file includes what it uses. Each header should still compile on its own, which matters once code moves into the submodules. (`code/headers.hpp`) | Keep the PCH, but add the real includes. |
 | `M-BLD-14` | Stray leading spaces on several lines, for example `          cmake_minimum_required`. (`CMakeLists.txt`, `code/CMakeLists.txt`, `modules/mathematics/*/CMakeLists.txt`) | Remove them. |
 | `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:15`, `main.cpp:377`) | Guard it, for example Debug only or a CMake option. |
-| `M-BLD-16` | The README is a single heading. (`README.md`) | Describe how to build and run, the `--showcase` flag and the module layout. |
 | `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
 ## 2. Application loop (`main.cpp`)
@@ -57,12 +54,9 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-LOOP-04` | The frame delta is never clamped. Dragging or resizing the window runs a modal loop inside `DispatchMessageW`, so one frame can last seconds: a looping showcase jumps, and a non-looping one ends the app. (`main.cpp:501`, `:515`) | Clamp it, for example `std::min(frame_seconds, 0.1f)`. |
-| `M-LOOP-05` | Total time is accumulated in `float`. After about 3 days a float step is 0.03 s, so 16 ms frames round to 0 or 0.03, and `Wait`, `Timeout` and `Cooldown` misbehave. (`main.cpp:508`, `behaviour/tree.cpp:17`) | Use `double` seconds, and wrap the showcase time modulo `end()` when it loops. |
 | `M-LOOP-06` | The loop busy-spins while minimised. `SIZE_MINIMIZED` is ignored and rendering continues with no swap interval. On many drivers `SwapBuffers` returns immediately when minimised, so one core stays at 100%. (`window_events.cpp:106`) | When `IsIconic`, wait on messages (`WaitMessage`). |
 | `M-LOOP-07` | `main()` is one 700-line function. (`main.cpp:61-761`) | Cut out `load_program` (`:94-150`), `build_star_panel` (`:224-315`), `handle_star_panel_events` (`:550-584`), `update_selection_and_gizmo` (`:586-620`), `render_scene` (`:622-665`) and `render_overlay` (`:667-743`). Gather the loose demo state (`:214-222`) into one struct. |
-| `M-LOOP-08` | Repeated setup: the stage/stage/program triple is written out six times; `executable_directory()` (a `GetModuleFileNameW` call) runs eight times; ten `ShaderStage` objects live for the whole run although they are detached after linking. (`main.cpp`) | Write a helper, compute the directory once, and drop the stages after linking. |
 | `M-LOOP-09` | The loop reads its inputs piecemeal. An `input` alias appears halfway (`:498`) while earlier lines call `window_manager.input()`, and `steady_clock::now()` is read three times per frame. (`main.cpp:491-500`) | Take one `input` and one `now` at the top of the iteration. |
-| `M-LOOP-10` | Work that only needs to happen on change runs every frame: `arrange_star_panel()` twice, `scene.bounds()` and `shadow_map.fit`, and formatting the status string. (`main.cpp`) | Do each only when its inputs change. |
 
 ## 3. Platform and OpenGL layer
 
@@ -71,7 +65,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-GL-02` | A missing `.mtl` file fails the whole model, although the header says parts with an unknown material use the default material: `TextFile` throws for a missing `mtllib`. (`model.cpp:25-30`, `model.hpp:8-10`) | Catch per library and fall back to the defaults, or fix the comment. |
 | `M-GL-04` | Buffers aren't validated. Size 0 is `GL_INVALID_VALUE` and leaves the buffer without storage; `update()` checks neither `offset + size` nor that the buffer is dynamic. (`buffer.cpp:6`) | Throw on empty data, and store the size and flags. |
 | `M-GL-05` | `Texture` defaults to mipmaps, even for empty render targets. Only level 0 is drawn into, so minified reads sample undefined levels. `ShadowMap` only avoids it by opting out. (`texture.hpp:50`) | Default to no mipmaps for the empty-texture constructor. |
-| `M-GL-06` | The std140 mirrors are checked only by `sizeof`, so swapping two same-sized fields compiles and silently breaks lighting. The current layouts are correct (Camera 144, Light 112, Material 32 bytes). (`renderer.hpp:83-86`) | Add `offsetof` `static_assert`s, and assert `std::is_trivially_copyable_v` in `UniformBuffer`. |
 | `M-GL-09` | Creation checks are inconsistent: six wrappers throw when `id() == 0`, but `Buffer` and `VertexArray` don't. (GL wrappers) | Check once, in the `OpenGLObject` constructor. |
 | `M-GL-10` | Per-object uniforms are uploaded for every draw: two `glNamedBufferSubData` calls into the same UBOs, with the scene drawn twice per frame, which makes the driver stall or version the buffers. The shadow pass also uploads the material, which `shadow_depth.*` never reads. (`renderer.cpp:36-44`) | Write all per-object blocks once per frame into one UBO and select each with `glBindBufferRange`, or at least skip the material in the depth pass. |
 | `M-GL-12` | The GL wrappers can't be moved: copy is deleted, no move is declared, and the reference member rules out assignment. This is why `model.hpp:31` needs a `std::deque<part>`. (`opengl_object.hpp:16-18`, `:46`) | Store a pointer, and add moves that zero the source id. |
@@ -81,7 +74,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-GL-17` | Each owns a `Texture` plus a `TextureSampler` with an identical `bind(unit)`, and several create identical samplers. (`ShadowMap`, `FontAtlas`, `SpriteAtlas`, `SplashScreen`) | Add a `SampledTexture` type, or share samplers. |
 | `M-GL-18` | `RenderbufferFormat` duplicates part of `TextureFormat`, so there are two `kind_of` functions. (`framebuffer.cpp:15-45`) | Use one enum. |
 | `M-GL-19` | Methods that change GPU state are marked `const` (`update`, `set`, the setters, `draw`, `begin`), so `const Renderer renderer` (`main.cpp:338`) is mutated every frame. (`Buffer`, `Texture`, `UniformBuffer`, `Renderer`, `ShadowMap`, `SpriteRenderer`) | Drop `const` from them. |
-| `M-GL-21` | The row-order comment says images go in bottom row first, but every caller uploads top row first and compensates in the texture coordinates. (`texture.hpp:59-61`) | Fix the comment. |
 
 ## 4. File formats, decoders and rasterizer
 
@@ -110,7 +102,6 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-UI-02` | `TextField::has_mouse()` drops out while the button is held: its `mouse_free` test has no "held" term, unlike `Clickable`. From the second frame of holding, hover picking and the gizmo run underneath the field. (`text_field.cpp:34-38`) | Add the held term (see `M-UI-12`). |
 | `M-UI-03` | `sprites_per_draw = 0` creates a zero-size buffer (a GL error), then loops forever with `first += 0`. `TextRenderer` clamps the same setting (`text_renderer.cpp:26`). (`sprite_renderer.cpp:19`, `154-163`, `:95`) | Clamp it to at least 1, and clamp `border >= 0` in `draw_sliced`. |
 | `M-UI-05` | The font atlas height has no limit (unlike `SpriteAtlas`), so a large pixel size fails at the GL level instead of with a clear error. (`font_atlas.cpp:511-536`) | Reuse `RectanglePacker` with the same grow-to-fit loop. |
 | `M-UI-06` | Cache validation computes `x + width` in `int`, so a damaged cache near `INT_MAX` overflows (undefined behaviour). (`font_atlas.cpp:302`, `sprite_atlas.cpp:356`) | Compare as `width > image.width() - x`. |
@@ -118,9 +109,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-UI-08` | `TextField` replays keys out of order: all typed text first, then Backspace, Delete and arrows. On a slow frame, Backspace then "x" deletes the "x". (`text_field.cpp:167-210`) | Have `WindowInput` keep one ordered list of edit events. |
 | `M-UI-10` | `scroll_to_caret` and `lay_out_visible_text` call `text_width` inside loops on every `update()`, even unfocused: O(n²). (`text_field.cpp:286-304`, `337-342`) | Skip when nothing changed, and use prefix sums. |
 | `M-UI-11` | `arrange` calls `preferred_size()` on each child, and nested groups walk their subtree again: O(controls × depth), done twice per frame. (`layout_group.cpp:13-19`, `40`) | Compute each size once per pass. |
-| `M-UI-12` | The "mouse free" hover logic is written three ways, and the differences cause `M-UI-02`. (`clickable.cpp:7`, `text_field.cpp:34`, `layout_group.cpp:74`) | Move it into one `Control` helper. |
 | `M-UI-13` | `m_hovered` needs only a background, but drawing needs an atlas and a background, so a panel without an atlas is invisible yet blocks clicks. (`layout_group.cpp:76` vs `:91`) | Use the same condition in both places. |
-| `M-UI-14` | They repeat the null-style checks and the `std::optional<TextLayout>` centred-label code, and keep stale copies of the text: `Label::set_text` never updates `m_settings.text`, and `TextField::m_settings.text` is never updated. (`Button`, `Checkbox`, `TextField`, `Label`) | Factor out a label helper and drop the stale copies. |
 | `M-UI-15` | `Label` takes `(FontAtlas&, settings)`, while the other controls take `(settings, style)`. (`label.hpp`) | Pick one convention. |
 | `M-UI-16` | `box_size()` uses the unchecked sprite, but each state draws its own, so sprites of different sizes misalign. (`checkbox.cpp:100-103`) | Check that all four match. |
 | `M-UI-17` | `quad_indices`, the per-quad constants and the orthographic setup are copied. (`sprite_renderer.cpp`, `text_renderer.cpp`) | Share them. |

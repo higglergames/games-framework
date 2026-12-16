@@ -10,6 +10,9 @@ class ShaderProgram : public OpenGLObject<ShaderProgram>
 public:
     ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& vertex_stage, const ShaderStage& fragment_stage);
 
+    // Compiles the two stages from their files, which are deleted again once the program is linked.
+    ShaderProgram(const OpenGLFunctions& opengl, const std::filesystem::path& vertex_path, const std::filesystem::path& fragment_path);
+
     void use() const;
 
 private:

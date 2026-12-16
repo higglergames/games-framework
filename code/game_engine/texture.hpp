@@ -56,10 +56,12 @@ public:
     // A texture filled with pixels. See update() for how they are laid out.
     Texture(const OpenGLFunctions& opengl, const settings& settings, std::span<const std::byte> pixels);
 
-    // Replaces every pixel and remakes the mipmaps. pixels holds width x height pixels, row by row from the
-    // bottom row up, which is the order OpenGL expects. Each pixel is 1 byte (red) for R8, 3 (red, green, blue)
-    // for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding between rows.
-    // Throws if it holds a different number of bytes, or if the format isn't one of those 8-bit formats.
+    // Replaces every pixel and remakes the mipmaps. pixels holds width x height pixels, row by row. OpenGL takes
+    // the first row as the bottom one, at v = 0, but every caller passes an image top row first, so v = 0 is the
+    // image's top and v grows down it, like y does on the screen. Each pixel is 1 byte (red) for R8, 3 (red,
+    // green, blue) for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding
+    // between rows. Throws if it holds a different number of bytes, or if the format isn't one of those 8-bit
+    // formats.
     void update(std::span<const std::byte> pixels) const;
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).

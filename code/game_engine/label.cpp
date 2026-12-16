@@ -36,5 +36,6 @@ void Label::draw_text(TextRenderer& renderer) const
 
 void Label::set_text(const std::string_view text)
 {
+    m_settings.text = text;
     m_layout.set_text(text);
 }

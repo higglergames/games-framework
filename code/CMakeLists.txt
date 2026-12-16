@@ -7,6 +7,15 @@ target_sources(${PROJECT_NAME} PRIVATE main.cpp)
 add_subdirectory(game_engine)
 add_subdirectory(game)
 
+# Debug is a console program, so its messages, such as the OpenGL version and failures to save the settings, show
+# in a console window next to the game. The other builds are Windows programs without one, for players, and show
+# only an error that stops the game, in a message box. main() stays the entry point in both.
+set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE $<NOT:$<CONFIG:Debug>>)
+
+if(MSVC)
+    target_link_options(${PROJECT_NAME} PRIVATE $<$<NOT:$<CONFIG:Debug>>:/ENTRY:mainCRTStartup>)
+endif()
+
 # Warnings, so slips such as an unused parameter don't compile quietly. Keep the build at 0 of them.
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /W4 /permissive-)

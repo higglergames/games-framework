@@ -40,7 +40,9 @@ namespace
 
 float Ease::apply(const Easing easing, const float t)
 {
-    const float x = std::clamp(t, 0.0f, 1.0f);
+    // A time that isn't a number, such as from a tween whose duration isn't one, is the start: clamp would pass
+    // it through, and every easing would then give NaN too.
+    const float x = std::isnan(t) ? 0.0f : std::clamp(t, 0.0f, 1.0f);
 
     switch (easing)
     {

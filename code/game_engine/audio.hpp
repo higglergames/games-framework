@@ -23,7 +23,8 @@ class Audio
 {
 public:
     // How loud each group plays, from 0 up, such as from a settings menu's sliders. Sounds play at the sound
-    // volume and music at the music volume, both times the overall volume.
+    // volume and music at the music volume, both times the overall volume. Here and everywhere else, a volume
+    // that isn't a finite number is 0, so it can't spread into the mix.
     struct volume_levels
     {
         float overall { 1.0f };
@@ -42,10 +43,11 @@ public:
     {
         float volume { 1.0f };
 
-        // From -1, the left only, through 0, both evenly, to 1, the right only.
+        // From -1, the left only, through 0, both evenly, to 1, the right only. NaN is 0.
         float pan { };
 
-        // How much faster to play it, which also raises its pitch: 2 is an octave up.
+        // How much faster to play it, which also raises its pitch: 2 is an octave up. At least 0.01, and 1 if it
+        // isn't a finite number.
         float pitch { 1.0f };
 
         // Plays it again from the start when it ends, until stopped.
@@ -135,6 +137,12 @@ private:
 
     // Each side's volume for a pan, keeping the sound as loud across the middle.
     [[nodiscard]] static std::pair<float, float> pan_volumes(float volume, float pan);
+
+    // The volume, at least 0, or 0 if it isn't a finite number.
+    [[nodiscard]] static float checked_volume(float volume);
+
+    // Each of the levels as checked_volume gives it.
+    [[nodiscard]] static volume_levels checked_volumes(const volume_levels& volumes);
 
     mutable std::mutex m_mutex;
 

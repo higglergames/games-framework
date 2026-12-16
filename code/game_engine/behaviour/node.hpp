@@ -26,8 +26,9 @@ namespace behaviour
         // How long since the last tick.
         std::chrono::duration<float> elapsed { };
 
-        // How long the tree has been ticked for in all, which timers count from.
-        std::chrono::duration<float> time { };
+        // How long the tree has been ticked for in all, which timers count from. In double, since it grows for as
+        // long as the game runs: a float would stop moving after a few days, and the timers with it.
+        std::chrono::duration<double> time { };
     };
 
     // A node of a behaviour tree. Ticking it runs it a step: it starts when it is ticked while not running, and

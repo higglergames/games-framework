@@ -53,7 +53,7 @@ public:
 
     struct settings
     {
-        // What it starts with, in UTF-8.
+        // What it starts with, in UTF-8. The field keeps it up to date as the text changes.
         std::string text;
 
         // Shown in place of the text while it is empty and doesn't have the keyboard.
@@ -82,7 +82,7 @@ public:
     void draw_text(TextRenderer& renderer) const override;
 
     // The text, in UTF-8.
-    [[nodiscard]] std::string text() const;
+    [[nodiscard]] const std::string& text() const;
 
     // Replaces the text and puts the caret at its end. Longer text is cut to the maximum length.
     void set_text(std::string_view text);
@@ -124,6 +124,9 @@ private:
     // Lays out the characters that fit whole, from the first one shown, when the text, the scrolling or the
     // field's width changed since the last time.
     void lay_out_visible_text();
+
+    // Copies the text into the settings, in UTF-8, after it changes.
+    void keep_text();
 
     // The style's font, checked before the layouts are made with it. Throws if there is none.
     [[nodiscard]] static const FontAtlas& font_of(const style& style);

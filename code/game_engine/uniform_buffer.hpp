@@ -10,6 +10,9 @@
 template <typename Block>
 class UniformBuffer
 {
+    // Its bytes are copied to the buffer as they are.
+    static_assert(std::is_trivially_copyable_v<Block>, "a uniform block must be trivially copyable");
+
 public:
     UniformBuffer(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
         : m_claim(binding)

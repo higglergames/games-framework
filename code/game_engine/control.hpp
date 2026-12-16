@@ -64,6 +64,12 @@ protected:
     // Where the mouse is, on the centre of its pixel, or nothing while it hasn't been over the window.
     [[nodiscard]] static std::optional<core::vec2> mouse_position(const platform::WindowInput& input);
 
+    // Whether the mouse is over the control and free for it. A mouse button held down since before the mouse came
+    // over the control is dragging something else, such as the camera, which the control leaves alone. busy says
+    // the control already has the mouse, such as a button pressed on it or a slider being dragged, so it keeps it
+    // while the button stays down.
+    [[nodiscard]] bool is_mouse_over(const platform::WindowInput& input, bool busy) const;
+
 private:
     core::vec2 m_position { };
     core::vec2 m_size { };

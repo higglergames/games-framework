@@ -57,7 +57,7 @@ namespace behaviour
         [[nodiscard]] const std::string& name() const;
 
         // How long it has been ticked for in all.
-        [[nodiscard]] std::chrono::duration<float> time() const;
+        [[nodiscard]] std::chrono::duration<double> time() const;
 
     private:
         std::string m_name;
@@ -65,6 +65,6 @@ namespace behaviour
         Blackboard            m_blackboard;
         std::unique_ptr<Node> m_root;
 
-        std::chrono::duration<float> m_time { };
+        std::chrono::duration<double> m_time { };
     };
 }

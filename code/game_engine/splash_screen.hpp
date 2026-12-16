@@ -103,6 +103,11 @@ private:
 
     static_assert(sizeof(splash_block) == 12 * sizeof(float));
 
+    // Each field's std140 offset in bytes, so swapping two fields of the same size doesn't compile either.
+    static_assert(offsetof(splash_block, rectangle) ==  0);
+    static_assert(offsetof(splash_block, color)     == 16);
+    static_assert(offsetof(splash_block, textured)  == 32);
+
     // Draws a quad over the rectangle, in pixels from the window's top left corner.
     void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, float opacity, bool textured) const;
 

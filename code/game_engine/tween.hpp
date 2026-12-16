@@ -66,7 +66,8 @@ public:
     // Moves it on by the time that has passed since the last update.
     void update(const std::chrono::duration<float> elapsed)
     {
-        m_elapsed += elapsed;
+        // No further than the end, so it doesn't grow for as long as the game runs.
+        m_elapsed  = std::min(m_elapsed + elapsed, m_settings.delay + m_settings.duration);
         m_value    = Interpolation<T>::between(m_from, m_to, Ease::apply(m_settings.easing, progress()));
     }
 

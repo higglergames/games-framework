@@ -30,12 +30,10 @@ void TextField::update(const platform::WindowInput& input)
     m_submitted = false;
     m_changed   = false;
 
-    // A mouse button held down since before the mouse came over the field is dragging something else.
-    const bool mouse_free = !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left);
-
     const std::optional<core::vec2> mouse = mouse_position(input);
 
-    m_hovered = mouse_free && mouse && contains(*mouse);
+    // A button pressed on the field keeps it while held, so the drag doesn't reach what is behind it.
+    m_hovered = is_mouse_over(input, m_hovered);
 
     if (input.was_mouse_button_pressed(platform::MouseButton::Left))
     {
@@ -111,9 +109,9 @@ void TextField::draw_text(TextRenderer& renderer) const
     }
 }
 
-std::string TextField::text() const
+const std::string& TextField::text() const
 {
-    return Utf8::encode(m_text);
+    return m_settings.text;
 }
 
 void TextField::set_text(const std::string_view text)
@@ -128,6 +126,8 @@ void TextField::set_text(const std::string_view text)
     m_caret         = m_text.size();
     m_first_visible = 0;
     m_text_changed  = true;
+
+    keep_text();
 
     scroll_to_caret();
     lay_out_visible_text();
@@ -214,6 +214,11 @@ void TextField::edit(const platform::WindowInput& input)
     if (input.was_key_typed(Key::End))
     {
         m_caret = m_text.size();
+    }
+
+    if (m_changed)
+    {
+        keep_text();
     }
 
     if (m_changed || m_caret != caret_before)
@@ -352,6 +357,11 @@ void TextField::lay_out_visible_text()
 
     // Only lays it out again if it differs.
     m_visible_text.set_text(Utf8::encode(visible));
+}
+
+void TextField::keep_text()
+{
+    m_settings.text = Utf8::encode(m_text);
 }
 
 const FontAtlas& TextField::font_of(const style& style)

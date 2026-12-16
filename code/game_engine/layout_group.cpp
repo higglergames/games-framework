@@ -68,12 +68,8 @@ void LayoutGroup::update(const platform::WindowInput& input)
         control->update(input);
     }
 
-    const std::optional<core::vec2> mouse = mouse_position(input);
-
-    // Like a button, the panel leaves alone drags that started elsewhere, such as the camera's.
-    const bool mouse_free = !input.any_mouse_button_down() || input.was_mouse_button_pressed(platform::MouseButton::Left) || (m_hovered && input.any_mouse_button_down());
-
-    m_hovered = m_settings.background != nullptr && mouse_free && mouse && contains(*mouse);
+    // A button pressed on the panel keeps it, so a drag that starts on it doesn't also move the camera.
+    m_hovered = m_settings.background != nullptr && is_mouse_over(input, m_hovered);
 }
 
 bool LayoutGroup::has_mouse() const

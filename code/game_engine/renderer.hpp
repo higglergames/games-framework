@@ -91,6 +91,27 @@ private:
     static_assert(sizeof(light_block)    == 28 * sizeof(float));
     static_assert(sizeof(material_block) ==  8 * sizeof(float));
 
+    // Each field's std140 offset in bytes, so swapping two fields of the same size doesn't compile either.
+    static_assert(offsetof(camera_block, view)       ==   0);
+    static_assert(offsetof(camera_block, projection) ==  64);
+    static_assert(offsetof(camera_block, position)   == 128);
+
+    static_assert(offsetof(model_block, model)         ==  0);
+    static_assert(offsetof(model_block, normal_matrix) == 64);
+
+    static_assert(offsetof(light_block, view_projection)      ==   0);
+    static_assert(offsetof(light_block, direction)            ==  64);
+    static_assert(offsetof(light_block, intensity)            ==  76);
+    static_assert(offsetof(light_block, color)                ==  80);
+    static_assert(offsetof(light_block, ambient)              ==  92);
+    static_assert(offsetof(light_block, shadow_normal_offset) ==  96);
+    static_assert(offsetof(light_block, shadow_bias)          == 100);
+
+    static_assert(offsetof(material_block, diffuse)   ==  0);
+    static_assert(offsetof(material_block, shininess) == 12);
+    static_assert(offsetof(material_block, specular)  == 16);
+    static_assert(offsetof(material_block, opacity)   == 28);
+
     // Draws the mesh with the given material and placement, which the parts of one object share.
     void draw(const Mesh& mesh, const material& material, const model_block& placement) const;
 
