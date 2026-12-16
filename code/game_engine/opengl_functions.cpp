@@ -40,13 +40,10 @@ OpenGLFunctions::OpenGLFunctions()
     load(graphics::opengl::glBlendFuncSeparate, "glBlendFuncSeparate");
     load(delete_textures, "glDeleteTextures");
     load(graphics::opengl::glDisable, "glDisable");
-    load(graphics::opengl::glDrawArrays, "glDrawArrays");
-    load(graphics::opengl::glDrawElements, "glDrawElements");
     load(graphics::opengl::glEnable, "glEnable");
     load(get_integer_v,   "glGetIntegerv");
     load(get_string,      "glGetString");
     load(pixel_store_i,   "glPixelStorei");
-    load(graphics::opengl::glViewport, "glViewport");
 
     load(create_shader,        "glCreateShader");
     load(shader_source,        "glShaderSource");
