@@ -38,7 +38,7 @@ public:
 
     // Saves the image as an 8-bit RGBA PNG, choosing for each row the filter that should compress best, with the
     // texts compressed (as zTXt chunks) before the pixels. Throws if a keyword or content isn't valid.
-    static void write(const Image& image, const std::filesystem::path& path, std::span<const text> texts = { });
+    static void write(const Image& image, const std::filesystem::path& path, std::span<const text> texts);
 
 private:
     // What a file holds.

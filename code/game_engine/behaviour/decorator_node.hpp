@@ -86,7 +86,7 @@ namespace behaviour
             std::size_t count { };
         };
 
-        explicit Repeat(std::string name, const settings& settings = { });
+        Repeat(std::string name, const settings& settings);
 
     protected:
         void       on_start(const tick_context& context) override;
@@ -109,7 +109,7 @@ namespace behaviour
             std::size_t attempts { };
         };
 
-        explicit Retry(std::string name, const settings& settings = { });
+        Retry(std::string name, const settings& settings);
 
     protected:
         void       on_start(const tick_context& context) override;

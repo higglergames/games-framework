@@ -49,7 +49,7 @@ public:
         bool loop { };
     };
 
-    explicit Timeline(const settings& settings = { })
+    explicit Timeline(const settings& settings)
         : m_settings(settings)
     {
     }

@@ -29,7 +29,7 @@ namespace behaviour
             ParallelPolicy failure { ParallelPolicy::RequireOne };
         };
 
-        explicit Parallel(std::string name, const settings& settings = { });
+        Parallel(std::string name, const settings& settings);
 
     protected:
         void       on_start(const tick_context& context) override;

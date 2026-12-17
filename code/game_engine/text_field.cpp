@@ -5,7 +5,7 @@
 TextField::TextField(const settings& settings, const style& style)
     : m_settings(settings)
     , m_style(style)
-    , m_visible_text(font_of(style))
+    , m_visible_text(font_of(style), "")
     , m_placeholder(font_of(style), settings.placeholder)
 {
     if (style.atlas == nullptr || style.normal == nullptr || style.focused == nullptr || style.caret == nullptr)

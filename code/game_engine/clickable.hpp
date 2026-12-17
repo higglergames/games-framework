@@ -37,7 +37,7 @@ public:
     // such as a checkbox ticking. Actions run in the order they were added. Anything they use must outlive the
     // control, or the action.
     //
-    //     button.on_click([&audio, &click] { audio.play(click); });
+    //     button.on_click([&audio, &click] { audio.play(click, { }); });
     void on_click(std::function<void()> action);
 
 protected:

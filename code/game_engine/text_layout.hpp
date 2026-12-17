@@ -21,7 +21,7 @@ public:
     };
 
     // UTF-8 text, where \n starts a new line. The font must outlive the layout.
-    explicit TextLayout(const FontAtlas& font, std::string_view text = { });
+    TextLayout(const FontAtlas& font, std::string_view text);
 
     // Lays the text out again if it differs from the current one.
     void set_text(std::string_view text);

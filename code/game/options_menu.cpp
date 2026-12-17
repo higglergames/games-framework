@@ -217,6 +217,6 @@ void OptionsMenu::play(const Sound* sound) const
 {
     if (sound != nullptr)
     {
-        m_audio.play(*sound);
+        m_audio.play(*sound, { });
     }
 }

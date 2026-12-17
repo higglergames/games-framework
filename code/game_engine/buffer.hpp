@@ -3,23 +3,16 @@
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 
-enum class BufferStorage : graphics::opengl::GLbitfield
-{
-    // The data is set once on creation.
-    Static  = 0,
-
-    // The data can be changed later with Buffer::update.
-    Dynamic = graphics::opengl::GL_DYNAMIC_STORAGE_BIT
-};
+#include "graphics/opengl/buffer_enums.hpp"
 
 // An OpenGL buffer filled with data on creation, used for vertices, indices or uniforms.
 class Buffer : public OpenGLObject<Buffer>
 {
 public:
-    Buffer(const OpenGLFunctions& opengl, std::span<const std::byte> data, BufferStorage storage = BufferStorage::Static);
+    Buffer(const OpenGLFunctions& opengl, std::span<const std::byte> data, graphics::opengl::buffer_storage storage);
 
-    // Replaces data.size() bytes from offset. The buffer must have been created with BufferStorage::Dynamic.
-    void update(std::span<const std::byte> data, graphics::opengl::GLintptr offset = 0) const;
+    // Replaces data.size() bytes from offset. The buffer must have been created with buffer_storage::dynamic.
+    void update(std::span<const std::byte> data, graphics::opengl::GLintptr offset) const;
 
 private:
     friend class OpenGLObject<Buffer>;

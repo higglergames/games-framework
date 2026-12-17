@@ -148,7 +148,10 @@ namespace
     }
 }
 
+// The timelines start empty, and are replaced below once the file says how they play.
 CameraTimeline::CameraTimeline(const std::filesystem::path& path)
+    : m_positions(Timeline<math::vec3>::settings { })
+    , m_targets(Timeline<math::vec3>::settings { })
 {
     const CameraTimelineReader::result result = read(path);
 

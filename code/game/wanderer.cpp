@@ -234,7 +234,7 @@ Wanderer::Wanderer(SceneObject& object)
     // Reactive, so the mouse coming close stops the patrol at once.
     auto& root = m_tree.set_root<behaviour::Selector>("Wanderer", behaviour::Selector::settings { .reactive = true });
 
-    auto& flee = root.add<behaviour::Sequence>("Run from the mouse");
+    auto& flee = root.add<behaviour::Sequence>("Run from the mouse", behaviour::Sequence::settings { });
 
     const auto mouse_is_close = [this](const behaviour::tick_context& context) { return threatened(context.blackboard); };
 
@@ -251,7 +251,7 @@ Wanderer::Wanderer(SceneObject& object)
     tired.add<behaviour::FunctionCondition>("The mouse is close", mouse_is_close);
     tired.add<behaviour::FunctionAction>("Catch its breath", [](const behaviour::tick_context&) { return behaviour::NodeStatus::Running; });
 
-    auto& patrol = root.add<behaviour::Sequence>("Patrol");
+    auto& patrol = root.add<behaviour::Sequence>("Patrol", behaviour::Sequence::settings { });
 
     patrol.add<WalkToSpot>("Walk to", *this);
     patrol.add<behaviour::Wait>("Wait", behaviour::Wait::settings { .duration = WAIT_TIME });

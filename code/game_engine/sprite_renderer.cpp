@@ -134,7 +134,7 @@ void SpriteRenderer::draw()
 
         if (!same)
         {
-            m_vertex_buffer->update(std::as_bytes(std::span { m_vertices }));
+            m_vertex_buffer->update(std::as_bytes(std::span { m_vertices }), 0);
             m_uploaded = m_vertices;
         }
 
@@ -183,8 +183,8 @@ void SpriteRenderer::reserve(const std::size_t sprites)
         capacity *= 2;
     }
 
-    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(sprite_vertex)), BufferStorage::Dynamic);
-    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }));
+    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(sprite_vertex)), graphics::opengl::buffer_storage::dynamic);
+    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
 
     m_vertex_array.set_vertex_buffer(*m_vertex_buffer, sizeof(sprite_vertex));
     m_vertex_array.set_index_buffer(*m_index_buffer);

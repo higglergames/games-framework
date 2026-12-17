@@ -3,9 +3,10 @@
 constexpr graphics::opengl::GLuint POSITION_LOCATION = 0;
 constexpr graphics::opengl::GLuint   NORMAL_LOCATION = 1;
 
+// The buffers have no storage flags, so their data is set once and never changed.
 Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
-    : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }))
-    , m_index_buffer(opengl, std::as_bytes(std::span { geometry.indices() }))
+    : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_storage { })
+    , m_index_buffer(opengl, std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_storage { })
     , m_vertex_array(opengl)
     , m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
 {

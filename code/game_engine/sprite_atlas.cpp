@@ -376,7 +376,7 @@ void SpriteAtlas::save(const contents& contents, const std::filesystem::path& ca
         std::filesystem::create_directories(cache_path.parent_path());
     }
 
-    PngFile::write(contents.image, cache_path);
+    PngFile::write(contents.image, cache_path, { });
 
     std::string text = std::format("# The sprites in {}: x, y, width and height in pixels from its top left corner, then the name.\n"
                                    "version {}\nsources {}\nsize {} {}\n",

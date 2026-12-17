@@ -441,7 +441,7 @@ int main(const int argc, char* argv[])
             {
                 if (button != nullptr)
                 {
-                    button->on_click([&audio, &click_sound] { audio.play(*click_sound); });
+                    button->on_click([&audio, &click_sound] { audio.play(*click_sound, { }); });
                 }
             }
         }
@@ -450,7 +450,7 @@ int main(const int argc, char* argv[])
         {
             for (Checkbox* checkbox : { &show_icons, &show_status })
             {
-                checkbox->on_click([&audio, &toggle_sound] { audio.play(*toggle_sound); });
+                checkbox->on_click([&audio, &toggle_sound] { audio.play(*toggle_sound, { }); });
             }
         }
 
@@ -663,8 +663,8 @@ int main(const int argc, char* argv[])
 
         if (font_atlas)
         {
-            status_layout.emplace(*font_atlas);
-            gizmo_label.emplace(*font_atlas);
+            status_layout.emplace(*font_atlas, "");
+            gizmo_label.emplace(*font_atlas, "");
         }
         text_renderer.set_viewport_size(window_events.width(), window_events.height());
 

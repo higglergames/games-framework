@@ -1,6 +1,6 @@
 #include "buffer.hpp"
 
-Buffer::Buffer(const OpenGLFunctions& opengl, const std::span<const std::byte> data, const BufferStorage storage)
+Buffer::Buffer(const OpenGLFunctions& opengl, const std::span<const std::byte> data, const graphics::opengl::buffer_storage storage)
     : OpenGLObject(opengl)
 {
     opengl.named_buffer_storage(id(), static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data(), std::to_underlying(storage));

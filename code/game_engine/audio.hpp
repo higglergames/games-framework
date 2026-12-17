@@ -1,7 +1,8 @@
 #pragma once
 
-#include "platforms/audio_device.hpp"
 #include "sound.hpp"
+
+#include "platforms/audio_device.hpp"
 
 // A sound playing, for stopping it.
 struct sound_handle
@@ -75,13 +76,13 @@ public:
     [[nodiscard]] bool available() const;
 
     // Starts the sound. It can play many times over itself.
-    sound_handle play(const Sound& sound, const play_settings& settings = { });
+    sound_handle play(const Sound& sound, const play_settings& settings);
 
     void stop(sound_handle sound);
     void stop_sounds();
 
     // Starts the music, in place of any already playing.
-    void play_music(const Music& music, const music_settings& settings = { });
+    void play_music(const Music& music, const music_settings& settings);
     void stop_music();
 
     [[nodiscard]] bool music_playing() const;

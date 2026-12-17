@@ -23,7 +23,7 @@ namespace behaviour
             bool reactive { };
         };
 
-        explicit Selector(std::string name, const settings& settings = { });
+        Selector(std::string name, const settings& settings);
 
     protected:
         void       on_start(const tick_context& context) override;

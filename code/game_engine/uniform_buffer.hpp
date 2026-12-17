@@ -16,14 +16,14 @@ class UniformBuffer
 public:
     UniformBuffer(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
         : m_claim(binding)
-        , m_buffer(opengl, as_bytes(Block { }), BufferStorage::Dynamic)
+        , m_buffer(opengl, as_bytes(Block { }), graphics::opengl::buffer_storage::dynamic)
     {
         opengl.bind_buffer_base(graphics::opengl::GL_UNIFORM_BUFFER, binding, m_buffer.id());
     }
 
     void set(const Block& block) const
     {
-        m_buffer.update(as_bytes(block));
+        m_buffer.update(as_bytes(block), 0);
     }
 
 private:

@@ -11,7 +11,7 @@ namespace behaviour
     //     behaviour::Tree tree { "Guard" };
     //
     //     auto& root   = tree.set_root<behaviour::Selector>("Root", behaviour::Selector::settings { .reactive = true });
-    //     auto& attack = root.add<behaviour::Sequence>("Attack");
+    //     auto& attack = root.add<behaviour::Sequence>("Attack", behaviour::Sequence::settings { });
     //
     //     attack.add<behaviour::FunctionCondition>("Sees the player", [](const behaviour::tick_context& context) { ... });
     //     attack.add<ChasePlayer>("Chase");
@@ -22,7 +22,7 @@ namespace behaviour
     class Tree
     {
     public:
-        explicit Tree(std::string name = { });
+        explicit Tree(std::string name);
 
         // Makes the root node, replacing the one there was, which is aborted first if it is running.
         template <typename T, typename... Arguments>
