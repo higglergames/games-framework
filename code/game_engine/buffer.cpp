@@ -1,25 +1,25 @@
 #include "buffer.hpp"
 
-Buffer::Buffer(const OpenGLFunctions& opengl, const std::span<const std::byte> data, const graphics::opengl::buffer_storage storage)
-    : OpenGLObject(opengl)
+#include "graphics/opengl/buffer_functions.hpp"
+
+void Buffer::storage(const std::span<const std::byte> data, const graphics::opengl::buffer_storage storage) const
 {
-    opengl.named_buffer_storage(id(), static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data(), std::to_underlying(storage));
+    graphics::opengl::glNamedBufferStorage(_handle, static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data(), std::to_underlying(storage));
 }
 
 void Buffer::update(const std::span<const std::byte> data, const graphics::opengl::GLintptr offset) const
 {
-    opengl().named_buffer_sub_data(id(), offset, static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data());
+    graphics::opengl::glNamedBufferSubData(_handle, offset, static_cast<graphics::opengl::GLsizeptr>(data.size()), data.data());
 }
 
-graphics::opengl::GLuint Buffer::create(const OpenGLFunctions& opengl)
+void Buffer::create()
 {
-    graphics::opengl::GLuint id = 0;
-    opengl.create_buffers(1, &id);
-
-    return id;
+    graphics::opengl::glCreateBuffers(1, &_handle);
 }
 
-void Buffer::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
+void Buffer::destroy()
 {
-    opengl.delete_buffers(1, &id);
+    graphics::opengl::glDeleteBuffers(1, &_handle);
+
+    _handle = 0;
 }

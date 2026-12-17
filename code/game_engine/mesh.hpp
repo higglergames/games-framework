@@ -11,6 +11,7 @@ class Mesh
 {
 public:
     Mesh(const OpenGLFunctions& opengl, const Geometry& geometry);
+    ~Mesh();
 
     // It owns its buffers and vertex array, which can't be copied.
     Mesh(const Mesh&)            = delete;

@@ -16,10 +16,21 @@ class UniformBuffer
 public:
     UniformBuffer(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
         : m_claim(binding)
-        , m_buffer(opengl, as_bytes(Block { }), graphics::opengl::buffer_storage::dynamic)
     {
-        opengl.bind_buffer_base(graphics::opengl::GL_UNIFORM_BUFFER, binding, m_buffer.id());
+        m_buffer.create();
+        m_buffer.storage(as_bytes(Block { }), graphics::opengl::buffer_storage::dynamic);
+
+        opengl.bind_buffer_base(graphics::opengl::GL_UNIFORM_BUFFER, binding, m_buffer.handle());
     }
+
+    ~UniformBuffer()
+    {
+        m_buffer.destroy();
+    }
+
+    // It owns its buffer, which can't be copied.
+    UniformBuffer(const UniformBuffer&)            = delete;
+    UniformBuffer& operator=(const UniformBuffer&) = delete;
 
     void set(const Block& block) const
     {

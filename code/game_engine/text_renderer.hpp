@@ -26,6 +26,7 @@ public:
     };
 
     TextRenderer(const OpenGLFunctions& opengl, const settings& settings);
+    ~TextRenderer();
 
     // It owns its buffers and vertex array, which can't be copied.
     TextRenderer(const TextRenderer&)            = delete;
@@ -91,8 +92,8 @@ private:
     std::size_t m_capacity { };
 
     // Made again, larger, when a frame has more glyphs than they hold.
-    std::optional<Buffer> m_vertex_buffer;
-    std::optional<Buffer> m_index_buffer;
+    Buffer m_vertex_buffer;
+    Buffer m_index_buffer;
 
     VertexArray               m_vertex_array;
     UniformBuffer<text_block> m_text_buffer;

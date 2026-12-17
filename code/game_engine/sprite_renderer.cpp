@@ -19,6 +19,12 @@ SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& se
     reserve(std::max(settings.sprite_capacity, std::size_t { 1 }));
 }
 
+SpriteRenderer::~SpriteRenderer()
+{
+    m_vertex_buffer.destroy();
+    m_index_buffer.destroy();
+}
+
 void SpriteRenderer::set_viewport_size(const int width, const int height)
 {
     m_projection = ScreenQuads::projection(width, height);
@@ -134,7 +140,7 @@ void SpriteRenderer::draw()
 
         if (!same)
         {
-            m_vertex_buffer->update(std::as_bytes(std::span { m_vertices }), 0);
+            m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), 0);
             m_uploaded = m_vertices;
         }
 
@@ -183,11 +189,19 @@ void SpriteRenderer::reserve(const std::size_t sprites)
         capacity *= 2;
     }
 
-    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(sprite_vertex)), graphics::opengl::buffer_storage::dynamic);
-    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
+    // A buffer's storage can't grow, so the old buffers are deleted and bigger ones made. Deleting a buffer that
+    // was never made does nothing.
+    m_vertex_buffer.destroy();
+    m_index_buffer.destroy();
 
-    m_vertex_array.set_vertex_buffer(*m_vertex_buffer, sizeof(sprite_vertex));
-    m_vertex_array.set_index_buffer(*m_index_buffer);
+    m_vertex_buffer.create();
+    m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(sprite_vertex)), graphics::opengl::buffer_storage::dynamic);
+
+    m_index_buffer.create();
+    m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
+
+    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(sprite_vertex));
+    m_vertex_array.set_index_buffer(m_index_buffer);
 
     m_capacity = capacity;
 

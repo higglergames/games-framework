@@ -1,6 +1,5 @@
 #include "opengl_functions.hpp"
 
-#include "graphics/opengl/commands_functions.hpp"
 #include "graphics/opengl/pipeline_functions.hpp"
 
 namespace
@@ -61,11 +60,7 @@ OpenGLFunctions::OpenGLFunctions()
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
 
-    load(create_buffers,        "glCreateBuffers");
-    load(named_buffer_storage,  "glNamedBufferStorage");
-    load(named_buffer_sub_data, "glNamedBufferSubData");
     load(bind_buffer_base,      "glBindBufferBase");
-    load(delete_buffers,        "glDeleteBuffers");
 
     load(create_vertex_arrays,        "glCreateVertexArrays");
     load(bind_vertex_array,           "glBindVertexArray");

@@ -10,17 +10,17 @@ VertexArray::VertexArray(const OpenGLFunctions& opengl)
 {
 }
 
-void VertexArray::set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsize stride) const
+void VertexArray::set_vertex_buffer(const Buffer& buffer, const graphics::opengl::GLsize stride) const
 {
-    opengl().vertex_array_vertex_buffer(id(), BINDING, buffer.id(), 0, stride);
+    opengl().vertex_array_vertex_buffer(id(), BINDING, buffer.handle(), 0, stride);
 }
 
 void VertexArray::set_index_buffer(const Buffer& buffer) const
 {
-    opengl().vertex_array_element_buffer(id(), buffer.id());
+    opengl().vertex_array_element_buffer(id(), buffer.handle());
 }
 
-void VertexArray::add_float_attribute(graphics::opengl::GLuint location, graphics::opengl::GLint components, graphics::opengl::GLuint offset) const
+void VertexArray::add_float_attribute(const graphics::opengl::GLuint location, const graphics::opengl::GLint components, graphics::opengl::GLuint offset) const
 {
     opengl().enable_vertex_array_attrib(id(), location);
     opengl().vertex_array_attrib_format(id(), location, components, graphics::opengl::GL_FLOAT, graphics::opengl::GL_FALSE, offset);

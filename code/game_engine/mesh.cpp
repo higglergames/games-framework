@@ -3,18 +3,28 @@
 constexpr graphics::opengl::GLuint POSITION_LOCATION = 0;
 constexpr graphics::opengl::GLuint   NORMAL_LOCATION = 1;
 
-// The buffers have no storage flags, so their data is set once and never changed.
 Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
-    : m_vertex_buffer(opengl, std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_storage { })
-    , m_index_buffer(opengl, std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_storage { })
-    , m_vertex_array(opengl)
+    : m_vertex_array(opengl)
     , m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
 {
+    // The buffers have no storage flags, so their data is set once and never changed.
+    m_vertex_buffer.create();
+    m_vertex_buffer.storage(std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_storage { });
+
+    m_index_buffer.create();
+    m_index_buffer.storage(std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_storage { });
+
     m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(vertex));
     m_vertex_array.set_index_buffer(m_index_buffer);
 
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 3, offsetof(vertex, position));
     m_vertex_array.add_float_attribute(NORMAL_LOCATION, 3, offsetof(vertex, normal));
+}
+
+Mesh::~Mesh()
+{
+    m_vertex_buffer.destroy();
+    m_index_buffer.destroy();
 }
 
 const VertexArray& Mesh::vertex_array() const

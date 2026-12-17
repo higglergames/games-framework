@@ -53,6 +53,7 @@ public:
     };
 
     SpriteRenderer(const OpenGLFunctions& opengl, const settings& settings);
+    ~SpriteRenderer();
 
     // It owns its buffers and vertex array, which can't be copied.
     SpriteRenderer(const SpriteRenderer&)            = delete;
@@ -131,8 +132,8 @@ private:
     std::size_t m_capacity { };
 
     // Made again, larger, when a frame has more sprites than they hold.
-    std::optional<Buffer> m_vertex_buffer;
-    std::optional<Buffer> m_index_buffer;
+    Buffer m_vertex_buffer;
+    Buffer m_index_buffer;
 
     VertexArray                 m_vertex_array;
     UniformBuffer<sprite_block> m_sprite_buffer;

@@ -19,6 +19,12 @@ TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settin
     reserve(std::max(settings.glyph_capacity, std::size_t { 1 }));
 }
 
+TextRenderer::~TextRenderer()
+{
+    m_vertex_buffer.destroy();
+    m_index_buffer.destroy();
+}
+
 void TextRenderer::set_viewport_size(const int width, const int height)
 {
     m_projection = ScreenQuads::projection(width, height);
@@ -65,7 +71,7 @@ void TextRenderer::draw()
 
         if (!same)
         {
-            m_vertex_buffer->update(std::as_bytes(std::span { m_vertices }), 0);
+            m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), 0);
             m_uploaded = m_vertices;
         }
 
@@ -98,11 +104,19 @@ void TextRenderer::reserve(const std::size_t glyphs)
         capacity *= 2;
     }
 
-    m_vertex_buffer.emplace(m_opengl, std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(text_vertex)), graphics::opengl::buffer_storage::dynamic);
-    m_index_buffer.emplace(m_opengl, std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
+    // A buffer's storage can't grow, so the old buffers are deleted and bigger ones made. Deleting a buffer that
+    // was never made does nothing.
+    m_vertex_buffer.destroy();
+    m_index_buffer.destroy();
 
-    m_vertex_array.set_vertex_buffer(*m_vertex_buffer, sizeof(text_vertex));
-    m_vertex_array.set_index_buffer(*m_index_buffer);
+    m_vertex_buffer.create();
+    m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(text_vertex)), graphics::opengl::buffer_storage::dynamic);
+
+    m_index_buffer.create();
+    m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
+
+    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(text_vertex));
+    m_vertex_array.set_index_buffer(m_index_buffer);
 
     m_capacity = capacity;
 

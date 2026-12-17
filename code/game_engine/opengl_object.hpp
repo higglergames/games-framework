@@ -43,6 +43,6 @@ protected:
     }
 
 private:
-    const OpenGLFunctions& m_opengl;
-    graphics::opengl::GLuint                 m_id { };
+    const OpenGLFunctions&   m_opengl;
+    graphics::opengl::GLuint m_id { };
 };
