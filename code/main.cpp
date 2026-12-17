@@ -125,7 +125,7 @@ int main(const int argc, char* argv[])
 
         const OpenGLFunctions opengl;
 
-        graphics::opengl::Functions::init();
+        graphics::opengl::Functions::load();
 
         std::println("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
         std::println("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
