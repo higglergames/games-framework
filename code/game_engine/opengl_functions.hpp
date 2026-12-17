@@ -34,8 +34,6 @@ public:
     void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *delete_program)(graphics::opengl::GLuint program);
 
-    void   (APIENTRY *bind_buffer_base)(graphics::opengl::GLenum target, graphics::opengl::GLuint index, graphics::opengl::GLuint buffer);
-
     void   (APIENTRY *create_vertex_arrays)(graphics::opengl::GLsize count, graphics::opengl::GLuint* vertex_arrays);
     void   (APIENTRY *bind_vertex_array)(graphics::opengl::GLuint vertex_array);
     void   (APIENTRY *vertex_array_vertex_buffer)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint binding, graphics::opengl::GLuint buffer, graphics::opengl::GLintptr offset, graphics::opengl::GLsize stride);

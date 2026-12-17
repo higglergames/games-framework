@@ -27,7 +27,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     , m_logo(load_logo(opengl, logo_path))
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_vertex_array(opengl)
-    , m_splash_buffer(opengl, ShaderBindings::SPLASH_BLOCK)
+    , m_splash_buffer(ShaderBindings::SPLASH_BLOCK)
 {
 }
 

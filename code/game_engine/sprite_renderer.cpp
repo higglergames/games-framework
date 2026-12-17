@@ -10,7 +10,7 @@ constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
 SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_opengl(opengl)
     , m_vertex_array(opengl)
-    , m_sprite_buffer(opengl, ShaderBindings::SPRITE_BLOCK)
+    , m_sprite_buffer(ShaderBindings::SPRITE_BLOCK)
 {
     m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(sprite_vertex, position));
     m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(sprite_vertex, texture_coordinate));

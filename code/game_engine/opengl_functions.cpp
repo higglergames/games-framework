@@ -60,8 +60,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
 
-    load(bind_buffer_base,      "glBindBufferBase");
-
     load(create_vertex_arrays,        "glCreateVertexArrays");
     load(bind_vertex_array,           "glBindVertexArray");
     load(vertex_array_vertex_buffer,  "glVertexArrayVertexBuffer");

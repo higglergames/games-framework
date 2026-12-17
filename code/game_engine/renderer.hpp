@@ -4,7 +4,6 @@
 #include "directional_light.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
-#include "opengl_functions.hpp"
 #include "scene.hpp"
 #include "shadow_map.hpp"
 #include "uniform_buffer.hpp"
@@ -18,7 +17,7 @@
 class Renderer
 {
 public:
-    explicit Renderer(const OpenGLFunctions& opengl);
+    Renderer();
 
     // It owns its uniform buffers, which can't be copied.
     Renderer(const Renderer&)            = delete;

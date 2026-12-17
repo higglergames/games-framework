@@ -595,7 +595,7 @@ int main(const int argc, char* argv[])
         constexpr core::rgb hovered_color  { 1.0f, 0.75f, 0.0f };
         constexpr core::rgb selected_color { 1.0f, 1.0f, 1.0f };
 
-        const Renderer renderer { opengl };
+        const Renderer renderer;
 
         // Sunlight from above, in front and slightly to the right.
         const directional_light sun

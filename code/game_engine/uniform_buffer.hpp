@@ -1,8 +1,8 @@
 #pragma once
 
-#include "graphics/opengl/buffer.hpp"
-#include "opengl_functions.hpp"
 #include "shader_bindings.hpp"
+
+#include "graphics/opengl/buffer.hpp"
 
 // A buffer holding one Block for a shader's uniform block, attached to a binding point from ShaderBindings. Block
 // must match the shader's std140 layout. It holds the binding point while it exists, so a second buffer on the
@@ -14,13 +14,12 @@ class UniformBuffer
     static_assert(std::is_trivially_copyable_v<Block>, "a uniform block must be trivially copyable");
 
 public:
-    UniformBuffer(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
+    explicit UniformBuffer(const graphics::opengl::GLuint binding)
         : m_claim(binding)
     {
         m_buffer.create();
         m_buffer.storage(as_bytes(Block { }), graphics::opengl::buffer_storage::dynamic);
-
-        opengl.bind_buffer_base(graphics::opengl::GL_UNIFORM_BUFFER, binding, m_buffer.handle());
+        m_buffer.bind_base(graphics::opengl::buffer_target::uniform, binding);
     }
 
     ~UniformBuffer()

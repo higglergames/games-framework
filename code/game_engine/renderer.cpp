@@ -1,10 +1,10 @@
 #include "renderer.hpp"
 
-Renderer::Renderer(const OpenGLFunctions& opengl)
-    : m_camera_buffer(opengl, ShaderBindings::CAMERA_BLOCK)
-    , m_model_buffer(opengl, ShaderBindings::MODEL_BLOCK)
-    , m_light_buffer(opengl, ShaderBindings::LIGHT_BLOCK)
-    , m_material_buffer(opengl, ShaderBindings::MATERIAL_BLOCK)
+Renderer::Renderer()
+    : m_camera_buffer(ShaderBindings::CAMERA_BLOCK)
+    , m_model_buffer(ShaderBindings::MODEL_BLOCK)
+    , m_light_buffer(ShaderBindings::LIGHT_BLOCK)
+    , m_material_buffer(ShaderBindings::MATERIAL_BLOCK)
 {
 }
 
