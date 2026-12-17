@@ -10,12 +10,12 @@ VertexArray::VertexArray(const OpenGLFunctions& opengl)
 {
 }
 
-void VertexArray::set_vertex_buffer(const Buffer& buffer, const graphics::opengl::GLsize stride) const
+void VertexArray::set_vertex_buffer(const graphics::opengl::Buffer& buffer, const graphics::opengl::GLsize stride) const
 {
     opengl().vertex_array_vertex_buffer(id(), BINDING, buffer.handle(), 0, stride);
 }
 
-void VertexArray::set_index_buffer(const Buffer& buffer) const
+void VertexArray::set_index_buffer(const graphics::opengl::Buffer& buffer) const
 {
     opengl().vertex_array_element_buffer(id(), buffer.handle());
 }

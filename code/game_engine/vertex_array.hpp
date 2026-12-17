@@ -1,6 +1,6 @@
 #pragma once
 
-#include "buffer.hpp"
+#include "graphics/opengl/buffer.hpp"
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 
@@ -10,8 +10,8 @@ class VertexArray : public OpenGLObject<VertexArray>
 public:
     explicit VertexArray(const OpenGLFunctions& opengl);
 
-    void set_vertex_buffer(const Buffer& buffer, graphics::opengl::GLsize stride) const;
-    void set_index_buffer(const Buffer& buffer) const;
+    void set_vertex_buffer(const graphics::opengl::Buffer& buffer, graphics::opengl::GLsize stride) const;
+    void set_index_buffer(const graphics::opengl::Buffer& buffer) const;
 
     // A vertex attribute of float components, read at offset bytes into each vertex.
     void add_float_attribute(graphics::opengl::GLuint location, graphics::opengl::GLint components, graphics::opengl::GLuint offset) const;

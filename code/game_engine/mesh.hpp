@@ -1,6 +1,6 @@
 #pragma once
 
-#include "buffer.hpp"
+#include "graphics/opengl/buffer.hpp"
 #include "geometry.hpp"
 #include "opengl_functions.hpp"
 #include "vertex_array.hpp"
@@ -21,8 +21,8 @@ public:
     [[nodiscard]] graphics::opengl::GLsize            index_count() const;
 
 private:
-    Buffer      m_vertex_buffer;
-    Buffer      m_index_buffer;
-    VertexArray m_vertex_array;
-    graphics::opengl::GLsize     m_index_count { };
+    graphics::opengl::Buffer m_vertex_buffer;
+    graphics::opengl::Buffer m_index_buffer;
+    VertexArray              m_vertex_array;
+    graphics::opengl::GLsize m_index_count { };
 };

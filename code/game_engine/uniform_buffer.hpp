@@ -1,6 +1,6 @@
 #pragma once
 
-#include "buffer.hpp"
+#include "graphics/opengl/buffer.hpp"
 #include "opengl_functions.hpp"
 #include "shader_bindings.hpp"
 
@@ -44,6 +44,6 @@ private:
     }
 
     // Claimed before the buffer is made and freed after it is deleted.
-    UniformBlockClaim m_claim;
-    Buffer            m_buffer;
+    UniformBlockClaim        m_claim;
+    graphics::opengl::Buffer m_buffer;
 };

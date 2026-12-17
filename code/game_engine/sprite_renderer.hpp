@@ -1,6 +1,6 @@
 #pragma once
 
-#include "buffer.hpp"
+#include "graphics/opengl/buffer.hpp"
 #include "opengl_functions.hpp"
 #include "sprite_atlas.hpp"
 #include "uniform_buffer.hpp"
@@ -132,8 +132,8 @@ private:
     std::size_t m_capacity { };
 
     // Made again, larger, when a frame has more sprites than they hold.
-    Buffer m_vertex_buffer;
-    Buffer m_index_buffer;
+    graphics::opengl::Buffer m_vertex_buffer;
+    graphics::opengl::Buffer m_index_buffer;
 
     VertexArray                 m_vertex_array;
     UniformBuffer<sprite_block> m_sprite_buffer;
