@@ -17,8 +17,8 @@ Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
     m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(vertex));
     m_vertex_array.set_index_buffer(m_index_buffer);
 
-    m_vertex_array.add_float_attribute(POSITION_LOCATION, 3, offsetof(vertex, position));
-    m_vertex_array.add_float_attribute(NORMAL_LOCATION, 3, offsetof(vertex, normal));
+    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, position) });
+    m_vertex_array.add_attribute({ .location = NORMAL_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, normal) });
 }
 
 Mesh::~Mesh()

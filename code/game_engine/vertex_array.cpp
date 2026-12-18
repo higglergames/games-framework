@@ -22,12 +22,12 @@ void VertexArray::set_index_buffer(const graphics::opengl::Buffer& buffer) const
     graphics::opengl::glVertexArrayElementBuffer(id(), buffer.handle());
 }
 
-void VertexArray::add_float_attribute(const graphics::opengl::GLuint location, const graphics::opengl::GLint components, graphics::opengl::GLuint offset) const
+void VertexArray::add_attribute(const graphics::opengl::vertex_array_attribute& attribute) const
 {
-    graphics::opengl::glVertexArrayAttribFormat(id(), location, components, graphics::opengl::GL_FLOAT, graphics::opengl::GL_FALSE, offset);
-    graphics::opengl::glVertexArrayAttribBinding(id(), location, BINDING);
+    graphics::opengl::glVertexArrayAttribFormat(id(), attribute.location, attribute.components, std::to_underlying(attribute.type), graphics::opengl::GL_FALSE, attribute.offset);
+    graphics::opengl::glVertexArrayAttribBinding(id(), attribute.location, BINDING);
 
-    graphics::opengl::glEnableVertexArrayAttrib(id(), location);
+    graphics::opengl::glEnableVertexArrayAttrib(id(), attribute.location);
 }
 
 void VertexArray::bind() const

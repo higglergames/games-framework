@@ -12,9 +12,9 @@ SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& se
     , m_vertex_array(opengl)
     , m_sprite_buffer(ShaderBindings::SPRITE_BLOCK)
 {
-    m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(sprite_vertex, position));
-    m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(sprite_vertex, texture_coordinate));
-    m_vertex_array.add_float_attribute(OPACITY_LOCATION, 1, offsetof(sprite_vertex, opacity));
+    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) });
+    m_vertex_array.add_attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) });
+    m_vertex_array.add_attribute({ .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) });
 
     reserve(std::max(settings.sprite_capacity, std::size_t { 1 }));
 }

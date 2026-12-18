@@ -12,9 +12,9 @@ TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settin
     , m_vertex_array(opengl)
     , m_text_buffer(ShaderBindings::TEXT_BLOCK)
 {
-    m_vertex_array.add_float_attribute(POSITION_LOCATION, 2, offsetof(text_vertex, position));
-    m_vertex_array.add_float_attribute(TEXTURE_COORDINATE_LOCATION, 2, offsetof(text_vertex, texture_coordinate));
-    m_vertex_array.add_float_attribute(COLOR_LOCATION, 3, offsetof(text_vertex, color));
+    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, position) });
+    m_vertex_array.add_attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, texture_coordinate) });
+    m_vertex_array.add_attribute({ .location = COLOR_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, color) });
 
     reserve(std::max(settings.glyph_capacity, std::size_t { 1 }));
 }
