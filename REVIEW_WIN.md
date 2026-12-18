@@ -19,7 +19,7 @@ Unlike the Mac review, this one could build and run everything:
 
 | Check | Result |
 | --- | --- |
-| Build with `/W4 /permissive-` (plus the off-by-default C4265, C4062 and C4826) | 1 real warning: the unused `opengl` parameter in `texture.cpp:126` (`M-GL-14`). 3 C4265 notes on parser classes; they are harmless, because the base destructor is protected. |
+| Build with `/W4 /permissive-` (plus the off-by-default C4265, C4062 and C4826) | No real warnings. 3 C4265 notes on parser classes; they are harmless, because the base destructor is protected. |
 | Corrupted files fed to the decoders. A Debug build with checked iterators, so every `std::vector`/`std::span` access is bounds-checked. Random byte flips, overwritten runs and truncation. | **No crash and no hang** in 1,500 Vorbis files (`music.ogg`), 800 fonts (`default.ttf`), 3,000 WAV files and 3,400 PNG files (the PNG chunk CRCs were recomputed after mutating, so the damage reached the decoder). |
 | Tapping the real Alt key, then F10, with the game in front | **Confirmed: the game froze.** Since fixed. Frames stopped changing until the next key is pressed. A posted `WM_SYSKEYUP` doesn't trigger it; real input does. |
 | Holding the options menu's Quit button, then losing focus | **Confirmed: the game quits.** Since fixed. |

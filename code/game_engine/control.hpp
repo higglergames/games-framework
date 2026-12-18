@@ -31,9 +31,10 @@ public:
     // Puts its top left corner at position, at its preferred size.
     void place(const core::vec2& position);
 
-    // Follows the mouse and keyboard. Call it every frame, on the outermost control, before anything else that
-    // uses the mouse, which should leave it alone while has_mouse() is true.
-    virtual void update(const platform::WindowInput& input);
+    // Follows the mouse and keyboard, and moves anything animated on by the time the frame took. Call it every
+    // frame, on the outermost control, before anything else that uses the mouse, which should leave it alone while
+    // has_mouse() is true.
+    virtual void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed);
 
     // Whether the mouse is on the control, or busy with it, so a click there is meant for it rather than for what
     // is behind it.

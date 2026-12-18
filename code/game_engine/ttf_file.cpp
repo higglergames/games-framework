@@ -25,6 +25,20 @@ namespace
     // Glyphs made of glyphs made of glyphs... deeper than this are taken as a loop in a broken font.
     constexpr int MAXIMUM_COMPONENT_DEPTH = 8;
 
+    // The most points and parts one glyph's outline can be made of. A glyph made of glyphs reads each part again
+    // wherever it is used, so a broken or hostile font that uses its parts many times at every level could
+    // otherwise make an outline far too large, or take far too long to read. TrueType numbers a glyph's points
+    // with 16 bits, so no real glyph has more.
+    constexpr std::uint32_t MAXIMUM_OUTLINE_POINTS     = 65535;
+    constexpr std::uint32_t MAXIMUM_OUTLINE_COMPONENTS = 65535;
+
+    // How many points and parts one glyph's outline has used so far, counting every use of a part.
+    struct outline_usage
+    {
+        std::uint32_t points     { };
+        std::uint32_t components { };
+    };
+
     // A point of a glyph's outline as the glyf table stores it: on the outline, or a control point that pulls
     // the curves on either side of it.
     struct outline_point
@@ -253,20 +267,9 @@ namespace
                 // works. It may be one that is never drawn.
                 try
                 {
-                    std::optional<BigEndianReader> data = glyph_data(index);
+                    outline_usage usage;
 
-                    if (!data)
-                    {
-                        continue;
-                    }
-
-                    // The number of contours, then the bounds.
-                    data->skip(2);
-
-                    glyph.minimum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
-                    glyph.maximum = { to_ems(data->read_int16()), to_ems(data->read_int16()) };
-
-                    for (const std::vector<outline_point>& contour : read_outline(index, 0))
+                    for (const std::vector<outline_point>& contour : read_outline(index, 0, usage))
                     {
                         if (!contour.empty())
                         {
@@ -277,8 +280,6 @@ namespace
                 catch (const std::runtime_error& error)
                 {
                     glyph.contours.clear();
-                    glyph.minimum = { };
-                    glyph.maximum = { };
 
                     m_skipped.push_back(std::format("glyph {}: {}", index, error.what()));
                 }
@@ -309,8 +310,9 @@ namespace
             return table("glyf").part(start, end - start);
         }
 
-        // The glyph's contours in font units. depth counts how many glyphs this one is a part of.
-        [[nodiscard]] outline read_outline(const std::uint32_t index, const int depth) const
+        // The glyph's contours in font units. depth counts how many glyphs this one is a part of, and usage what the
+        // outline of the glyph being read has used so far.
+        [[nodiscard]] outline read_outline(const std::uint32_t index, const int depth, outline_usage& usage) const
         {
             if (depth > MAXIMUM_COMPONENT_DEPTH)
             {
@@ -326,14 +328,15 @@ namespace
 
             const std::int16_t contour_count = data->read_int16();
 
-            // The bounds, which read_glyphs reads.
+            // The glyph's bounds. FontAtlas works out its own box from the outline's points, which also holds
+            // when a font's bounds are off.
             data->skip(8);
 
             // A negative count marks a glyph made of other glyphs.
-            return contour_count >= 0 ? read_simple_outline(*data, contour_count, index) : read_composite_outline(*data, depth);
+            return contour_count >= 0 ? read_simple_outline(*data, contour_count, index, usage) : read_composite_outline(*data, depth, usage);
         }
 
-        [[nodiscard]] static outline read_simple_outline(BigEndianReader& data, const std::int16_t contour_count, const std::uint32_t index)
+        [[nodiscard]] static outline read_simple_outline(BigEndianReader& data, const std::int16_t contour_count, const std::uint32_t index, outline_usage& usage)
         {
             constexpr std::uint8_t ON_CURVE = 0x01;
 
@@ -368,6 +371,13 @@ namespace
             }
 
             const std::size_t point_count = std::size_t { contour_ends.back() } + 1;
+
+            usage.points += static_cast<std::uint32_t>(point_count);
+
+            if (usage.points > MAXIMUM_OUTLINE_POINTS)
+            {
+                throw std::runtime_error(std::format("It is made of more than {} points", MAXIMUM_OUTLINE_POINTS));
+            }
 
             // The hinting instructions, which aren't used.
             data.skip(data.read_uint16());
@@ -426,7 +436,7 @@ namespace
             return contours;
         }
 
-        [[nodiscard]] outline read_composite_outline(BigEndianReader& data, const int depth) const
+        [[nodiscard]] outline read_composite_outline(BigEndianReader& data, const int depth, outline_usage& usage) const
         {
             // The two arguments are 16 bits instead of 8.
             constexpr std::uint16_t ARGUMENTS_ARE_WORDS = 0x0001;
@@ -448,6 +458,11 @@ namespace
                 flags = data.read_uint16();
 
                 const std::uint16_t component = data.read_uint16();
+
+                if (++usage.components > MAXIMUM_OUTLINE_COMPONENTS)
+                {
+                    throw std::runtime_error(std::format("It is made of more than {} parts", MAXIMUM_OUTLINE_COMPONENTS));
+                }
 
                 float first_argument  { };
                 float second_argument { };
@@ -501,13 +516,23 @@ namespace
                     }
                 }
 
-                for (std::vector<outline_point>& contour : read_outline(component, depth + 1))
+                // A transform with a negative determinant mirrors the component, which turns its contours the other
+                // way round. Their points are reversed to keep outer loops clockwise, or where a mirrored component
+                // overlaps another one, the two would cancel out and leave a hole.
+                const bool mirrored = xx * yy - xy * yx < 0.0f;
+
+                for (std::vector<outline_point>& contour : read_outline(component, depth + 1, usage))
                 {
                     for (outline_point& point : contour)
                     {
                         const core::vec2 original = point.position;
 
                         point.position = core::vec2 { xx * original.x + yx * original.y, xy * original.x + yy * original.y } + offset;
+                    }
+
+                    if (mirrored)
+                    {
+                        std::ranges::reverse(contour);
                     }
 
                     contours.push_back(std::move(contour));
@@ -540,16 +565,9 @@ namespace
                 }
             }
 
-            // Start on a point on the outline. With implied points added there is always one, unless the contour
-            // is a single control point, which has no outline.
-            const auto first_on_curve = std::ranges::find_if(points, [](const outline_point& point) { return point.on_curve; });
-
-            if (first_on_curve == points.end())
-            {
-                return { };
-            }
-
-            std::ranges::rotate(points, first_on_curve);
+            // Start on a point on the outline. The contour is never empty, and with the implied points added there
+            // is always one: even a single control point is followed by itself, so it gets an implied point too.
+            std::ranges::rotate(points, std::ranges::find_if(points, [](const outline_point& point) { return point.on_curve; }));
 
             std::vector<TtfFile::curve> curves;
             core::vec2                  current = points.front().position;

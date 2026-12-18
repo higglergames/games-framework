@@ -147,6 +147,21 @@ int main(const int argc, char* argv[])
 
         SplashScreen splash { opengl, app_directory / "splash" / "logo.png", { } };
 
+        // The clock is read once a frame, and everything that moves is moved on by the time since the last frame,
+        // from the splash screen on. The time spent loading lands in the first frame after it, which the splash
+        // screen counts towards its minimum time while it still hides the scene.
+        auto last_frame = std::chrono::steady_clock::now();
+
+        const auto next_frame_time = [&last_frame]
+        {
+            const auto                         now     = std::chrono::steady_clock::now();
+            const std::chrono::duration<float> elapsed = now - last_frame;
+
+            last_frame = now;
+
+            return elapsed;
+        };
+
         splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
 
         // Into the window at its size now, since while the splash is alone on the screen nothing else sets the
@@ -175,7 +190,7 @@ int main(const int argc, char* argv[])
             }
 
             splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
-            splash.update(window_manager.input());
+            splash.update(window_manager.input(), next_frame_time());
 
             draw_splash();
 
@@ -669,8 +684,6 @@ int main(const int argc, char* argv[])
         SpriteRenderer sprite_renderer { opengl, { } };
         sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
 
-        auto last_frame = std::chrono::steady_clock::now();
-
         // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
         // linear color.
         constexpr core::rgb text_color        { 1.0f, 1.0f, 1.0f };
@@ -712,6 +725,8 @@ int main(const int argc, char* argv[])
 
         while (window_manager.events().process())
         {
+            const std::chrono::duration<float> elapsed = next_frame_time();
+
             platform::WindowInput& frame_input = window_manager.input();
 
             // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games. The Enter
@@ -765,21 +780,20 @@ int main(const int argc, char* argv[])
             // While the splash screen hides the scene, it takes the input, and the scene stands still.
             if (splash.covers_window())
             {
-                splash.update(window_manager.input());
+                splash.update(window_manager.input(), elapsed);
 
                 draw_splash();
 
                 window_manager.context().swap_buffers();
 
-                // The scene's clock and frame rate start when it shows.
-                last_frame        = std::chrono::steady_clock::now();
-                frame_count_start = last_frame;
+                // The scene's frame rate is counted from when it shows.
+                frame_count_start = std::chrono::steady_clock::now();
                 frame_count       = 0;
                 continue;
             }
 
             // Fading out over the scene, which is already running.
-            splash.update(window_manager.input());
+            splash.update(window_manager.input(), elapsed);
 
             ++frame_count;
 
@@ -792,10 +806,7 @@ int main(const int argc, char* argv[])
 
             const platform::WindowInput& input = window_manager.input();
 
-            const auto  now           = std::chrono::steady_clock::now();
-            const float frame_seconds = std::chrono::duration<float> { now - last_frame }.count();
-
-            last_frame = now;
+            const float frame_seconds = elapsed.count();
 
             // The showcase's camera, from when the scene starts to show.
             if (showcase)
@@ -839,7 +850,7 @@ int main(const int argc, char* argv[])
             // while it is open.
             if (!showcase)
             {
-                options_menu.update(input, window_size);
+                options_menu.update(input, elapsed, window_size);
 
                 if (options_menu.fullscreen_toggled())
                 {
@@ -853,7 +864,7 @@ int main(const int argc, char* argv[])
 
                 if (!options_menu.has_input())
                 {
-                    star_panel.update(input);
+                    star_panel.update(input, elapsed);
                 }
             }
 

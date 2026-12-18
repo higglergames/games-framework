@@ -139,17 +139,17 @@ namespace
             }
             else if (keyword == "size")
             {
-                m_result.width  = parse_integer(take_word(line));
-                m_result.height = parse_integer(take_word(line));
+                m_result.width  = parse_integer<int>(take_word(line));
+                m_result.height = parse_integer<int>(take_word(line));
             }
             else if (keyword == "sprite")
             {
                 SpriteAtlas::sprite sprite;
 
-                sprite.x      = parse_integer(take_word(line));
-                sprite.y      = parse_integer(take_word(line));
-                sprite.width  = parse_integer(take_word(line));
-                sprite.height = parse_integer(take_word(line));
+                sprite.x      = parse_integer<int>(take_word(line));
+                sprite.y      = parse_integer<int>(take_word(line));
+                sprite.width  = parse_integer<int>(take_word(line));
+                sprite.height = parse_integer<int>(take_word(line));
 
                 // The name is the rest of the line, so it can have spaces.
                 sprite.name = std::string { trim(line) };
@@ -171,18 +171,6 @@ namespace
             {
                 fail(std::format("'{}' is left over", trim(line)));
             }
-        }
-
-        [[nodiscard]] int parse_integer(const std::string_view text) const
-        {
-            int value { };
-
-            if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); text.empty() || error != std::errc { } || end != text.data() + text.size())
-            {
-                fail(std::format("'{}' is not a valid whole number", text));
-            }
-
-            return value;
         }
 
         result m_result;
@@ -353,7 +341,9 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
 
     for (const sprite& sprite : cache.sprites)
     {
-        if (sprite.x < 0 || sprite.y < 0 || sprite.width <= 0 || sprite.height <= 0 || sprite.x + sprite.width > cache.width || sprite.y + sprite.height > cache.height)
+        // The sizes are compared with the room left after the corner, since a damaged file's numbers can be large
+        // enough for the corner plus the size to overflow.
+        if (sprite.x < 0 || sprite.y < 0 || sprite.width <= 0 || sprite.height <= 0 || sprite.width > cache.width - sprite.x || sprite.height > cache.height - sprite.y)
         {
             fail(std::format("'{}' is outside the image", sprite.name));
         }
@@ -410,79 +400,21 @@ SpriteAtlas::contents SpriteAtlas::pack(const std::span<const source> sources)
     const auto padded_width  = [&images](const std::size_t index) { return images[index].width() + 2 * PADDING; };
     const auto padded_height = [&images](const std::size_t index) { return images[index].height() + 2 * PADDING; };
 
-    // Largest first, by their longer side, then their area.
-    std::vector<std::size_t> order(images.size());
-
-    std::iota(order.begin(), order.end(), std::size_t { 0 });
-
-    std::ranges::stable_sort(order, std::ranges::greater { }, [&](const std::size_t index)
-    {
-        return std::pair { std::max(padded_width(index), padded_height(index)), padded_width(index) * padded_height(index) };
-    });
-
-    // The smallest power of two size that could hold them all, wider than tall when not square, then larger
-    // until they fit.
-    std::int64_t area    = 0;
-    int          widest  = 0;
-    int          tallest = 0;
+    std::vector<RectanglePacker::rectangle> sizes;
 
     for (std::size_t index = 0; index < images.size(); ++index)
     {
-        area   += std::int64_t { padded_width(index) } * padded_height(index);
-        widest  = std::max(widest, padded_width(index));
-        tallest = std::max(tallest, padded_height(index));
+        sizes.push_back({ .width = padded_width(index), .height = padded_height(index) });
     }
 
-    int width  = 1;
-    int height = 1;
+    const std::optional<RectanglePacker::packing> packing = RectanglePacker::pack(sizes, MAXIMUM_SIZE);
 
-    const auto grow = [&width, &height]
+    if (!packing)
     {
-        if (width <= height)
-        {
-            width *= 2;
-        }
-        else
-        {
-            height *= 2;
-        }
-    };
-
-    while (std::int64_t { width } * height < area || width < widest || height < tallest)
-    {
-        grow();
+        throw std::runtime_error(std::format("The sprites don't fit in a {} x {} atlas", MAXIMUM_SIZE, MAXIMUM_SIZE));
     }
 
-    std::vector<RectanglePacker::rectangle> placements(images.size());
-
-    while (true)
-    {
-        if (width > MAXIMUM_SIZE || height > MAXIMUM_SIZE)
-        {
-            throw std::runtime_error(std::format("The sprites don't fit in a {} x {} atlas", MAXIMUM_SIZE, MAXIMUM_SIZE));
-        }
-
-        RectanglePacker packer { width, height };
-
-        const bool all_fit = std::ranges::all_of(order, [&](const std::size_t index)
-        {
-            const std::optional<RectanglePacker::rectangle> placed = packer.insert(padded_width(index), padded_height(index));
-
-            if (placed)
-            {
-                placements[index] = *placed;
-            }
-
-            return placed.has_value();
-        });
-
-        if (all_fit)
-        {
-            break;
-        }
-
-        grow();
-    }
+    const auto& [width, height, placements] = *packing;
 
     std::vector<std::byte> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * Image::BYTES_PER_PIXEL);
     std::vector<sprite>    sprites;

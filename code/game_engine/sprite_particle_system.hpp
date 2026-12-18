@@ -2,7 +2,6 @@
 
 #include "sprite_atlas.hpp"
 #include "sprite_renderer.hpp"
-#include "core/vec2.hpp"
 
 // The 2D side of ParticleSystem: many small sprites thrown out and left to fly flat on the screen, such as sparks,
 // coins or leaves over the interface. Positions are in window pixels from the top left corner, so y grows downwards

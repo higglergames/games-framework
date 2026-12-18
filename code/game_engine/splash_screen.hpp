@@ -71,9 +71,9 @@ public:
     // Says that everything behind it has loaded, so it can fade out once the minimum time has passed.
     void finish_loading();
 
-    // Moves it on to its next phase when it is time. Once loading has finished, Escape, Enter or a left click
-    // skips the rest of the minimum time.
-    void update(const platform::WindowInput& input);
+    // Moves it on by the time since the last update, to its next phase when it is time. Once loading has
+    // finished, Escape, Enter or a left click skips the rest of the minimum time.
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed);
 
     [[nodiscard]] SplashPhase phase() const;
 
@@ -116,9 +116,8 @@ private:
     SplashPhase m_phase  { SplashPhase::FadingIn };
     bool        m_loaded { };
 
-    // When it started, which the minimum time counts from, and when it was last updated.
-    std::chrono::steady_clock::time_point m_started;
-    std::chrono::steady_clock::time_point m_last_update;
+    // How long it has been up, which the minimum time counts against.
+    std::chrono::duration<float> m_shown { };
 
     // The logo fading in, then everything fading out.
     Tween<float> m_logo_opacity;

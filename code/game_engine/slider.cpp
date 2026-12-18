@@ -46,7 +46,7 @@ core::vec2 Slider::preferred_size() const
     };
 }
 
-void Slider::update(const platform::WindowInput& input)
+void Slider::update(const platform::WindowInput& input, std::chrono::duration<float>)
 {
     const std::optional<core::vec2> mouse = mouse_position(input);
 

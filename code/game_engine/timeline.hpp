@@ -1,15 +1,7 @@
 #pragma once
 
 #include "easing.hpp"
-
-// Values a Timeline can blend: ones with +, - and * by a float, such as float, core::vec2 and math::vec3.
-template <typename T>
-concept Interpolable = requires(const T a, const T b, const float amount)
-{
-    { a + b }      -> std::convertible_to<T>;
-    { a - b }      -> std::convertible_to<T>;
-    { a * amount } -> std::convertible_to<T>;
-};
+#include "interpolation.hpp"
 
 // How a Timeline goes from key to key.
 enum class TimelineCurve
@@ -141,19 +133,22 @@ public:
 
         if (m_settings.curve == TimelineCurve::Linear)
         {
-            return start + (stop - start) * amount;
+            return Blend::between(start, stop, amount);
         }
 
         // A cubic Hermite curve, with each key's tangent pointing from the key before it to the key after it, and
         // scaled by the keys' times so the speed carries on evenly through the key.
-        const T start_tangent = tangent(from) * length;
-        const T stop_tangent  = tangent(to) * length;
+        const T start_tangent = values::scale(tangent(from), length);
+        const T stop_tangent  = values::scale(tangent(to), length);
 
         const float s  = amount;
         const float s2 = s * s;
         const float s3 = s2 * s;
 
-        return start * (2.0f * s3 - 3.0f * s2 + 1.0f) + start_tangent * (s3 - 2.0f * s2 + s) + stop * (3.0f * s2 - 2.0f * s3) + stop_tangent * (s3 - s2);
+        const T start_part = values::add(values::scale(start, 2.0f * s3 - 3.0f * s2 + 1.0f), values::scale(start_tangent, s3 - 2.0f * s2 + s));
+        const T stop_part  = values::add(values::scale(stop, 3.0f * s2 - 2.0f * s3), values::scale(stop_tangent, s3 - s2));
+
+        return values::add(start_part, stop_part);
     }
 
 private:
@@ -192,8 +187,11 @@ private:
 
         const float between = after_time - before_time;
 
-        return between > 0.0f ? (after - before) * (1.0f / between) : (after - before) * 0.0f;
+        return values::scale(values::subtract(after, before), between > 0.0f ? 1.0f / between : 0.0f);
     }
+
+    // How the values are added, subtracted and scaled.
+    using values = Interpolation<T>;
 
     settings         m_settings;
     std::vector<key> m_keys;

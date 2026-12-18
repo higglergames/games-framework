@@ -24,9 +24,9 @@ void Label::draw_text(TextRenderer& renderer) const
 
     switch (m_settings.alignment)
     {
-        case TextAlignment::Left:   break;
-        case TextAlignment::Centre: left += space / 2.0f; break;
-        case TextAlignment::Right:  left += space;        break;
+        case text_alignment::left:   break;
+        case text_alignment::centre: left += space / 2.0f; break;
+        case text_alignment::right:  left += space;        break;
     }
 
     // On whole pixels, so the glyphs stay sharp.

@@ -82,6 +82,13 @@ namespace
         std::uint32_t y_step { };
     };
 
+    struct pass_size
+    {
+        std::uint32_t width     { };
+        std::uint32_t height    { };
+        std::size_t   row_bytes { };
+    };
+
     // Adam7 interlacing sends a coarse image first and fills it in over 7 passes.
     constexpr std::array<pass, 7> ADAM7_PASSES
     {{
@@ -177,7 +184,7 @@ namespace
 
             read_chunks(reader, data);
             check_chunks();
-            decode_pixels(Zlib::decompress(m_compressed));
+            decode_pixels(Zlib::decompress(m_compressed, pixel_data_size()));
         }
 
         [[nodiscard]] Image take_image()
@@ -210,9 +217,14 @@ namespace
                     throw std::runtime_error(std::format("Its {} chunk is damaged", type_name(type)));
                 }
 
-                if (first != (type == HEADER))
+                if (first && type != HEADER)
                 {
-                    throw std::runtime_error("Its IHDR chunk isn't the first one");
+                    throw std::runtime_error("Its first chunk isn't IHDR");
+                }
+
+                if (!first && type == HEADER)
+                {
+                    throw std::runtime_error("It has more than one IHDR chunk");
                 }
 
                 first = false;
@@ -316,8 +328,14 @@ namespace
 
         // For palette images, the alpha of the first palette entries. For gray and RGB images, the one color
         // that is fully transparent.
+        // Transparency isn't needed to show the image, so a chunk too short for its color is left out rather than
+        // failing the whole file, like a damaged text.
         void read_transparency(BigEndianReader& content, const std::uint32_t length)
         {
+            // A gray level, or a red, green and blue, each 2 bytes.
+            constexpr std::uint32_t GRAY_LENGTH = 2;
+            constexpr std::uint32_t RGB_LENGTH  = 6;
+
             switch (m_color)
             {
                 case ColorType::Palette:
@@ -328,11 +346,17 @@ namespace
                     break;
 
                 case ColorType::Gray:
-                    m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), 0, 0 };
+                    if (length >= GRAY_LENGTH)
+                    {
+                        m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), 0, 0 };
+                    }
                     break;
 
                 case ColorType::Rgb:
-                    m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), content.read_uint16(), content.read_uint16() };
+                    if (length >= RGB_LENGTH)
+                    {
+                        m_transparent_color = std::array<std::uint16_t, 3> { content.read_uint16(), content.read_uint16(), content.read_uint16() };
+                    }
                     break;
 
                 // Images with alpha have no use for it.
@@ -371,7 +395,7 @@ namespace
 
                 try
                 {
-                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1));
+                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1), 0);
 
                     text.content.assign(reinterpret_cast<const char*>(decompressed.data()), decompressed.size());
                 }
@@ -388,13 +412,9 @@ namespace
             m_texts.push_back(std::move(text));
         }
 
+        // The header is always there: read_chunks requires it first, and read_header rejects a size of 0.
         void check_chunks() const
         {
-            if (m_width == 0)
-            {
-                throw std::runtime_error("It has no IHDR chunk");
-            }
-
             if (m_compressed.empty())
             {
                 throw std::runtime_error("It has no IDAT chunk");
@@ -404,6 +424,42 @@ namespace
             {
                 throw std::runtime_error("It is a palette image without a PLTE chunk");
             }
+        }
+
+        // The passes the pixels come in: all 7 for interlaced images, otherwise one of the whole image.
+        [[nodiscard]] std::span<const pass> passes() const
+        {
+            return m_interlaced ? std::span<const pass> { ADAM7_PASSES } : std::span<const pass> { &WHOLE_IMAGE, 1 };
+        }
+
+        // How many pixels a pass has across and down, and how many bytes each of its rows takes.
+        [[nodiscard]] pass_size size_of(const pass& current) const
+        {
+            // A small image has nothing in some passes.
+            const std::uint32_t width  = m_width > current.x ? (m_width - current.x + current.x_step - 1) / current.x_step : 0;
+            const std::uint32_t height = m_height > current.y ? (m_height - current.y + current.y_step - 1) / current.y_step : 0;
+
+            const std::size_t bits_per_pixel = std::size_t { m_channels } * m_bit_depth;
+
+            return { .width = width, .height = height, .row_bytes = (width * bits_per_pixel + 7) / 8 };
+        }
+
+        // How many bytes the pixel data decompresses to: each row of each pass, after the byte of its filter.
+        [[nodiscard]] std::size_t pixel_data_size() const
+        {
+            std::size_t total = 0;
+
+            for (const pass& current : passes())
+            {
+                const pass_size size = size_of(current);
+
+                if (size.width > 0)
+                {
+                    total += size.height * (1 + size.row_bytes);
+                }
+            }
+
+            return total;
         }
 
         // Undoes each row's filter and turns its samples into RGBA, one pass at a time for interlaced images.
@@ -419,18 +475,14 @@ namespace
 
             std::size_t offset = 0;
 
-            for (const pass& current : m_interlaced ? std::span<const pass> { ADAM7_PASSES } : std::span<const pass> { &WHOLE_IMAGE, 1 })
+            for (const pass& current : passes())
             {
-                // A small image has nothing in some passes.
-                const std::uint32_t pass_width  = m_width > current.x ? (m_width - current.x + current.x_step - 1) / current.x_step : 0;
-                const std::uint32_t pass_height = m_height > current.y ? (m_height - current.y + current.y_step - 1) / current.y_step : 0;
+                const auto [pass_width, pass_height, row_bytes] = size_of(current);
 
                 if (pass_width == 0 || pass_height == 0)
                 {
                     continue;
                 }
-
-                const std::size_t row_bytes = (pass_width * bits_per_pixel + 7) / 8;
 
                 std::vector<std::uint8_t> previous(row_bytes);
                 std::vector<std::uint8_t> row(row_bytes);

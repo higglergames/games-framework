@@ -4,11 +4,12 @@
 #include "glyph_rasterizer.hpp"
 #include "line_parser.hpp"
 #include "png_file.hpp"
+#include "rectangle_packer.hpp"
 
 namespace
 {
-    // The texture's width in pixels. Its height grows to fit the glyphs.
-    constexpr int ATLAS_WIDTH = 512;
+    // The largest atlas, in pixels on a side, which every OpenGL 4.5 GPU supports even if only barely.
+    constexpr int MAXIMUM_SIZE = 8192;
 
     // Empty pixels around each glyph, so smooth filtering never blends in the glyph next to it.
     constexpr int PADDING = 1;
@@ -27,7 +28,7 @@ namespace
 
     // The version of the cache files this class makes. Raise it whenever the glyphs are filled or placed
     // differently, or the text changes, so older cache files are made again rather than used.
-    constexpr int CACHE_VERSION = 1;
+    constexpr int CACHE_VERSION = 2;
 
     // Reads a cache file's text, one line at a time:
     //
@@ -146,19 +147,6 @@ namespace
             }
         }
 
-        template <typename Integer>
-        [[nodiscard]] Integer parse_integer(const std::string_view text) const
-        {
-            Integer value { };
-
-            if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); text.empty() || error != std::errc { } || end != text.data() + text.size())
-            {
-                fail(std::format("'{}' is not a valid whole number", text));
-            }
-
-            return value;
-        }
-
         result m_result;
         bool   m_other_version { };
     };
@@ -180,10 +168,10 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents)
     , m_ascent(contents.ascent)
     , m_line_height(contents.line_height)
     , m_loaded_from_cache(contents.from_cache)
-    , m_texture(opengl, { .width = ATLAS_WIDTH, .height = contents.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, contents.pixels)
+    , m_texture(opengl, { .width = contents.width, .height = contents.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, contents.pixels)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
 {
-    const float texture_width  = static_cast<float>(ATLAS_WIDTH);
+    const float texture_width  = static_cast<float>(contents.width);
     const float texture_height = static_cast<float>(contents.height);
 
     for (glyph_image& image : m_images | std::views::values)
@@ -287,7 +275,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
         throw std::runtime_error(std::format("'{}' is damaged: {}", cache_path.string(), message));
     };
 
-    if (image.width() != ATLAS_WIDTH || !std::has_single_bit(static_cast<unsigned int>(image.height())))
+    if (!std::has_single_bit(static_cast<unsigned int>(image.width())) || !std::has_single_bit(static_cast<unsigned int>(image.height())) || image.width() > MAXIMUM_SIZE || image.height() > MAXIMUM_SIZE)
     {
         fail(std::format("it is {} x {} pixels", image.width(), image.height()));
     }
@@ -299,7 +287,9 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 
     for (const auto& [glyph_index, glyph] : cache.images)
     {
-        if (glyph.x < 0 || glyph.y < 0 || glyph.width < 0 || glyph.height < 0 || glyph.x + glyph.width > image.width() || glyph.y + glyph.height > image.height())
+        // The sizes are compared with the room left after the corner, since a damaged file's numbers can be large
+        // enough for the corner plus the size to overflow.
+        if (glyph.x < 0 || glyph.y < 0 || glyph.width < 0 || glyph.height < 0 || glyph.width > image.width() - glyph.x || glyph.height > image.height() - glyph.y)
         {
             fail(std::format("glyph {} is outside the image", glyph_index));
         }
@@ -317,6 +307,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
     {
         .images        = std::move(cache.images),
         .glyph_indices = std::move(cache.glyph_indices),
+        .width         = image.width(),
         .height        = image.height(),
         .ascent        = cache.ascent,
         .line_height   = cache.line_height,
@@ -381,7 +372,7 @@ void FontAtlas::save(const contents& contents, const std::filesystem::path& cach
 
     const std::array<PngFile::text, 1> texts { PngFile::text { .keyword = std::string { CACHE_KEYWORD }, .content = std::move(text) } };
 
-    PngFile::write(Image { ATLAS_WIDTH, contents.height, std::move(pixels) }, cache_path, texts);
+    PngFile::write(Image { contents.width, contents.height, std::move(pixels) }, cache_path, texts);
 }
 
 FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
@@ -490,60 +481,34 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
         result.pixels = rasterizer.coverage();
     }
 
-    // Placed in rows from the tallest down, which wastes little space above the shorter ones.
-    std::vector<filled_glyph*> by_height;
+    // Each image already has its padding of empty pixels, so they can be packed edge to edge.
+    std::vector<RectanglePacker::rectangle> sizes;
 
-    for (filled_glyph& glyph : filled)
+    for (const filled_glyph& glyph : filled)
     {
-        by_height.push_back(&glyph);
+        sizes.push_back({ .width = glyph.image.width, .height = glyph.image.height });
     }
 
-    std::ranges::stable_sort(by_height, std::ranges::greater { }, [](const filled_glyph* glyph) { return glyph->image.height; });
+    const std::optional<RectanglePacker::packing> packing = RectanglePacker::pack(sizes, MAXIMUM_SIZE);
 
-    struct placement
+    if (!packing)
     {
-        int x { };
-        int y { };
-    };
-
-    std::unordered_map<std::uint32_t, placement> placements;
-
-    int x          = 0;
-    int y          = 0;
-    int row_height = 0;
-
-    for (const filled_glyph* glyph : by_height)
-    {
-        if (glyph->image.width > ATLAS_WIDTH)
-        {
-            throw std::runtime_error(std::format("Glyph {} is {} pixels wide, wider than the {} pixel atlas", glyph->glyph_index, glyph->image.width, ATLAS_WIDTH));
-        }
-
-        if (x + glyph->image.width > ATLAS_WIDTH)
-        {
-            x          = 0;
-            y         += row_height;
-            row_height = 0;
-        }
-
-        placements.emplace(glyph->glyph_index, placement { .x = x, .y = y });
-
-        x         += glyph->image.width;
-        row_height = std::max(row_height, glyph->image.height);
+        throw std::runtime_error(std::format("The glyphs at {} pixels don't fit in a {} x {} atlas", pixel_size, MAXIMUM_SIZE, MAXIMUM_SIZE));
     }
 
-    // A power of two tall, which some GPUs store more tightly.
-    packed.height = static_cast<int>(std::bit_ceil(static_cast<unsigned int>(std::max(y + row_height, 1))));
-    packed.pixels.resize(static_cast<std::size_t>(ATLAS_WIDTH) * static_cast<std::size_t>(packed.height));
+    packed.width  = packing->width;
+    packed.height = packing->height;
+    packed.pixels.resize(static_cast<std::size_t>(packed.width) * static_cast<std::size_t>(packed.height));
 
-    for (filled_glyph& glyph : filled)
+    for (std::size_t index = 0; index < filled.size(); ++index)
     {
-        const placement& place = placements.at(glyph.glyph_index);
+        filled_glyph&                    glyph = filled[index];
+        const RectanglePacker::rectangle place = packing->placements[index];
 
         for (int row = 0; row < glyph.image.height; ++row)
         {
             const auto source      = glyph.pixels.begin() + static_cast<std::ptrdiff_t>(row) * glyph.image.width;
-            const auto destination = packed.pixels.begin() + static_cast<std::ptrdiff_t>(place.y + row) * ATLAS_WIDTH + place.x;
+            const auto destination = packed.pixels.begin() + static_cast<std::ptrdiff_t>(place.y + row) * packed.width + place.x;
 
             std::copy(source, source + glyph.image.width, destination);
         }

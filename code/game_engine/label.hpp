@@ -6,15 +6,15 @@
 #include "core/rgb.hpp"
 
 // Where text goes across its control when the control is wider than the text.
-enum class TextAlignment
+enum class text_alignment
 {
-    Left,
-    Centre,
-    Right
+    left,
+    centre,
+    right
 };
 
 // A control that shows text, on one line or more.
-class Label : public Control
+class Label final : public Control
 {
 public:
     // The font and color of a label, which many labels can share.
@@ -31,7 +31,7 @@ public:
     {
         std::string text;
 
-        TextAlignment alignment { TextAlignment::Left };
+        text_alignment alignment { text_alignment::left };
 
         // The smallest size it takes, in pixels, such as to keep a column of labels as wide as its widest text
         // will be, or a label as tall as the controls beside it. The text is centred down it.

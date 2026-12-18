@@ -74,12 +74,13 @@ private:
     // Everything the atlas is made of, before the texture is made from it.
     struct contents
     {
-        // Without their texture corners, which come from x and y once the texture's height is known.
+        // Without their texture corners, which come from x and y once the texture's size is known.
         std::unordered_map<std::uint32_t, glyph_image> images;
         std::unordered_map<char32_t, std::uint32_t>    glyph_indices;
 
-        // ATLAS_WIDTH x height bytes, row by row from the top.
+        // width x height bytes, row by row from the top.
         std::vector<std::byte> pixels;
+        int                    width  { };
         int                    height { };
 
         float ascent      { };
@@ -90,8 +91,8 @@ private:
 
     FontAtlas(const OpenGLFunctions& opengl, contents contents);
 
-    // Fills the glyph of each character the atlas holds, and the missing glyph, and places them side by side in
-    // rows.
+    // Fills the glyph of each character the atlas holds, and the missing glyph, and packs them into the smallest
+    // texture they fit in. Throws if they don't fit in the largest one.
     [[nodiscard]] static contents fill(const TtfFile& font, float pixel_size);
 
     // The cache file's contents if it was made from the font file at the size, or fills the glyphs and saves

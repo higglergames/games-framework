@@ -61,11 +61,11 @@ void LayoutGroup::arrange(const core::vec2& position, const core::vec2& size)
     }
 }
 
-void LayoutGroup::update(const platform::WindowInput& input)
+void LayoutGroup::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
     for (const std::unique_ptr<Control>& control : m_controls)
     {
-        control->update(input);
+        control->update(input, elapsed);
     }
 
     // A button pressed on the panel keeps it, so a drag that starts on it doesn't also move the camera.

@@ -1,6 +1,6 @@
 #include "clickable.hpp"
 
-void Clickable::update(const platform::WindowInput& input)
+void Clickable::update(const platform::WindowInput& input, std::chrono::duration<float>)
 {
     m_hovered = is_mouse_over(input, m_held);
     m_clicked = false;

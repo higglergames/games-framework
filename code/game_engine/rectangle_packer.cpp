@@ -20,6 +20,78 @@ bool RectanglePacker::rectangle::contains(const rectangle& other) const
     return other.x >= x && other.y >= y && other.right() <= right() && other.bottom() <= bottom();
 }
 
+std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<const rectangle> sizes, const int maximum_size)
+{
+    // Largest first, by their longer side, then their area.
+    std::vector<std::size_t> order(sizes.size());
+
+    std::iota(order.begin(), order.end(), std::size_t { 0 });
+
+    std::ranges::stable_sort(order, std::ranges::greater { }, [&sizes](const std::size_t index)
+    {
+        const rectangle& size = sizes[index];
+
+        return std::pair { std::max(size.width, size.height), std::int64_t { size.width } * size.height };
+    });
+
+    // The smallest size that could hold them all, then larger until they fit.
+    std::int64_t area    = 0;
+    int          widest  = 0;
+    int          tallest = 0;
+
+    for (const rectangle& size : sizes)
+    {
+        area   += std::int64_t { size.width } * size.height;
+        widest  = std::max(widest, size.width);
+        tallest = std::max(tallest, size.height);
+    }
+
+    packing result { .width = 1, .height = 1, .placements = std::vector<rectangle>(sizes.size()) };
+
+    const auto grow = [&result]
+    {
+        if (result.width <= result.height)
+        {
+            result.width *= 2;
+        }
+        else
+        {
+            result.height *= 2;
+        }
+    };
+
+    while (std::int64_t { result.width } * result.height < area || result.width < widest || result.height < tallest)
+    {
+        grow();
+    }
+
+    while (result.width <= maximum_size && result.height <= maximum_size)
+    {
+        RectanglePacker packer { result.width, result.height };
+
+        const bool all_fit = std::ranges::all_of(order, [&](const std::size_t index)
+        {
+            const std::optional<rectangle> placed = packer.insert(sizes[index].width, sizes[index].height);
+
+            if (placed)
+            {
+                result.placements[index] = *placed;
+            }
+
+            return placed.has_value();
+        });
+
+        if (all_fit)
+        {
+            return result;
+        }
+
+        grow();
+    }
+
+    return std::nullopt;
+}
+
 RectanglePacker::RectanglePacker(const int width, const int height)
     : m_empty { rectangle { .width = width, .height = height } }
 {

@@ -9,6 +9,16 @@ Checkbox::Checkbox(const settings& settings, const style& style)
         throw std::runtime_error(std::format("The checkbox '{}' needs an atlas and a sprite for each state", settings.label));
     }
 
+    // The box's size comes from one of them, so a sprite of another size would be drawn off centre and over the
+    // label, or apart from it.
+    for (const SpriteAtlas::sprite* sprite : { style.unchecked_hovered, style.checked, style.checked_hovered })
+    {
+        if (sprite->width != style.unchecked->width || sprite->height != style.unchecked->height)
+        {
+            throw std::runtime_error(std::format("The checkbox '{}' has sprites of different sizes: '{}' is {} x {} pixels, '{}' is {} x {}", settings.label, style.unchecked->name, style.unchecked->width, style.unchecked->height, sprite->name, sprite->width, sprite->height));
+        }
+    }
+
     if (style.font != nullptr)
     {
         m_label.emplace(*style.font, settings.label);

@@ -26,6 +26,25 @@ protected:
     // The number in text, which must be finite: nan and inf fail like any other text that isn't a number.
     [[nodiscard]] float parse_float(std::string_view text) const;
 
+    // The whole number in text, which must fit in Integer.
+    template <typename Integer>
+    [[nodiscard]] Integer parse_integer(const std::string_view text) const
+    {
+        if (text.empty())
+        {
+            fail("A number is missing");
+        }
+
+        Integer value { };
+
+        if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); error != std::errc { } || end != text.data() + text.size())
+        {
+            fail(std::format("'{}' is not a valid whole number", text));
+        }
+
+        return value;
+    }
+
     // Takes the next 3 numbers from text.
     [[nodiscard]] math::vec3 take_vec3(std::string_view& text) const;
 

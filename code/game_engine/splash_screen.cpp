@@ -20,8 +20,6 @@ namespace
 
 SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings)
     : m_settings(settings)
-    , m_started(std::chrono::steady_clock::now())
-    , m_last_update(m_started)
     , m_logo_opacity(0.0f, 1.0f, { .duration = settings.fade_in, .easing = settings.easing })
     , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
     , m_logo(load_logo(opengl, logo_path))
@@ -48,12 +46,9 @@ void SplashScreen::finish_loading()
     m_loaded = true;
 }
 
-void SplashScreen::update(const platform::WindowInput& input)
+void SplashScreen::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
-    const auto                         now     = std::chrono::steady_clock::now();
-    const std::chrono::duration<float> elapsed = now - m_last_update;
-
-    m_last_update = now;
+    m_shown += elapsed;
 
     switch (m_phase)
     {
@@ -70,7 +65,7 @@ void SplashScreen::update(const platform::WindowInput& input)
         {
             const bool skipped = input.was_key_pressed(platform::Key::Escape) || input.was_key_pressed(platform::Key::Enter) || input.was_mouse_button_pressed(platform::MouseButton::Left);
 
-            if (m_loaded && (skipped || now - m_started >= m_settings.minimum_time))
+            if (m_loaded && (skipped || m_shown >= m_settings.minimum_time))
             {
                 m_phase = SplashPhase::FadingOut;
             }

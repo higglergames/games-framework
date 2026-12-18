@@ -19,6 +19,28 @@ namespace
 
     constexpr std::uint16_t END_OF_BLOCK = 256;
 
+    // The code lengths of the Huffman codes the DEFLATE standard fixes, for literals and lengths, and for
+    // distances.
+    constexpr std::array<std::uint8_t, 288> FIXED_LITERAL_LENGTHS = []
+    {
+        std::array<std::uint8_t, 288> lengths { };
+
+        std::fill(lengths.begin(),       lengths.begin() + 144, std::uint8_t { 8 });
+        std::fill(lengths.begin() + 144, lengths.begin() + 256, std::uint8_t { 9 });
+        std::fill(lengths.begin() + 256, lengths.begin() + 280, std::uint8_t { 7 });
+        std::fill(lengths.begin() + 280, lengths.end(),         std::uint8_t { 8 });
+
+        return lengths;
+    }();
+
+    constexpr std::array<std::uint8_t, 30> FIXED_DISTANCE_LENGTHS = []
+    {
+        std::array<std::uint8_t, 30> lengths { };
+        lengths.fill(5);
+
+        return lengths;
+    }();
+
     // The zlib header's compression method, DEFLATE, and the largest window it allows, 32 KB.
     constexpr std::uint8_t DEFLATE_METHOD     = 8;
     constexpr std::uint8_t LARGEST_WINDOW_LOG = 7;
@@ -125,6 +147,30 @@ namespace
         void align_to_byte()
         {
             consume(m_buffered % 8);
+        }
+
+        // Appends the next count bytes to output as they are. The reader must be at the start of a byte.
+        void copy_bytes(std::vector<std::byte>& output, std::size_t count)
+        {
+            // The bytes already taken into the buffer come first.
+            while (count > 0 && m_buffered >= 8)
+            {
+                output.push_back(static_cast<std::byte>(m_buffer & 0xFF));
+
+                m_buffer  >>= 8;
+                m_buffered -= 8;
+                --count;
+            }
+
+            if (count > m_data.size() - m_position)
+            {
+                throw std::runtime_error("The compressed data ends early");
+            }
+
+            const std::span<const std::byte> bytes = m_data.subspan(m_position, count);
+
+            output.insert(output.end(), bytes.begin(), bytes.end());
+            m_position += count;
         }
 
     private:
@@ -244,9 +290,10 @@ namespace
     class Inflater
     {
     public:
-        explicit Inflater(BitReader& reader)
+        Inflater(BitReader& reader, const std::size_t expected_size)
             : m_reader(reader)
         {
+            m_output.reserve(expected_size);
         }
 
         [[nodiscard]] std::vector<std::byte> inflate()
@@ -283,26 +330,17 @@ namespace
                 throw std::runtime_error("A stored block's length doesn't match its check");
             }
 
-            for (std::uint32_t index = 0; index < length; ++index)
-            {
-                m_output.push_back(static_cast<std::byte>(m_reader.read_bits(8)));
-            }
+            m_reader.copy_bytes(m_output, length);
         }
 
         // Coded with the Huffman codes the DEFLATE standard fixes.
         void read_fixed_block()
         {
-            std::array<std::uint8_t, 288> literal_lengths { };
+            // Built once, the first time a fixed block is read, as they never change.
+            static const HuffmanDecoder literals { FIXED_LITERAL_LENGTHS };
+            static const HuffmanDecoder distances { FIXED_DISTANCE_LENGTHS };
 
-            std::fill(literal_lengths.begin(),       literal_lengths.begin() + 144, std::uint8_t { 8 });
-            std::fill(literal_lengths.begin() + 144, literal_lengths.begin() + 256, std::uint8_t { 9 });
-            std::fill(literal_lengths.begin() + 256, literal_lengths.begin() + 280, std::uint8_t { 7 });
-            std::fill(literal_lengths.begin() + 280, literal_lengths.end(),         std::uint8_t { 8 });
-
-            std::array<std::uint8_t, 30> distance_lengths { };
-            distance_lengths.fill(5);
-
-            read_symbols(HuffmanDecoder { literal_lengths }, HuffmanDecoder { distance_lengths });
+            read_symbols(literals, distances);
         }
 
         // Coded with Huffman codes sent at the start of the block, themselves coded with a third Huffman code.
@@ -689,7 +727,7 @@ std::vector<std::byte> Zlib::compress(const std::span<const std::byte> data)
     return writer.take_bytes();
 }
 
-std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data)
+std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data, const std::size_t expected_size)
 {
     BitReader reader { data };
 
@@ -713,7 +751,7 @@ std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data)
         throw std::runtime_error("The zlib data needs a preset dictionary");
     }
 
-    std::vector<std::byte> output = Inflater { reader }.inflate();
+    std::vector<std::byte> output = Inflater { reader, expected_size }.inflate();
 
     reader.align_to_byte();
 

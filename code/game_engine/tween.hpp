@@ -1,44 +1,12 @@
 #pragma once
 
-#include "core/rgb.hpp"
 #include "easing.hpp"
-
-// How a Tween finds the value part of the way between two others. Types with +, - and * by a float, such as float,
-// core::vec2 and math::vec3, work as they are; others get a specialization, as core::rgb does below.
-template <typename T>
-class Interpolation
-{
-public:
-    Interpolation() = delete;
-
-    // from at 0 and to at 1. amount can go past them, for eases that overshoot.
-    [[nodiscard]] static T between(const T& from, const T& to, const float amount)
-    {
-        return from + (to - from) * amount;
-    }
-};
-
-template <>
-class Interpolation<core::rgb>
-{
-public:
-    Interpolation() = delete;
-
-    [[nodiscard]] static core::rgb between(const core::rgb& from, const core::rgb& to, const float amount)
-    {
-        return
-        {
-            from.r + (to.r - from.r) * amount,
-            from.g + (to.g - from.g) * amount,
-            from.b + (to.b - from.b) * amount
-        };
-    }
-};
+#include "interpolation.hpp"
 
 // A value that moves from one value to another over a time, along an easing curve, such as an opacity fading,
 // a panel sliding in or a color changing. Move it on with update() every frame, by the time the frame took, and
 // read value().
-template <typename T>
+template <Interpolable T>
 class Tween
 {
 public:
@@ -68,7 +36,7 @@ public:
     {
         // No further than the end, so it doesn't grow for as long as the game runs.
         m_elapsed  = std::min(m_elapsed + elapsed, m_settings.delay + m_settings.duration);
-        m_value    = Interpolation<T>::between(m_from, m_to, Ease::apply(m_settings.easing, progress()));
+        m_value    = Blend::between(m_from, m_to, Ease::apply(m_settings.easing, progress()));
     }
 
     // Starts again from the beginning.

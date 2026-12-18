@@ -23,6 +23,21 @@ public:
         [[nodiscard]] bool contains(const rectangle& other) const;
     };
 
+    // Where pack put each rectangle, and the area it put them in.
+    struct packing
+    {
+        int width  { };
+        int height { };
+
+        // In the order of the sizes given to pack, each with the size it was given.
+        std::vector<rectangle> placements;
+    };
+
+    // Places rectangles of these sizes, largest first, in the smallest area of power of two sides they fit in:
+    // starting from one that could hold their total area, and wider than tall when not square. Nothing if they
+    // don't fit in maximum_size x maximum_size.
+    [[nodiscard]] static std::optional<packing> pack(std::span<const rectangle> sizes, int maximum_size);
+
     // An empty area this many pixels wide and tall.
     RectanglePacker(int width, int height);
 

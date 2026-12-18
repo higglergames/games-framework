@@ -8,7 +8,7 @@
 // slider. Turning the mouse wheel over it moves the handle a step at a time.
 //
 // It shows no text: put a label beside it, and change the label from an on_change action to show the value.
-class Slider : public Control
+class Slider final : public Control
 {
 public:
     // The sprites of a slider, which many sliders can share.
@@ -47,7 +47,7 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
-    void update(const platform::WindowInput& input) override;
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
     [[nodiscard]] bool has_mouse() const override;
 

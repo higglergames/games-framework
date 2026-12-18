@@ -25,10 +25,19 @@ core::vec2 TextField::preferred_size() const
     };
 }
 
-void TextField::update(const platform::WindowInput& input)
+void TextField::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
     m_submitted = false;
     m_changed   = false;
+
+    const std::chrono::duration<float> blink = 2.0f * m_style.caret_blink;
+
+    m_since_caret_moved += elapsed;
+
+    if (blink > std::chrono::duration<float>::zero())
+    {
+        m_since_caret_moved = std::chrono::duration<float> { std::fmod(m_since_caret_moved.count(), blink.count()) };
+    }
 
     const std::optional<core::vec2> mouse = mouse_position(input);
 
@@ -81,8 +90,7 @@ void TextField::draw_sprites(SpriteRenderer& renderer) const
     renderer.add_sliced(*m_style.atlas, m_focused ? *m_style.focused : *m_style.normal, position(), size(), m_style.border);
 
     // On for one blink period, then off for one.
-    const float since_moved = std::chrono::duration<float> { std::chrono::steady_clock::now() - m_caret_moved }.count();
-    const bool  caret_shown = std::fmod(since_moved, 2.0f * m_style.caret_blink.count()) < m_style.caret_blink.count();
+    const bool caret_shown = m_since_caret_moved < m_style.caret_blink;
 
     if (m_focused && caret_shown)
     {
@@ -265,14 +273,7 @@ std::size_t TextField::next_word_end() const
 
 float TextField::text_width(const std::size_t first, const std::size_t last) const
 {
-    float width = 0.0f;
-
-    for (std::size_t index = first; index < last; ++index)
-    {
-        width += m_style.font->glyph_for(m_text[index]).advance;
-    }
-
-    return width;
+    return m_character_starts[last] - m_character_starts[first];
 }
 
 std::size_t TextField::caret_index_at(const float x) const
@@ -332,7 +333,7 @@ float TextField::text_space() const
 
 void TextField::show_caret()
 {
-    m_caret_moved = std::chrono::steady_clock::now();
+    m_since_caret_moved = { };
 }
 
 void TextField::lay_out_visible_text()
@@ -362,6 +363,14 @@ void TextField::lay_out_visible_text()
 void TextField::keep_text()
 {
     m_settings.text = Utf8::encode(m_text);
+
+    m_character_starts.resize(m_text.size() + 1);
+    m_character_starts[0] = 0.0f;
+
+    for (std::size_t index = 0; index < m_text.size(); ++index)
+    {
+        m_character_starts[index + 1] = m_character_starts[index] + m_style.font->glyph_for(m_text[index]).advance;
+    }
 }
 
 const FontAtlas& TextField::font_of(const style& style)

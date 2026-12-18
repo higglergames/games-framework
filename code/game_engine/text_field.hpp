@@ -71,7 +71,7 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
-    void update(const platform::WindowInput& input) override;
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
     [[nodiscard]] bool has_mouse() const override;
 
@@ -105,7 +105,7 @@ private:
     [[nodiscard]] std::size_t previous_word_start() const;
     [[nodiscard]] std::size_t next_word_end() const;
 
-    // How wide the characters from first up to last are drawn, in pixels.
+    // How wide the characters from first up to last are drawn, in pixels. Quick, from where each one starts.
     [[nodiscard]] float text_width(std::size_t first, std::size_t last) const;
 
     // The caret index nearest to the x position, in pixels from the window's left edge.
@@ -125,7 +125,7 @@ private:
     // field's width changed since the last time.
     void lay_out_visible_text();
 
-    // Copies the text into the settings, in UTF-8, after it changes.
+    // Copies the text into the settings, in UTF-8, and measures where each character starts, after it changes.
     void keep_text();
 
     // The style's font, checked before the layouts are made with it. Throws if there is none.
@@ -135,6 +135,10 @@ private:
     style    m_style;
 
     std::u32string m_text;
+
+    // Where each character starts, in pixels from the start of the text, and then where the text ends, so the
+    // width of any run of characters is one subtraction.
+    std::vector<float> m_character_starts;
 
     // Where typing goes: the characters before it.
     std::size_t m_caret { };
@@ -147,8 +151,9 @@ private:
     bool m_submitted { };
     bool m_changed   { };
 
-    // When the caret last moved, which the blinking counts from.
-    std::chrono::steady_clock::time_point m_caret_moved;
+    // How long ago the caret last moved, which the blinking counts from: within one blink, on and off, so it
+    // keeps its precision however long the field is up.
+    std::chrono::duration<float> m_since_caret_moved { };
 
     // Whether the text changed since it was last laid out, and where it was scrolled to and how wide the field
     // was then.

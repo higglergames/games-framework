@@ -34,10 +34,6 @@ public:
 
         // How far to move the pen to the right after the glyph.
         float advance { };
-
-        // The box around the outline. Zero for glyphs without one, such as the space.
-        core::vec2 minimum;
-        core::vec2 maximum;
     };
 
     explicit TtfFile(const BinaryFile& file);

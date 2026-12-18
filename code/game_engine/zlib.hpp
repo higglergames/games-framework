@@ -12,6 +12,7 @@ public:
     [[nodiscard]] static std::vector<std::byte> compress(std::span<const std::byte> data);
 
     // Decompresses any zlib data: stored, fixed Huffman and dynamic Huffman blocks. Throws if the data is
-    // damaged, including when its checksum doesn't match.
-    [[nodiscard]] static std::vector<std::byte> decompress(std::span<const std::byte> data);
+    // damaged, including when its checksum doesn't match. expected_size is how many bytes the data should
+    // decompress to, so room for them is made once: 0 when it isn't known. A wrong guess only costs time.
+    [[nodiscard]] static std::vector<std::byte> decompress(std::span<const std::byte> data, std::size_t expected_size);
 };

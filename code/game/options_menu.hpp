@@ -72,7 +72,7 @@ public:
 
     // Places the panel in the middle of the window and follows the mouse, while it is open. The Back button closes
     // it.
-    void update(const platform::WindowInput& input, const core::vec2& window_size);
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed, const core::vec2& window_size);
 
     // Whether the Quit button was clicked at the last update.
     [[nodiscard]] bool quit_requested() const;

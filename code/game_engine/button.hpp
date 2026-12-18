@@ -1,15 +1,15 @@
 #pragma once
 
 #include "clickable.hpp"
-#include "core/rgb.hpp"
 #include "font_atlas.hpp"
-#include "text_layout.hpp"
 #include "sprite_atlas.hpp"
+#include "text_layout.hpp"
+#include "core/rgb.hpp"
 
 // A control with a label that does something when it is clicked, as Clickable says.
 //
 // It is drawn with a sprite for each state, nine-sliced to its size, and its label centred on it.
-class Button : public Clickable
+class Button final : public Clickable
 {
 public:
     // The sprites, font and colors of a button, which many buttons can share.

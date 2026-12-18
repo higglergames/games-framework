@@ -98,7 +98,7 @@ bool OptionsMenu::is_open() const
     return m_open;
 }
 
-void OptionsMenu::update(const platform::WindowInput& input, const core::vec2& window_size)
+void OptionsMenu::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed, const core::vec2& window_size)
 {
     m_quit_requested = false;
 
@@ -118,7 +118,7 @@ void OptionsMenu::update(const platform::WindowInput& input, const core::vec2& w
         m_arranged_for = window_size;
     }
 
-    m_panel.update(input);
+    m_panel.update(input, elapsed);
 
     if (m_back_button->clicked())
     {
@@ -193,7 +193,7 @@ void OptionsMenu::add_volume_row(const std::string_view name, const float volume
 
     if (m_style.font != nullptr)
     {
-        added.value = &row.add<Label>(Label::settings { .alignment = TextAlignment::Right, .minimum_size = { m_value_width, m_row_height } }, Label::style { .font = m_style.font, .color = m_style.text_color });
+        added.value = &row.add<Label>(Label::settings { .alignment = text_alignment::right, .minimum_size = { m_value_width, m_row_height } }, Label::style { .font = m_style.font, .color = m_style.text_color });
     }
 
     show_value(added);

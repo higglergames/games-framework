@@ -11,7 +11,7 @@ void Control::place(const core::vec2& position)
     arrange(position, preferred_size());
 }
 
-void Control::update(const platform::WindowInput&)
+void Control::update(const platform::WindowInput&, std::chrono::duration<float>)
 {
 }
 

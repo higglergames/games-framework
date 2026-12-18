@@ -22,7 +22,7 @@ enum class ClickState
 class Clickable : public Control
 {
 public:
-    void update(const platform::WindowInput& input) override;
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
     [[nodiscard]] bool has_mouse() const override;
 

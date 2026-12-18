@@ -79,7 +79,7 @@ public:
     // Places the controls inside, one after the other from the top left corner, inside the padding.
     void arrange(const core::vec2& position, const core::vec2& size) override;
 
-    void update(const platform::WindowInput& input) override;
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
     // When the group has a background, the mouse anywhere on it counts, so clicks on the panel between its
     // controls don't fall through to the scene.
