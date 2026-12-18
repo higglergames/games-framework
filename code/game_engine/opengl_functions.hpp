@@ -34,15 +34,6 @@ public:
     void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *delete_program)(graphics::opengl::GLuint program);
 
-    void   (APIENTRY *create_vertex_arrays)(graphics::opengl::GLsize count, graphics::opengl::GLuint* vertex_arrays);
-    void   (APIENTRY *bind_vertex_array)(graphics::opengl::GLuint vertex_array);
-    void   (APIENTRY *vertex_array_vertex_buffer)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint binding, graphics::opengl::GLuint buffer, graphics::opengl::GLintptr offset, graphics::opengl::GLsize stride);
-    void   (APIENTRY *vertex_array_element_buffer)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint buffer);
-    void   (APIENTRY *enable_vertex_array_attrib)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint attribute);
-    void   (APIENTRY *vertex_array_attrib_format)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint attribute, graphics::opengl::GLint size, graphics::opengl::GLenum type, graphics::opengl::GLboolean normalized, graphics::opengl::GLuint relative_offset);
-    void   (APIENTRY *vertex_array_attrib_binding)(graphics::opengl::GLuint vertex_array, graphics::opengl::GLuint attribute, graphics::opengl::GLuint binding);
-    void   (APIENTRY *delete_vertex_arrays)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* vertex_arrays);
-
     void   (APIENTRY *create_textures)(graphics::opengl::GLenum target, graphics::opengl::GLsize count, graphics::opengl::GLuint* textures);
     void   (APIENTRY *texture_storage_2d)(graphics::opengl::GLuint texture, graphics::opengl::GLsize levels, graphics::opengl::GLenum internal_format, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
     void   (APIENTRY *texture_sub_image_2d)(graphics::opengl::GLuint texture, graphics::opengl::GLint level, graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLsize width, graphics::opengl::GLsize height, graphics::opengl::GLenum format, graphics::opengl::GLenum type, const void* pixels);

@@ -1,8 +1,9 @@
 #pragma once
 
-#include "graphics/opengl/buffer.hpp"
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
+
+#include "graphics/opengl/buffer.hpp"
 
 // Describes how vertex data is laid out in its buffers. Everything uses binding point 0 for now.
 class VertexArray : public OpenGLObject<VertexArray>

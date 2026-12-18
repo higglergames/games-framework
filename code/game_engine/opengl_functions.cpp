@@ -60,15 +60,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
 
-    load(create_vertex_arrays,        "glCreateVertexArrays");
-    load(bind_vertex_array,           "glBindVertexArray");
-    load(vertex_array_vertex_buffer,  "glVertexArrayVertexBuffer");
-    load(vertex_array_element_buffer, "glVertexArrayElementBuffer");
-    load(enable_vertex_array_attrib,  "glEnableVertexArrayAttrib");
-    load(vertex_array_attrib_format,  "glVertexArrayAttribFormat");
-    load(vertex_array_attrib_binding, "glVertexArrayAttribBinding");
-    load(delete_vertex_arrays,        "glDeleteVertexArrays");
-
     load(create_textures,         "glCreateTextures");
     load(texture_storage_2d,      "glTextureStorage2D");
     load(texture_sub_image_2d,    "glTextureSubImage2D");
