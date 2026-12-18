@@ -3,10 +3,11 @@
 constexpr graphics::opengl::GLuint POSITION_LOCATION = 0;
 constexpr graphics::opengl::GLuint   NORMAL_LOCATION = 1;
 
-Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
-    : m_vertex_array(opengl)
-    , m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
+Mesh::Mesh(const Geometry& geometry)
+    : m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
 {
+    m_vertex_array.create();
+
     // The buffers have no storage flags, so their data is set once and never changed.
     m_vertex_buffer.create();
     m_vertex_buffer.storage(std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_storage { });
@@ -14,20 +15,21 @@ Mesh::Mesh(const OpenGLFunctions& opengl, const Geometry& geometry)
     m_index_buffer.create();
     m_index_buffer.storage(std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_storage { });
 
-    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(vertex));
-    m_vertex_array.set_index_buffer(m_index_buffer);
+    m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(vertex));
+    m_vertex_array.elements_buffer(m_index_buffer);
 
-    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, position) });
-    m_vertex_array.add_attribute({ .location = NORMAL_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, normal) });
+    m_vertex_array.attribute({ .location = POSITION_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, position) });
+    m_vertex_array.attribute({ .location = NORMAL_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(vertex, normal) });
 }
 
 Mesh::~Mesh()
 {
+    m_vertex_array.destroy();
     m_vertex_buffer.destroy();
     m_index_buffer.destroy();
 }
 
-const VertexArray& Mesh::vertex_array() const
+const graphics::opengl::VertexArray& Mesh::vertex_array() const
 {
     return m_vertex_array;
 }

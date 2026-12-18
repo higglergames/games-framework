@@ -1,12 +1,11 @@
 #pragma once
 
-#include "graphics/opengl/buffer.hpp"
 #include "opengl_functions.hpp"
 #include "text_layout.hpp"
 #include "uniform_buffer.hpp"
-#include "vertex_array.hpp"
 #include "core/rgb.hpp"
 #include "core/vec2.hpp"
+#include "graphics/opengl/vertex_array.hpp"
 #include "mathematics/mat4.hpp"
 
 // Draws text flat on the screen, placed in window pixels, as one textured quad per glyph. Use it with the text
@@ -95,6 +94,6 @@ private:
     graphics::opengl::Buffer m_vertex_buffer;
     graphics::opengl::Buffer m_index_buffer;
 
-    VertexArray               m_vertex_array;
-    UniformBuffer<text_block> m_text_buffer;
+    graphics::opengl::VertexArray m_vertex_array;
+    UniformBuffer<text_block>     m_text_buffer;
 };

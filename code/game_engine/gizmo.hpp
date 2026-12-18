@@ -1,14 +1,14 @@
 #pragma once
 
 #include "camera.hpp"
+#include "mesh.hpp"
+#include "renderer.hpp"
+
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
 #include "mathematics/vec3.hpp"
-#include "mesh.hpp"
-#include "opengl_functions.hpp"
+
 #include "platforms/window_input.hpp"
-#include "renderer.hpp"
-#include "scene_object.hpp"
 
 // What dragging the gizmo's handles does.
 enum class GizmoMode
@@ -36,7 +36,7 @@ public:
         float size_in_pixels { 75.0f };
     };
 
-    Gizmo(const OpenGLFunctions& opengl, const settings& settings);
+    explicit Gizmo(const settings& settings);
 
     // It owns its meshes, which can't be copied.
     Gizmo(const Gizmo&)            = delete;

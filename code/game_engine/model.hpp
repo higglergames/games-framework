@@ -1,9 +1,9 @@
 #pragma once
 
 #include "material.hpp"
-#include "mathematics/aabb.hpp"
 #include "mesh.hpp"
-#include "opengl_functions.hpp"
+
+#include "mathematics/aabb.hpp"
 
 // A model loaded from an OBJ file and the MTL files it names, or made in code, uploaded to the GPU. Each object in
 // the file keeps its own meshes, one per material, so objects can be placed in the world on their own. Parts whose
@@ -13,7 +13,7 @@ class Model
 public:
     struct part
     {
-        part(const OpenGLFunctions& opengl, const Geometry& geometry, const material& surface);
+        part(const Geometry& geometry, const material& surface);
 
         Mesh     mesh;
         material surface;
@@ -39,11 +39,11 @@ public:
         material surface;
     };
 
-    Model(const OpenGLFunctions& opengl, const std::filesystem::path& path);
+    explicit Model(const std::filesystem::path& path);
 
     // A model of one object made in code, from its parts, such as a character built from spheres. Its box is the
     // one around all their vertices.
-    Model(const OpenGLFunctions& opengl, std::string object_name, std::span<const made_part> parts);
+    Model(std::string object_name, std::span<const made_part> parts);
 
     // It owns its meshes, which can't be copied.
     Model(const Model&)            = delete;

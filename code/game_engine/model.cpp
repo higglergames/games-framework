@@ -4,8 +4,8 @@
 #include "obj_file.hpp"
 #include "text_file.hpp"
 
-Model::part::part(const OpenGLFunctions& opengl, const Geometry& geometry, const material& surface)
-    : mesh(opengl, geometry)
+Model::part::part(const Geometry& geometry, const material& surface)
+    : mesh(geometry)
     , surface(surface)
 {
 }
@@ -16,7 +16,7 @@ Model::object::object(std::string name, const math::aabb& bounds)
 {
 }
 
-Model::Model(const OpenGLFunctions& opengl, const std::filesystem::path& path)
+Model::Model(const std::filesystem::path& path)
 {
     const ObjFile obj { TextFile { path } };
 
@@ -37,12 +37,12 @@ Model::Model(const OpenGLFunctions& opengl, const std::filesystem::path& path)
         {
             const auto found = materials.find(obj_part.material_name);
 
-            model_object.parts.emplace_back(opengl, obj_part.geometry, found != materials.end() ? found->second : material { });
+            model_object.parts.emplace_back(obj_part.geometry, found != materials.end() ? found->second : material { });
         }
     }
 }
 
-Model::Model(const OpenGLFunctions& opengl, std::string object_name, const std::span<const made_part> parts)
+Model::Model(std::string object_name, const std::span<const made_part> parts)
 {
     std::optional<math::aabb> bounds;
 
@@ -63,7 +63,7 @@ Model::Model(const OpenGLFunctions& opengl, std::string object_name, const std::
 
     for (const made_part& made : parts)
     {
-        model_object.parts.emplace_back(opengl, made.geometry, made.surface);
+        model_object.parts.emplace_back(made.geometry, made.surface);
     }
 }
 

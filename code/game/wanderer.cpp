@@ -199,7 +199,7 @@ private:
     float                         m_start_heading { };
 };
 
-Model Wanderer::model(const OpenGLFunctions& opengl)
+Model Wanderer::model()
 {
     // A warm orange, and nearly black, in linear color.
     const material body_surface { .diffuse = { 0.9f, 0.3f, 0.05f }, .specular = { 0.4f, 0.4f, 0.4f }, .shininess = 24.0f };
@@ -218,7 +218,7 @@ Model Wanderer::model(const OpenGLFunctions& opengl)
         { eye.transformed(math::mat4::translation({  0.11f, radius + 0.1f, 0.25f }) * math::mat4::scaling({ 0.11f, 0.11f, 0.11f })), eye_surface }
     }};
 
-    return { opengl, "Wanderer", parts };
+    return { "Wanderer", parts };
 }
 
 Wanderer::Wanderer(SceneObject& object)

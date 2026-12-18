@@ -26,9 +26,15 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
     , m_logo(load_logo(opengl, logo_path))
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
-    , m_vertex_array(opengl)
     , m_splash_buffer(ShaderBindings::SPLASH_BLOCK)
 {
+    // The splash draws without vertex buffers, but OpenGL still needs a vertex array bound to draw.
+    m_vertex_array.create();
+}
+
+SplashScreen::~SplashScreen()
+{
+    m_vertex_array.destroy();
 }
 
 void SplashScreen::set_viewport_size(const int width, const int height)

@@ -9,18 +9,20 @@ constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
 
 SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_opengl(opengl)
-    , m_vertex_array(opengl)
     , m_sprite_buffer(ShaderBindings::SPRITE_BLOCK)
 {
-    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) });
-    m_vertex_array.add_attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) });
-    m_vertex_array.add_attribute({ .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) });
+    m_vertex_array.create();
+
+    m_vertex_array.attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) });
+    m_vertex_array.attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) });
+    m_vertex_array.attribute({ .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) });
 
     reserve(std::max(settings.sprite_capacity, std::size_t { 1 }));
 }
 
 SpriteRenderer::~SpriteRenderer()
 {
+    m_vertex_array.destroy();
     m_vertex_buffer.destroy();
     m_index_buffer.destroy();
 }
@@ -200,8 +202,8 @@ void SpriteRenderer::reserve(const std::size_t sprites)
     m_index_buffer.create();
     m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
 
-    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(sprite_vertex));
-    m_vertex_array.set_index_buffer(m_index_buffer);
+    m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(sprite_vertex));
+    m_vertex_array.elements_buffer(m_index_buffer);
 
     m_capacity = capacity;
 

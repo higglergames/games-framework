@@ -5,10 +5,9 @@
 #include "texture_sampler.hpp"
 #include "tween.hpp"
 #include "uniform_buffer.hpp"
-#include "vertex_array.hpp"
 #include "core/rgb.hpp"
 #include "core/vec2.hpp"
-#include "graphics/opengl/commands.hpp"
+#include "graphics/opengl/vertex_array.hpp"
 #include "platforms/window_input.hpp"
 
 // Where a SplashScreen is in its showing.
@@ -60,6 +59,7 @@ public:
     // Reads the logo from a PNG file, in sRGB with straight alpha, and starts fading it in. Throws if it can't be
     // read.
     SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings);
+    ~SplashScreen();
 
     // It owns its texture and buffers, which can't be copied.
     SplashScreen(const SplashScreen&)            = delete;
@@ -131,7 +131,7 @@ private:
     TextureSampler m_sampler;
 
     // Holds no vertices: the vertex shader makes each quad's corners from gl_VertexID.
-    VertexArray m_vertex_array;
+    graphics::opengl::VertexArray m_vertex_array;
 
     UniformBuffer<splash_block> m_splash_buffer;
 };

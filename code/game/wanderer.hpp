@@ -1,9 +1,9 @@
 #pragma once
 
-#include "behaviour/behaviour_tree.hpp"
 #include "model.hpp"
-#include "opengl_functions.hpp"
 #include "scene_object.hpp"
+
+#include "behaviour/behaviour_tree.hpp"
 
 // A small round character that lives in the house's yard, run by a behaviour tree: it walks from spot to spot
 // around the house, waits a moment at each, now and then looks around, and runs from the mouse when it comes
@@ -30,7 +30,7 @@ class Wanderer
 {
 public:
     // Its shape: a round body with two eyes on the side it faces, standing on the ground at the origin.
-    [[nodiscard]] static Model model(const OpenGLFunctions& opengl);
+    [[nodiscard]] static Model model();
 
     // Moves object, the wanderer's model placed in the scene, which must outlive it. It starts at the front door.
     explicit Wanderer(SceneObject& object);

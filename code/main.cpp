@@ -19,14 +19,12 @@
 #include "settings_file.hpp"
 #include "shader_bindings.hpp"
 #include "shader_program.hpp"
-#include "shader_stage.hpp"
 #include "shadow_map.hpp"
-#include "sprite_atlas.hpp"
 #include "splash_screen.hpp"
+#include "sprite_atlas.hpp"
 #include "sprite_particle_system.hpp"
 #include "sprite_renderer.hpp"
 #include "text_field.hpp"
-#include "text_file.hpp"
 #include "text_layout.hpp"
 #include "text_renderer.hpp"
 #include "core/constants.hpp"
@@ -133,7 +131,7 @@ int main(const int argc, char* argv[])
         // In Debug builds, OpenGL mistakes are printed as they happen, and break into an attached debugger.
         const OpenGLDebugOutput opengl_debug_output { opengl };
 
-        graphics::opengl::GLint samples = 0;
+        auto samples = 0;
         opengl.get_integer_v(graphics::opengl::GL_SAMPLES, &samples);
         std::println("Samples {}", samples);
 
@@ -194,7 +192,7 @@ int main(const int argc, char* argv[])
 
         const std::filesystem::path models_directory = app_directory / "models";
 
-        const Model house { opengl, models_directory / "house.obj" };
+        const Model house { models_directory / "house.obj" };
 
         std::println("Loaded models from {}", models_directory.string());
 
@@ -205,11 +203,11 @@ int main(const int argc, char* argv[])
         const FontAtlas::settings font_settings { .pixel_size = 20.0f };
 
         // The atlas made from the font, kept beside the app so later starts don't read the font again.
-        const std::filesystem::path font_cache_path = app_directory / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
+        const auto font_cache_path = app_directory / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
 
         std::optional<FontAtlas> font_atlas;
 
-        if (std::filesystem::exists(font_path))
+        if (exists(font_path))
         {
             font_atlas.emplace(opengl, BinaryFile { font_path }, font_settings, font_cache_path);
 
@@ -244,11 +242,11 @@ int main(const int argc, char* argv[])
         }
 
         // The sprites the demo in the bottom corners draws.
-        const SpriteAtlas::sprite& panel_sprite = sprite_atlas.find("ui/panel");
-        const SpriteAtlas::sprite& heart_sprite = sprite_atlas.find("icons/heart");
-        const SpriteAtlas::sprite& coin_sprite  = sprite_atlas.find("icons/coin");
-        const SpriteAtlas::sprite& gem_sprite   = sprite_atlas.find("icons/gem");
-        const SpriteAtlas::sprite& star_sprite  = sprite_atlas.find("icons/star");
+        const auto& panel_sprite = sprite_atlas.find("ui/panel");
+        const auto& heart_sprite = sprite_atlas.find("icons/heart");
+        const auto& coin_sprite  = sprite_atlas.find("icons/coin");
+        const auto& gem_sprite   = sprite_atlas.find("icons/gem");
+        const auto& star_sprite  = sprite_atlas.find("icons/star");
 
         // Small stars, coins and gems thrown up and to the left from the demo's star, which fall back turning, land
         // on the bottom of the window, and fade out.
@@ -509,7 +507,7 @@ int main(const int argc, char* argv[])
         };
 
         // A small character run by a behaviour tree, which patrols the yard and runs from the mouse.
-        const auto wanderer_model = Wanderer::model(opengl);
+        const auto wanderer_model = Wanderer::model();
 
         // The house's objects, each placed where the model file put it, which stands the house on the origin
         // with its door facing +z, and the wanderer.
@@ -530,7 +528,7 @@ int main(const int argc, char* argv[])
             }
         };
 
-        const Model snowflake { opengl, "Snowflake", snowflake_parts };
+        const Model snowflake { "Snowflake", snowflake_parts };
 
         // Snow falls over the whole scene, drifting a little, and melts away soon after it lands. Flakes over the
         // house land on top of its walls, under the roof, so none fall into the room behind the windows.
@@ -589,7 +587,7 @@ int main(const int argc, char* argv[])
         const PipelineState gizmo_pipeline { { .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true } };
 
         // Scaled and moved onto the box of the object under the mouse, and of the selected object.
-        const Mesh box_edges { opengl, Geometry::box_edges() };
+        const Mesh box_edges { Geometry::box_edges() };
 
         // Yellow and white, in linear color.
         constexpr core::rgb hovered_color  { 1.0f, 0.75f, 0.0f };
@@ -647,7 +645,7 @@ int main(const int argc, char* argv[])
         }
 
         // Left click selects the object under the mouse, and the gizmo moves or turns it.
-        Gizmo        gizmo { opengl, { } };
+        Gizmo        gizmo { Gizmo::settings { } };
         SceneObject* selected { };
 
         gizmo.set_viewport_height(window_events.height());

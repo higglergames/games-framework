@@ -9,18 +9,20 @@ constexpr graphics::opengl::GLuint COLOR_LOCATION              = 2;
 
 TextRenderer::TextRenderer(const OpenGLFunctions& opengl, const settings& settings)
     : m_opengl(opengl)
-    , m_vertex_array(opengl)
     , m_text_buffer(ShaderBindings::TEXT_BLOCK)
 {
-    m_vertex_array.add_attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, position) });
-    m_vertex_array.add_attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, texture_coordinate) });
-    m_vertex_array.add_attribute({ .location = COLOR_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, color) });
+    m_vertex_array.create();
+
+    m_vertex_array.attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, position) });
+    m_vertex_array.attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, texture_coordinate) });
+    m_vertex_array.attribute({ .location = COLOR_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, color) });
 
     reserve(std::max(settings.glyph_capacity, std::size_t { 1 }));
 }
 
 TextRenderer::~TextRenderer()
 {
+    m_vertex_array.destroy();
     m_vertex_buffer.destroy();
     m_index_buffer.destroy();
 }
@@ -115,8 +117,8 @@ void TextRenderer::reserve(const std::size_t glyphs)
     m_index_buffer.create();
     m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
 
-    m_vertex_array.set_vertex_buffer(m_vertex_buffer, sizeof(text_vertex));
-    m_vertex_array.set_index_buffer(m_index_buffer);
+    m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(text_vertex));
+    m_vertex_array.elements_buffer(m_index_buffer);
 
     m_capacity = capacity;
 

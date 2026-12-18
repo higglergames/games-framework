@@ -38,9 +38,9 @@ constexpr float MINIMUM_MOVE_AXIS_SINE = 0.1f;
 // How many straight pieces the ring is split into to find how close a ray passes to it.
 constexpr std::uint32_t RING_PICK_SEGMENTS = 64;
 
-Gizmo::Gizmo(const OpenGLFunctions& opengl, const settings& settings)
-    : m_arrow(opengl, Geometry::arrow(16))
-    , m_ring(opengl, Geometry::ring(64, 8))
+Gizmo::Gizmo(const settings& settings)
+    : m_arrow(Geometry::arrow(16))
+    , m_ring(Geometry::ring(64, 8))
     , m_settings(settings)
 {
 }
