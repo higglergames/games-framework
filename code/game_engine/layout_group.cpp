@@ -52,7 +52,9 @@ void LayoutGroup::arrange(const core::vec2& position, const core::vec2& size)
             case LayoutAlignment::End:     offset_across = inside_across - control_across;          break;
         }
 
-        // On whole pixels, so sprites and text stay sharp.
+        // Across on whole pixels from the padding's corner, so sprites and text stay sharp when the group's
+        // position and padding are whole pixels too. Along the group, sizes and spacing that aren't whole pixels
+        // still put the controls between pixels.
         const core::vec2 offset = from_along_and_across(next_along, std::round(offset_across));
 
         control->arrange(inside_corner + offset, from_along_and_across(control_along, control_across));

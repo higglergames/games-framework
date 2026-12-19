@@ -12,6 +12,14 @@ public:
     // Adds the text's bytes and then its length, so "ab" and "c" don't match "a" and "bc".
     void add(std::string_view text);
 
+    // Adds the number's bytes, such as a setting the data was made with, so changing it changes the fingerprint.
+    template <typename Number>
+        requires std::is_arithmetic_v<Number>
+    void add(const Number number)
+    {
+        add(std::as_bytes(std::span { &number, 1 }));
+    }
+
     // As 16 hexadecimal digits, such as "9ad0c4b3e5f16a72".
     [[nodiscard]] std::string to_string() const;
 

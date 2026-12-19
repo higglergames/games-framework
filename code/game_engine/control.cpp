@@ -68,5 +68,7 @@ std::optional<core::vec2> Control::mouse_position(const platform::WindowInput& i
         return std::nullopt;
     }
 
-    return core::vec2 { static_cast<float>(input.mouse_x()) + 0.5f, static_cast<float>(input.mouse_y()) + 0.5f };
+    const float scale = input.display_scale();
+
+    return core::vec2 { (static_cast<float>(input.mouse_x()) + 0.5f) / scale, (static_cast<float>(input.mouse_y()) + 0.5f) / scale };
 }

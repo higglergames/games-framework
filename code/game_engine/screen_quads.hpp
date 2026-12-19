@@ -15,8 +15,9 @@ public:
     // right, then bottom left.
     [[nodiscard]] static std::vector<std::uint32_t> indices(std::size_t quads);
 
-    // From pixels from the window's top left corner, so y = 0 is the top edge and y = height the bottom one.
-    [[nodiscard]] static math::mat4 projection(int width, int height);
+    // From pixels from the window's top left corner, so y = 0 is the top edge and y = height the bottom one. In
+    // interface pixels, width and height are the window's size divided by the display scale, and can be fractions.
+    [[nodiscard]] static math::mat4 projection(float width, float height);
 
     ScreenQuads() = delete;
 };

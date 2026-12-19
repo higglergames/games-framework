@@ -93,7 +93,8 @@ private:
     // Every PNG file in the folder and its subfolders, by name.
     [[nodiscard]] static std::vector<source> find_sources(const std::filesystem::path& images_directory);
 
-    // The cache files' contents if they were made from the sources, or packs the sources and saves them.
+    // The cache files' contents if they were made from the sources, with the padding this class has now, or packs
+    // the sources and saves them.
     [[nodiscard]] static contents load_or_pack(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path);
 
     // The cache files' contents, or nothing if there are none, or they were made from other images or by an

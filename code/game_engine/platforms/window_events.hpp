@@ -17,23 +17,27 @@ namespace platform
         WindowEvents(const WindowEvents&)            = delete;
         WindowEvents& operator=(const WindowEvents&) = delete;
 
-        // Handles every pending message. Returns false once the window has been asked to close.
+        // Handles every pending message. Returns false once the window has been asked to close. While the window
+        // is minimized, nothing of it shows, so this waits for messages until it is shown again or asked to close,
+        // rather than letting the app draw frames no one sees.
         [[nodiscard]] bool process();
 
         void request_close();
-
-        // True if the window's drawing area changed size since the process() before the last one: during the last
-        // one, or between them.
-        [[nodiscard]] bool was_resized() const;
 
         // The size of the window's drawing area. Minimizing doesn't change it, so it is never zero.
         [[nodiscard]] int  width() const;
         [[nodiscard]] int height() const;
 
     private:
+        // The display scale for a DPI: 96 DPI is 100%.
+        [[nodiscard]] static float display_scale(UINT dpi);
+
         static LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param);
 
         LRESULT handle_message(UINT message, WPARAM w_param, LPARAM l_param);
+
+        // Handles the messages waiting now, without waiting for more.
+        void dispatch_messages();
 
         void press_mouse_button(MouseButton button);
         void release_mouse_button(MouseButton button);
@@ -41,12 +45,7 @@ namespace platform
         HWND         m_window          { };
         WindowInput& m_input;
         bool         m_close_requested { };
-        bool         m_resized         { };
         int          m_width           { };
         int          m_height          { };
-
-        // The size when was_resized() was last worked out.
-        int m_reported_width  { };
-        int m_reported_height { };
     };
 }

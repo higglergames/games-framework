@@ -22,6 +22,11 @@ namespace
     // The last Unicode character. Character maps of broken fonts can go further.
     constexpr std::uint32_t LAST_CHARACTER = 0x10FFFF;
 
+    // The units per em the TrueType specification allows. Fewer would make a glyph's coordinates, which are kept
+    // in 16 bits, stand for a huge outline.
+    constexpr std::uint16_t MINIMUM_UNITS_PER_EM = 16;
+    constexpr std::uint16_t MAXIMUM_UNITS_PER_EM = 16384;
+
     // Glyphs made of glyphs made of glyphs... deeper than this are taken as a loop in a broken font.
     constexpr int MAXIMUM_COMPONENT_DEPTH = 8;
 
@@ -170,9 +175,9 @@ namespace
 
             const std::uint16_t units_per_em = head.read_uint16();
 
-            if (units_per_em == 0)
+            if (units_per_em < MINIMUM_UNITS_PER_EM || units_per_em > MAXIMUM_UNITS_PER_EM)
             {
-                throw std::runtime_error("Its head table has 0 units per em");
+                throw std::runtime_error(std::format("Its head table has {} units per em, outside {} to {}", units_per_em, MINIMUM_UNITS_PER_EM, MAXIMUM_UNITS_PER_EM));
             }
 
             m_em_per_unit = 1.0f / static_cast<float>(units_per_em);

@@ -25,7 +25,7 @@ class Audio
 public:
     // How loud each group plays, from 0 up, such as from a settings menu's sliders. Sounds play at the sound
     // volume and music at the music volume, both times the overall volume. Here and everywhere else, a volume
-    // that isn't a finite number is 0, so it can't spread into the mix.
+    // that isn't a finite number is 0, and one above 16 is 16, so it can't spread into the mix.
     struct volume_levels
     {
         float overall { 1.0f };
@@ -139,7 +139,7 @@ private:
     // Each side's volume for a pan, keeping the sound as loud across the middle.
     [[nodiscard]] static std::pair<float, float> pan_volumes(float volume, float pan);
 
-    // The volume, at least 0, or 0 if it isn't a finite number.
+    // The volume, from 0 to 16, or 0 if it isn't a finite number.
     [[nodiscard]] static float checked_volume(float volume);
 
     // Each of the levels as checked_volume gives it.

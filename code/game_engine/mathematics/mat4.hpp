@@ -51,6 +51,10 @@ namespace math
         // surface. The last row and column are the identity's, since a normal is a direction and isn't moved.
         [[nodiscard]] mat4 normal_matrix() const;
 
+        // Whether it turns space inside out, as a mirror does, such as by scaling by -1 along one axis: the top left
+        // 3x3's determinant is negative. A shape it moves then winds the other way round.
+        [[nodiscard]] bool mirrors() const;
+
         // These last few are defined here, inline, so that loops using them don't pay for a call each.
 
         // Applies the matrix to a point, which moves it. Meant for matrices without perspective.

@@ -29,6 +29,50 @@ namespace math
         return distance;
     }
 
+    std::optional<float> ray::intersect_triangle(const vec3& a, const vec3& b, const vec3& c) const
+    {
+        // Moller and Trumbore's test: the crossing as a + (b - a) * u + (c - a) * v, inside when u and v are at
+        // least 0 and add up to at most 1, found with Cramer's rule.
+        const vec3 edge_b = b - a;
+        const vec3 edge_c = c - a;
+
+        const vec3  across      = vec3::cross(direction, edge_c);
+        const float determinant = vec3::dot(edge_b, across);
+
+        // Running along the triangle's plane, relative to the sizes involved, or a triangle with no area.
+        const float scale = direction.length() * edge_b.length() * edge_c.length();
+
+        if (!(std::abs(determinant) > scale * 1e-7f))
+        {
+            return std::nullopt;
+        }
+
+        const vec3  from_a = origin - a;
+        const float u      = vec3::dot(from_a, across) / determinant;
+
+        if (u < 0.0f || u > 1.0f)
+        {
+            return std::nullopt;
+        }
+
+        const vec3  up = vec3::cross(from_a, edge_b);
+        const float v  = vec3::dot(direction, up) / determinant;
+
+        if (v < 0.0f || u + v > 1.0f)
+        {
+            return std::nullopt;
+        }
+
+        const float distance = vec3::dot(edge_c, up) / determinant;
+
+        if (distance < 0.0f)
+        {
+            return std::nullopt;
+        }
+
+        return distance;
+    }
+
     std::optional<float> ray::closest_on_line(const vec3& line_origin, const vec3& line_direction) const
     {
         // The two closest points are where the line between them is at right angles to both lines. Solving

@@ -129,9 +129,17 @@ namespace platform
             throw std::runtime_error(std::format("Failed to find the window's monitor (error {})", GetLastError()));
         }
 
+        const UINT dpi = GetDpiForWindow(m_handle);
+
+        // From interface pixels to the monitor's.
+        const double display_scale = static_cast<double>(dpi) / USER_DEFAULT_SCREEN_DPI;
+
+        const double client_width  = width * display_scale;
+        const double client_height = height * display_scale;
+
         // The title bar and borders, at the monitor's DPI.
         RECT frame { };
-        AdjustWindowRectExForDpi(&frame, WINDOW_STYLE, FALSE, 0, GetDpiForWindow(m_handle));
+        AdjustWindowRectExForDpi(&frame, WINDOW_STYLE, FALSE, 0, dpi);
 
         const int frame_width  = frame.right - frame.left;
         const int frame_height = frame.bottom - frame.top;
@@ -142,11 +150,11 @@ namespace platform
 
         // Shrink the client area, keeping its shape, if the window wouldn't fit beside the taskbar.
         const double scale = std::min({ 1.0,
-                                        static_cast<double>(work_width - frame_width) / width,
-                                        static_cast<double>(work_height - frame_height) / height });
+                                        (work_width - frame_width) / client_width,
+                                        (work_height - frame_height) / client_height });
 
-        const int window_width  = static_cast<int>(width * scale) + frame_width;
-        const int window_height = static_cast<int>(height * scale) + frame_height;
+        const int window_width  = static_cast<int>(client_width * scale) + frame_width;
+        const int window_height = static_cast<int>(client_height * scale) + frame_height;
 
         SetWindowPos(m_handle, nullptr,
                      work_area.left + (work_width - window_width) / 2, work_area.top + (work_height - window_height) / 2,

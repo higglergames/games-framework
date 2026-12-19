@@ -18,15 +18,28 @@ namespace
     // Sprites are drawn at their size or close to it, so the texture needs no smaller copies.
     constexpr bool ATLAS_MIPMAPS = false;
 
-    // The version of the cache files this class makes. Raise it whenever the images are placed or changed
-    // differently, or the text file changes, so older cache files are packed again rather than used.
+    // The version of the cache files this class makes. Raise it whenever the code places or changes the images
+    // differently, or the text file changes, so older cache files are packed again rather than used. The padding
+    // is part of the images' fingerprint, so changing it packs them again by itself.
     constexpr int CACHE_VERSION = 1;
 
-    // What sprite files end in.
+    // What sprite files end in, in small letters. Capitals count too, such as .PNG.
     constexpr std::string_view IMAGE_EXTENSION = ".png";
 
     constexpr std::size_t RED   = 0;
     constexpr std::size_t ALPHA = 3;
+
+    // True if the file's name ends in IMAGE_EXTENSION, in small or capital letters, as Windows doesn't tell them
+    // apart.
+    [[nodiscard]] bool is_image_file(const std::filesystem::path& path)
+    {
+        const std::wstring extension = path.extension().wstring();
+
+        return std::ranges::equal(extension, IMAGE_EXTENSION, [](const wchar_t letter, const char wanted)
+        {
+            return (letter >= L'A' && letter <= L'Z' ? letter - L'A' + L'a' : letter) == static_cast<wchar_t>(wanted);
+        });
+    }
 
     // The image's pixels as bytes that can be changed.
     [[nodiscard]] std::vector<std::uint8_t> to_bytes(const Image& image)
@@ -246,7 +259,7 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
 
     for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator { images_directory })
     {
-        if (!entry.is_regular_file() || entry.path().extension() != IMAGE_EXTENSION)
+        if (!entry.is_regular_file() || !is_image_file(entry.path()))
         {
             continue;
         }
@@ -276,7 +289,8 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
 {
     const std::vector<source> sources = find_sources(images_directory);
 
-    // Changes whenever an image is added, removed, renamed or changed.
+    // Changes whenever an image is added, removed, renamed or changed, or the padding around them does. The
+    // largest size only decides whether they fit, and the mipmaps aren't in the cache, so neither is part of it.
     Fingerprint fingerprint;
 
     for (const source& source : sources)
@@ -284,6 +298,8 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
         fingerprint.add(source.name);
         fingerprint.add(source.file.content());
     }
+
+    fingerprint.add(PADDING);
 
     const std::string sources_fingerprint = fingerprint.to_string();
 

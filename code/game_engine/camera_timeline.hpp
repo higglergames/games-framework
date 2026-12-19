@@ -46,7 +46,8 @@ public:
     [[nodiscard]] std::size_t key_count() const;
 
     // Adds the camera as a new key at the end of the file, gap after the last key, or at 0 in a new file, which
-    // is made with a smooth, looping, normal speed header. Returns the new key's time.
+    // is made with a smooth, looping, normal speed header. Returns the new key's time. The file is replaced in one
+    // step, so it is never left half written; throws, with the reason, if it couldn't be.
     static std::chrono::duration<float> record(const std::filesystem::path& path, const Camera& camera, std::chrono::duration<float> gap);
 
 private:

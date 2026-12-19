@@ -15,7 +15,8 @@ namespace
     // WASAPI counts time in units of 100 nanoseconds.
     constexpr double UNITS_PER_SECOND = 10'000'000.0;
 
-    // How long the thread waits for the output to want more before checking whether to stop.
+    // How long the thread waits for the output to want more before checking whether to stop, and whether the
+    // output is still there.
     constexpr DWORD WAIT_MILLISECONDS = 200;
 
     void check(const HRESULT result, const std::string_view action)
@@ -176,18 +177,21 @@ namespace platform
 
         while (!stop.stop_requested())
         {
-            if (WaitForSingleObject(event->handle(), WAIT_MILLISECONDS) != WAIT_OBJECT_0)
-            {
-                continue;
-            }
+            const bool buffer_ready = WaitForSingleObject(event->handle(), WAIT_MILLISECONDS) == WAIT_OBJECT_0;
 
             UINT32 padding = 0;
 
-            // Fails when the output goes away.
+            // Fails when the output goes away, such as headphones unplugged. Asked after a wait that timed out too,
+            // as the output's event isn't promised to fire again once it has gone, and only a call to it says so.
             if (FAILED(client->GetCurrentPadding(&padding)))
             {
                 std::println(stderr, "The audio output stopped, so there will be no sound");
                 break;
+            }
+
+            if (!buffer_ready)
+            {
+                continue;
             }
 
             const UINT32 frames = buffer_frames - padding;

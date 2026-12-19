@@ -28,6 +28,10 @@ namespace
     // The only compression method zTXt chunks have: zlib.
     constexpr std::byte ZLIB_COMPRESSION { 0 };
 
+    // The longest a compressed text decompresses to, 16 MiB, far beyond a font atlas's glyph table. A longer one
+    // is skipped, as a damaged one is.
+    constexpr std::size_t MAXIMUM_TEXT_SIZE = std::size_t { 16 } << 20;
+
     // A chunk whose type starts with a lowercase letter can be skipped. One with a capital is needed to show the
     // image right.
     constexpr std::uint32_t ANCILLARY_BIT = 0x20000000;
@@ -184,7 +188,11 @@ namespace
 
             read_chunks(reader, data);
             check_chunks();
-            decode_pixels(Zlib::decompress(m_compressed, pixel_data_size()));
+
+            // Exactly this many bytes: any more and the image is damaged, so they aren't decompressed.
+            const std::size_t size = pixel_data_size();
+
+            decode_pixels(Zlib::decompress(m_compressed, size, size));
         }
 
         [[nodiscard]] Image take_image()
@@ -395,7 +403,7 @@ namespace
 
                 try
                 {
-                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1), 0);
+                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1), 0, MAXIMUM_TEXT_SIZE);
 
                     text.content.assign(reinterpret_cast<const char*>(decompressed.data()), decompressed.size());
                 }

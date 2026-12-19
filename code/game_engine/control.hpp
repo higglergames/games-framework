@@ -6,7 +6,9 @@
 #include "platforms/window_input.hpp"
 
 // A piece of user interface on the screen, such as a button, a label or a layout group of other controls. It is
-// placed in pixels from the window's top left corner, by a layout group or by hand with place().
+// placed in interface pixels from the window's top left corner, by a layout group or by hand with place(). An
+// interface pixel is WindowInput::display_scale() of the window's pixels, so the interface keeps its size on
+// screen at any display scale: every size and position here, and in the controls, is in them.
 //
 // Controls are drawn in two passes, so a whole interface switches between the sprite and text shaders only once:
 // first every control's sprites, then every control's text.
@@ -15,13 +17,16 @@ class Control
 public:
     Control() = default;
 
-    // Layout groups hold their controls by address, so controls stay where they are made.
+    // A layout group makes its controls in place and hands out references to them, so a control can't be copied
+    // or moved.
     Control(const Control&)            = delete;
     Control& operator=(const Control&) = delete;
 
     virtual ~Control() = default;
 
-    // The size it needs to show everything, in pixels. A layout group gives it this size, or more across.
+    // The size it needs to show everything, in pixels. A layout group gives it this size along the group. Across
+    // it, a stretching group gives it the group's inside width, more or less than this, and any other gives it
+    // this size, or less when the group is narrower.
     [[nodiscard]] virtual core::vec2 preferred_size() const = 0;
 
     // Puts its top left corner at position and gives it the size, in pixels. Layout groups also place their
@@ -62,7 +67,8 @@ public:
     [[nodiscard]] bool contains(const core::vec2& point) const;
 
 protected:
-    // Where the mouse is, on the centre of its pixel, or nothing while it hasn't been over the window.
+    // Where the mouse is, on the centre of its pixel, in interface pixels, or nothing while it hasn't been over the
+    // window.
     [[nodiscard]] static std::optional<core::vec2> mouse_position(const platform::WindowInput& input);
 
     // Whether the mouse is over the control and free for it. A mouse button held down since before the mouse came

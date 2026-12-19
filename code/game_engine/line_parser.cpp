@@ -17,10 +17,23 @@ void LineParser::parse(std::string_view content)
         const std::string_view line = content.substr(0, line_end);
 
         ++m_line_number;
-        parse_line(line.substr(0, line.find('#')));
+        parse_line(line.substr(0, comment_start(line)));
 
         content = line_end == std::string_view::npos ? std::string_view { } : content.substr(line_end + 1);
     }
+}
+
+std::size_t LineParser::comment_start(const std::string_view line)
+{
+    for (std::size_t hash = line.find('#'); hash != std::string_view::npos; hash = line.find('#', hash + 1))
+    {
+        if (hash == 0 || SEPARATORS.contains(line[hash - 1]))
+        {
+            return hash;
+        }
+    }
+
+    return std::string_view::npos;
 }
 
 std::string_view LineParser::take_word(std::string_view& text)

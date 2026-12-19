@@ -27,9 +27,9 @@ SpriteRenderer::~SpriteRenderer()
     m_index_buffer.destroy();
 }
 
-void SpriteRenderer::set_viewport_size(const int width, const int height)
+void SpriteRenderer::set_viewport_size(const int width, const int height, const float display_scale)
 {
-    m_projection = ScreenQuads::projection(width, height);
+    m_projection = ScreenQuads::projection(static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale);
 }
 
 void SpriteRenderer::add(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const sprite_placement& placement)
@@ -83,8 +83,10 @@ void SpriteRenderer::add(const SpriteAtlas& atlas, const std::span<const sprite_
 
 void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const core::vec2& position, const core::vec2& size, const float border)
 {
-    // Corners can't reach past the sprite's middle.
-    const auto sprite_border = std::min({ border, static_cast<float>(sprite.width) / 2.0f, static_cast<float>(sprite.height) / 2.0f });
+    // Corners can't reach past the sprite's middle. A border below 0, or that isn't a number, is 0: it would take
+    // the edges from outside the sprite, from its neighbours in the atlas.
+    const float checked_border = border > 0.0f ? border : 0.0f;
+    const auto  sprite_border  = std::min({ checked_border, static_cast<float>(sprite.width) / 2.0f, static_cast<float>(sprite.height) / 2.0f });
 
     // The corners keep their size, unless two of them don't fit side by side.
     const auto border_across = std::min(sprite_border, size.x / 2.0f);

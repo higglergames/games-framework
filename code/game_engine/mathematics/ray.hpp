@@ -20,6 +20,10 @@ namespace math
         // Nothing if they are parallel.
         [[nodiscard]] std::optional<float> closest_on_line(const vec3& line_origin, const vec3& line_direction) const;
 
+        // How far along the ray it crosses the triangle with corners a, b and c, from either side. Nothing if it
+        // misses, runs along it, or the triangle is behind the ray's origin.
+        [[nodiscard]] std::optional<float> intersect_triangle(const vec3& a, const vec3& b, const vec3& c) const;
+
         // How close the ray comes to the line segment from start to end.
         [[nodiscard]] float distance_to_segment(const vec3& start, const vec3& end) const;
 

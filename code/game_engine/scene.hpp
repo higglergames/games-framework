@@ -17,7 +17,7 @@ public:
     [[nodiscard]] std::deque<SceneObject>&       objects();
     [[nodiscard]] const std::deque<SceneObject>& objects() const;
 
-    // The nearest object whose box the ray hits. The distance is in lengths of the ray's direction, so it is in
+    // The nearest object whose triangles the ray hits. The distance is in lengths of the ray's direction, so it is in
     // world units when the direction has length 1.
     [[nodiscard]] std::optional<ray_hit> raycast(const math::ray& ray);
 

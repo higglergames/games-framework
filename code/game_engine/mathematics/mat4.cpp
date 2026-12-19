@@ -245,7 +245,7 @@ namespace math
         const vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
         const vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
 
-        const float sign = vec3::dot(a, vec3::cross(b, c)) < 0.0f ? -1.0f : 1.0f;
+        const float sign = mirrors() ? -1.0f : 1.0f;
 
         const std::array columns { vec3::cross(b, c) * sign, vec3::cross(c, a) * sign, vec3::cross(a, b) * sign };
 
@@ -259,5 +259,15 @@ namespace math
         }
 
         return result;
+    }
+
+    bool mat4::mirrors() const
+    {
+        // The determinant of a 3x3 with columns a, b and c is a . (b x c).
+        const vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
+        const vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
+        const vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
+
+        return vec3::dot(a, vec3::cross(b, c)) < 0.0f;
     }
 }

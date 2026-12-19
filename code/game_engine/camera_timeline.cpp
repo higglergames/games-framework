@@ -1,6 +1,7 @@
 #include "camera_timeline.hpp"
 
 #include "line_parser.hpp"
+#include "platforms/file_replacer.hpp"
 #include "text_file.hpp"
 
 constexpr int FILE_VERSION = 1;
@@ -231,13 +232,14 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
 
     text += std::format("key {:g}  {:.2f} {:.2f} {:.2f}  {:.2f} {:.2f} {:.2f}  linear\n", time.count(), position.x, position.y, position.z, target.x, target.y, target.z);
 
-    std::ofstream file { path, std::ios::binary };
-
-    file << text;
-
-    if (!file)
+    // In one step, so a crash or a full disk part-way leaves the timeline as it was rather than cut off.
+    try
     {
-        throw std::runtime_error(std::format("Couldn't write the camera timeline {}", path.string()));
+        platform::FileReplacer { path }.replace(text);
+    }
+    catch (const std::runtime_error& error)
+    {
+        throw std::runtime_error(std::format("Couldn't write the camera timeline {}: {}", path.string(), error.what()));
     }
 
     return time;

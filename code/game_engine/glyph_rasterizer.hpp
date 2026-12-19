@@ -2,6 +2,8 @@
 
 #include "core/vec2.hpp"
 
+class Fingerprint;
+
 // Fills outlines into an image of how much of each pixel they cover, from 0 to 255, with smooth edges.
 //
 // Each edge adds the exact area it marks out in every pixel it crosses, and a running sum along the rows then
@@ -22,6 +24,10 @@ public:
 
     // width x height bytes, row by row from the top.
     [[nodiscard]] std::vector<std::byte> coverage() const;
+
+    // Adds the settings that shape the coverage, such as how finely curves are split, so a cache of glyphs is
+    // made again when they change.
+    static void add_settings(Fingerprint& fingerprint);
 
 private:
     // A point moved inside the image, if it was outside.

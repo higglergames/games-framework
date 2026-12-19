@@ -101,6 +101,13 @@ private:
     // Follows the editing keys and typed text while it has the keyboard.
     void edit(const platform::WindowInput& input);
 
+    // Puts the character in at the caret, unless the text is as long as it can be.
+    void type(char32_t character);
+
+    // Does what an editing key does, such as Backspace deleting the character before the caret. by_word moves
+    // the caret by a word for Left and Right, as when Control is held.
+    void press(platform::Key key, bool by_word);
+
     // Where a caret index ends up when moving a word to the left or right: past any spaces, then past the word.
     [[nodiscard]] std::size_t previous_word_start() const;
     [[nodiscard]] std::size_t next_word_end() const;

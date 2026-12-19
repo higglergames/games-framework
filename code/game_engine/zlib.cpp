@@ -290,10 +290,11 @@ namespace
     class Inflater
     {
     public:
-        Inflater(BitReader& reader, const std::size_t expected_size)
+        Inflater(BitReader& reader, const std::size_t expected_size, const std::size_t maximum_size)
             : m_reader(reader)
+            , m_maximum_size(maximum_size)
         {
-            m_output.reserve(expected_size);
+            m_output.reserve(std::min(expected_size, maximum_size));
         }
 
         [[nodiscard]] std::vector<std::byte> inflate()
@@ -330,6 +331,7 @@ namespace
                 throw std::runtime_error("A stored block's length doesn't match its check");
             }
 
+            make_room(length);
             m_reader.copy_bytes(m_output, length);
         }
 
@@ -423,6 +425,7 @@ namespace
 
                 if (symbol < END_OF_BLOCK)
                 {
+                    make_room(1);
                     m_output.push_back(static_cast<std::byte>(symbol));
                     continue;
                 }
@@ -454,6 +457,8 @@ namespace
                     throw std::runtime_error(std::format("The compressed data copies from {} bytes back, but only {} came before", distance, m_output.size()));
                 }
 
+                make_room(length);
+
                 // One byte at a time, since a copy may run into the bytes it is making, which repeats them.
                 const std::size_t start = m_output.size() - distance;
 
@@ -464,7 +469,17 @@ namespace
             }
         }
 
+        // Throws if this many more bytes would take the output past its maximum size.
+        void make_room(const std::size_t bytes) const
+        {
+            if (bytes > m_maximum_size - m_output.size())
+            {
+                throw std::runtime_error(std::format("The compressed data decompresses to more than {} bytes", m_maximum_size));
+            }
+        }
+
         BitReader&             m_reader;
+        std::size_t            m_maximum_size { };
         std::vector<std::byte> m_output;
     };
 
@@ -727,7 +742,7 @@ std::vector<std::byte> Zlib::compress(const std::span<const std::byte> data)
     return writer.take_bytes();
 }
 
-std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data, const std::size_t expected_size)
+std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data, const std::size_t expected_size, const std::size_t maximum_size)
 {
     BitReader reader { data };
 
@@ -751,7 +766,7 @@ std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data, c
         throw std::runtime_error("The zlib data needs a preset dictionary");
     }
 
-    std::vector<std::byte> output = Inflater { reader, expected_size }.inflate();
+    std::vector<std::byte> output = Inflater { reader, expected_size, maximum_size }.inflate();
 
     reader.align_to_byte();
 

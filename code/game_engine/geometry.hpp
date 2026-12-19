@@ -48,7 +48,8 @@ public:
     [[nodiscard]] static Geometry ring(std::uint32_t segments, std::uint32_t sides);
 
     // A copy moved, turned or scaled by matrix, with its normals turned to match, such as to put a small sphere
-    // on a larger one when making a shape from several.
+    // on a larger one when making a shape from several. A mirroring matrix also has its triangles' corners
+    // reversed, so they still go counter-clockwise seen from outside.
     [[nodiscard]] Geometry transformed(const math::mat4& matrix) const;
 
     [[nodiscard]] const std::vector<vertex>&        vertices() const;

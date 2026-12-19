@@ -108,6 +108,10 @@ namespace platform
         Middle
     };
 
+    // One thing typed: a character, after the keyboard layout, Shift and dead keys made it, such as "é" from '
+    // then e, or a key going down or repeating because it is held down, such as Backspace.
+    using keystroke = std::variant<char32_t, Key>;
+
     // Holds the keyboard and mouse state of a window. WindowEvents updates it from the window's messages.
     class WindowInput
     {
@@ -119,14 +123,11 @@ namespace platform
         // held down. For actions done once per press, such as closing the window.
         [[nodiscard]] bool was_key_pressed(Key key) const;
 
-        // True if the key went down during the last WindowEvents::process(), or repeated because it is held down,
-        // as often as the user's keyboard repeat setting says. For keys that edit text, such as Backspace.
-        [[nodiscard]] bool was_key_typed(Key key) const;
-
-        // The characters typed during the last WindowEvents::process(), in order, after the keyboard layout,
-        // Shift and dead keys made them, such as "é" from ' then e. Control characters, which keys such as
-        // Backspace, Enter and Tab also type, are left out: check those keys instead.
-        [[nodiscard]] std::u32string_view typed_text() const;
+        // Everything typed during the last WindowEvents::process(), in the order it was typed, for editing text:
+        // each character, and each key going down or repeating, as often as the user's keyboard repeat setting
+        // says. A key comes before the character it types. Control characters, which keys such as Backspace,
+        // Enter and Tab also type, are left out: their keys are there instead.
+        [[nodiscard]] std::span<const keystroke> keystrokes() const;
 
         // True if the button went down during the last WindowEvents::process().
         [[nodiscard]] bool was_mouse_button_pressed(MouseButton button) const;
@@ -146,6 +147,11 @@ namespace platform
         // The mouse's position inside the window's drawing area, in pixels from the top left corner.
         [[nodiscard]] int mouse_x() const;
         [[nodiscard]] int mouse_y() const;
+
+        // How many of the window's pixels make one pixel of the interface: the scale the display is set to, such
+        // as 1 at 100% and 1.5 at 150%. Drawn in interface pixels, the interface keeps the same size on screen at
+        // any scale. It changes when the window moves to a display with another scale.
+        [[nodiscard]] float display_scale() const;
 
         // How far the mouse moved during the last WindowEvents::process(), in pixels. y grows downwards.
         [[nodiscard]] int mouse_delta_x() const;
@@ -168,7 +174,9 @@ namespace platform
 
         void turn_wheel(float notches);
 
-        // Clears the mouse movement, wheel turns, button and key presses and typed text, so they only cover one
+        void set_display_scale(float scale);
+
+        // Clears the mouse movement, wheel turns, button and key presses and keystrokes, so they only cover one
         // WindowEvents::process().
         void begin_frame();
 
@@ -183,14 +191,13 @@ namespace platform
         [[nodiscard]] bool any_mouse_button_down() const;
 
         // Takes back this frame's press of the key, and its repeats, for a shortcut that used it: was_key_pressed()
-        // and was_key_typed() say false for it until the next frame, so nothing checked later, such as a text
-        // field, also acts on it. The key stays down.
+        // says false for it until the next frame, and keystrokes() leaves it out, so nothing checked later, such
+        // as a text field, also acts on it. The key stays down.
         void consume_key_press(Key key);
 
     private:
         std::array<bool, 256> m_keys_down             { };
         std::array<bool, 256> m_keys_pressed          { };
-        std::array<bool, 256> m_keys_typed            { };
         std::array<bool, 3>   m_mouse_buttons_down    { };
         std::array<bool, 3>   m_mouse_buttons_pressed { };
 
@@ -199,6 +206,8 @@ namespace platform
         int  m_mouse_y            { };
         bool m_has_mouse_position { };
 
+        float m_display_scale { 1.0f };
+
         int   m_mouse_delta_x { };
         int   m_mouse_delta_y { };
         float m_wheel_delta   { };
@@ -206,7 +215,7 @@ namespace platform
         bool m_focus_lost              { };
         bool m_mouse_buttons_cancelled { };
 
-        std::u32string m_typed_text;
+        std::vector<keystroke> m_keystrokes;
 
         // The first half of a character beyond U+FFFF, waiting for its second half.
         wchar_t m_high_surrogate { };

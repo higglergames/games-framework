@@ -6,6 +6,11 @@ namespace
 {
     // Decoded music frames played are dropped from the front once there are this many.
     constexpr std::size_t DROP_PLAYED_FRAMES = 8192;
+
+    // The loudest any one volume can be, 16 times or 24 dB louder than as recorded, which is far past where the
+    // mix is cut at full scale anyway. A sound's volume times its group's and the overall one, and the pan's
+    // boost, then stay far from overflowing a float, which would make silence times infinity: not a number.
+    constexpr float LOUDEST_VOLUME = 16.0f;
 }
 
 Audio::Audio(const settings& settings)
@@ -221,8 +226,11 @@ void Audio::render(const std::span<float> output)
         {
             const std::size_t index = frame * CHANNELS + channel;
 
-            // Loud mixes are cut at full scale rather than wrapping around.
-            output[index] = std::clamp(sound_mix[index] * sound_volume + music_mix[index] * music_volume, -1.0f, 1.0f);
+            const float mixed = sound_mix[index] * sound_volume + music_mix[index] * music_volume;
+
+            // Loud mixes are cut at full scale rather than wrapping around. Clamping keeps a value that isn't a
+            // number as it is, so one is silenced, should it ever come from a sound, rather than sent to the device.
+            output[index] = std::isnan(mixed) ? 0.0f : std::clamp(mixed, -1.0f, 1.0f);
         }
     }
 
@@ -327,7 +335,7 @@ std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
 
 float Audio::checked_volume(const float volume)
 {
-    return std::isfinite(volume) ? std::max(volume, 0.0f) : 0.0f;
+    return std::isfinite(volume) ? std::clamp(volume, 0.0f, LOUDEST_VOLUME) : 0.0f;
 }
 
 Audio::volume_levels Audio::checked_volumes(const volume_levels& volumes)

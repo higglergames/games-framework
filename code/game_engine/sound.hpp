@@ -18,7 +18,8 @@ public:
         std::vector<float> values;
     };
 
-    // Reads a .wav or .ogg file. Throws if it can't be read.
+    // Reads a WAV or Ogg Vorbis file, told apart by their contents rather than the name. Throws if it can't be
+    // read.
     explicit Sound(const std::filesystem::path& path);
 
     [[nodiscard]] std::chrono::duration<float> duration() const;

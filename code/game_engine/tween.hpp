@@ -12,18 +12,18 @@ class Tween
 public:
     struct settings
     {
-        // How long the move takes, after the delay. Zero jumps straight to the end.
+        // How long the move takes, after the delay. Zero, or less, jumps straight to the end.
         std::chrono::duration<float> duration { 0.25f };
 
         Easing easing { Easing::Smoothstep };
 
-        // How long it waits at the start before moving.
+        // How long it waits at the start before moving. Less than zero counts as zero.
         std::chrono::duration<float> delay { };
     };
 
     // Moves from from to to.
     Tween(const T& from, const T& to, const settings& settings)
-        : m_settings(settings)
+        : m_settings(checked(settings))
         , m_from(from)
         , m_to(to)
         , m_value(from)
@@ -31,12 +31,20 @@ public:
         update(std::chrono::duration<float>::zero());
     }
 
-    // Moves it on by the time that has passed since the last update.
+    // Moves it on by the time that has passed since the last update. A time below zero moves it back, but not
+    // before its start, and one that isn't a number doesn't move it.
     void update(const std::chrono::duration<float> elapsed)
     {
         // No further than the end, so it doesn't grow for as long as the game runs.
-        m_elapsed  = std::min(m_elapsed + elapsed, m_settings.delay + m_settings.duration);
-        m_value    = Blend::between(m_from, m_to, Ease::apply(m_settings.easing, progress()));
+        if (std::isfinite(elapsed.count()))
+        {
+            m_elapsed = std::clamp(m_elapsed + elapsed, std::chrono::duration<float>::zero(), m_settings.delay + m_settings.duration);
+        }
+
+        // At the end it holds to exactly, which blending to 1 can miss by a rounding.
+        const float through = progress();
+
+        m_value = through >= 1.0f ? m_to : Blend::between(m_from, m_to, Ease::apply(m_settings.easing, through));
     }
 
     // Starts again from the beginning.
@@ -95,6 +103,15 @@ public:
     }
 
 private:
+    // The settings with a duration and a delay below zero made zero.
+    [[nodiscard]] static settings checked(settings settings)
+    {
+        settings.duration = std::max(settings.duration, std::chrono::duration<float>::zero());
+        settings.delay    = std::max(settings.delay, std::chrono::duration<float>::zero());
+
+        return settings;
+    }
+
     settings m_settings;
 
     T m_from;

@@ -36,8 +36,8 @@ public:
     // position and rotation directly, which is much cheaper than a general inverse.
     [[nodiscard]] math::mat4 inverse_transform() const;
 
-    // How far along the ray it first touches the object's box, in lengths of the ray's direction. Nothing if it
-    // misses.
+    // How far along the ray it first touches one of the object's triangles, from either side, in lengths of the
+    // ray's direction. Nothing if it misses them, even inside the object's box.
     [[nodiscard]] std::optional<float> raycast(const math::ray& ray) const;
 
 private:

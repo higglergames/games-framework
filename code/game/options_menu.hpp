@@ -103,9 +103,10 @@ private:
         Label*  value  { };
     };
 
-    // Adds a row with the volume's name, a slider starting at volume, and its value, which calls change when the
-    // slider moves.
-    void add_volume_row(std::string_view name, float volume, std::function<void(float)> change);
+    // Adds a row with the volume's name, a slider starting at volume, and its value. Calls set with the slider's
+    // value straight away, as the slider keeps to its steps and can start a little off volume, and again whenever
+    // it moves, so the audio always plays what the slider shows. Returns the slider.
+    Slider& add_volume_row(std::string_view name, float volume, std::function<void(float)> set);
 
     // Shows the value in percent, such as "75%".
     static void show_value(const volume_row& row);

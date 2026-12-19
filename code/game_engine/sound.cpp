@@ -28,11 +28,25 @@ namespace
         return stereo;
     }
 
-    std::shared_ptr<const std::vector<std::byte>> read_file(const std::filesystem::path& path)
+    // The file's bytes, which a VorbisDecoder shares.
+    std::shared_ptr<const std::vector<std::byte>> shared_content(const BinaryFile& file)
     {
-        const BinaryFile file { path };
-
         return std::make_shared<const std::vector<std::byte>>(file.content().begin(), file.content().end());
+    }
+
+    // The first bytes of every Ogg file, and of every WAV file.
+    constexpr std::string_view OGG_MAGIC = "OggS";
+    constexpr std::string_view WAV_MAGIC = "RIFF";
+
+    // Whether the file starts with the magic, whatever its name says.
+    bool starts_with(const BinaryFile& file, const std::string_view magic)
+    {
+        const std::span<const std::byte> content = file.content();
+
+        return content.size() >= magic.size() && std::ranges::equal(content.first(magic.size()), magic, [](const std::byte byte, const char character)
+        {
+            return std::to_integer<char>(byte) == character;
+        });
     }
 }
 
@@ -40,9 +54,12 @@ Sound::Sound(const std::filesystem::path& path)
 {
     samples sound;
 
-    if (path.extension() == ".ogg")
+    const BinaryFile file { path };
+
+    // By what the file holds rather than its name, so Click.OGG, or an Ogg file named .wav, plays too.
+    if (starts_with(file, OGG_MAGIC))
     {
-        VorbisDecoder decoder { read_file(path) };
+        VorbisDecoder decoder { shared_content(file) };
 
         sound.channels    = decoder.channels();
         sound.sample_rate = decoder.sample_rate();
@@ -51,13 +68,17 @@ Sound::Sound(const std::filesystem::path& path)
         {
         }
     }
+    else if (starts_with(file, WAV_MAGIC))
+    {
+        WavFile wav { file };
+
+        sound.channels    = wav.channels();
+        sound.sample_rate = wav.sample_rate();
+        sound.values      = wav.take_samples();
+    }
     else
     {
-        WavFile file { BinaryFile { path } };
-
-        sound.channels    = file.channels();
-        sound.sample_rate = file.sample_rate();
-        sound.values      = file.take_samples();
+        throw std::runtime_error(std::format("{}: isn't a WAV or Ogg file", path.string()));
     }
 
     sound.values   = at_most_stereo(std::move(sound.values), sound.channels);
@@ -80,7 +101,7 @@ const std::shared_ptr<const Sound::samples>& Sound::data() const
 
 Music::Music(const std::filesystem::path& path)
     : m_path(path)
-    , m_file(read_file(path))
+    , m_file(shared_content(BinaryFile { path }))
 {
     // Reads the headers, which throws if the file isn't Vorbis that can be decoded.
     (void)decoder();

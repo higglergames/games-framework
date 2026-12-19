@@ -20,22 +20,27 @@ class FontAtlas
 public:
     struct settings
     {
-        // How many pixels the font's em is, roughly the height from the bottom of a g to the top of an h.
+        // How many interface pixels (see Control) the font's em is, roughly the height from the bottom of a g to
+        // the top of an h.
         float pixel_size { 20.0f };
+
+        // The display scale it is drawn at (see WindowInput::display_scale). The glyphs are filled at pixel_size
+        // times it, so each texel covers one of the window's pixels and the text stays sharp at any scale.
+        float display_scale { 1.0f };
     };
 
-    // Where a glyph is in the texture, and where to draw it.
+    // Where a glyph is in the texture, and where to draw it, in the atlas's pixels: display_scale() of them make
+    // an interface pixel.
     struct glyph_image
     {
-        // In pixels.
         int width  { };
         int height { };
 
-        // From the pen, on the baseline, to the image's top left corner, in pixels with y going down.
+        // From the pen, on the baseline, to the image's top left corner, with y going down.
         int left { };
         int top  { };
 
-        // How far to move the pen to the right after the glyph, in pixels.
+        // How far to move the pen to the right after the glyph.
         float advance { };
 
         // Where the image's top left corner is in the texture, in pixels from its top left.
@@ -58,11 +63,18 @@ public:
     // The image for the character, or the missing glyph's for characters the atlas doesn't hold.
     [[nodiscard]] const glyph_image& glyph_for(char32_t character) const;
 
-    // How far the font's letters reach above the baseline, in pixels.
+    // How far the font's letters reach above the baseline, in interface pixels.
     [[nodiscard]] float ascent() const;
 
-    // From one line's baseline to the next one's, in pixels.
+    // From one line's baseline to the next one's, in interface pixels.
     [[nodiscard]] float line_height() const;
+
+    // How many of the atlas's pixels make an interface pixel: the display scale it was made for.
+    [[nodiscard]] float display_scale() const;
+
+    // Different for every atlas made, so text laid out in one can tell when another took its place, such as one
+    // made again for a new display scale, and lay itself out again.
+    [[nodiscard]] std::uint64_t serial() const;
 
     // Makes the texture and its sampler available to the shaders on this unit.
     void bind(graphics::opengl::GLuint unit) const;
@@ -89,14 +101,14 @@ private:
         bool from_cache { };
     };
 
-    FontAtlas(const OpenGLFunctions& opengl, contents contents);
+    FontAtlas(const OpenGLFunctions& opengl, contents contents, float display_scale);
 
     // Fills the glyph of each character the atlas holds, and the missing glyph, and packs them into the smallest
     // texture they fit in. Throws if they don't fit in the largest one.
     [[nodiscard]] static contents fill(const TtfFile& font, float pixel_size);
 
-    // The cache file's contents if it was made from the font file at the size, or fills the glyphs and saves
-    // them to it.
+    // The cache file's contents if it was made from the font file at the size, with the settings this class and the
+    // rasterizer have now, or fills the glyphs and saves them to it.
     [[nodiscard]] static contents load_or_fill(const BinaryFile& font_file, float pixel_size, const std::filesystem::path& cache_path);
 
     // The cache file's contents, or nothing if there is no file, or it was made from another font file, at another
@@ -109,8 +121,12 @@ private:
     std::unordered_map<std::uint32_t, glyph_image> m_images;
     std::unordered_map<char32_t, std::uint32_t>    m_glyph_indices;
 
+    // In the atlas's pixels.
     float m_ascent      { };
     float m_line_height { };
+
+    float         m_display_scale { };
+    std::uint64_t m_serial        { };
 
     bool m_loaded_from_cache { };
 

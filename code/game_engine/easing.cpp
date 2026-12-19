@@ -10,8 +10,9 @@ namespace
     // For BackInOut, which overshoots at both ends by the same amount.
     constexpr float BACK_IN_OUT_OVERSHOOT = BACK_OVERSHOOT * 1.525f;
 
-    // How long each of ElasticOut's swings takes, for t going from 0 to 1 over 10 units.
-    constexpr float ELASTIC_PERIOD = 2.0f * core::pi / 3.0f;
+    // How fast ElasticOut swings: the sine turns this many radians for every 0.1 of t, so each swing takes 0.3
+    // of the whole ease.
+    constexpr float ELASTIC_FREQUENCY = 2.0f * core::pi / 3.0f;
 
     constexpr std::array<std::pair<Easing, std::string_view>, 16> NAMES
     {{
@@ -86,7 +87,7 @@ float Ease::apply(const Easing easing, const float t)
                 return x;
             }
 
-            return std::pow(2.0f, -10.0f * x) * std::sin((x * 10.0f - 0.75f) * ELASTIC_PERIOD) + 1.0f;
+            return std::pow(2.0f, -10.0f * x) * std::sin((x * 10.0f - 0.75f) * ELASTIC_FREQUENCY) + 1.0f;
 
         case Easing::BounceOut:
             return bounce_out(x);

@@ -23,11 +23,15 @@ namespace
     // Text is drawn at the size the glyphs were filled at, so the texture needs no smaller copies.
     constexpr bool ATLAS_MIPMAPS = false;
 
+    // The serial of the last atlas made.
+    std::uint64_t last_serial = 0;
+
     // The keyword of the PNG text that holds where each glyph is in a cache file.
     constexpr std::string_view CACHE_KEYWORD = "Font atlas";
 
-    // The version of the cache files this class makes. Raise it whenever the glyphs are filled or placed
-    // differently, or the text changes, so older cache files are made again rather than used.
+    // The version of the cache files this class makes. Raise it whenever the code fills or places the glyphs
+    // differently, or the text changes, so older cache files are made again rather than used. The settings above
+    // and the rasterizer's are part of the font's fingerprint, so changing them makes the cache again by itself.
     constexpr int CACHE_VERSION = 2;
 
     // Reads a cache file's text, one line at a time:
@@ -153,24 +157,31 @@ namespace
 }
 
 FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings)
-    : FontAtlas(opengl, fill(font, settings.pixel_size))
+    : FontAtlas(opengl, fill(font, settings.pixel_size * settings.display_scale), settings.display_scale)
 {
 }
 
 FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path)
-    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size, cache_path))
+    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size * settings.display_scale, cache_path), settings.display_scale)
 {
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents)
+FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const float display_scale)
     : m_images(std::move(contents.images))
     , m_glyph_indices(std::move(contents.glyph_indices))
     , m_ascent(contents.ascent)
     , m_line_height(contents.line_height)
+    , m_display_scale(display_scale)
+    , m_serial(++last_serial)
     , m_loaded_from_cache(contents.from_cache)
     , m_texture(opengl, { .width = contents.width, .height = contents.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, contents.pixels)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
 {
+    if (!(display_scale > 0.0f))
+    {
+        throw std::runtime_error(std::format("A font can't be drawn at a display scale of {}", display_scale));
+    }
+
     const float texture_width  = static_cast<float>(contents.width);
     const float texture_height = static_cast<float>(contents.height);
 
@@ -191,12 +202,22 @@ const FontAtlas::glyph_image& FontAtlas::glyph_for(const char32_t character) con
 
 float FontAtlas::ascent() const
 {
-    return m_ascent;
+    return m_ascent / m_display_scale;
 }
 
 float FontAtlas::line_height() const
 {
-    return m_line_height;
+    return m_line_height / m_display_scale;
+}
+
+float FontAtlas::display_scale() const
+{
+    return m_display_scale;
+}
+
+std::uint64_t FontAtlas::serial() const
+{
+    return m_serial;
 }
 
 void FontAtlas::bind(const graphics::opengl::GLuint unit) const
@@ -212,10 +233,18 @@ bool FontAtlas::loaded_from_cache() const
 
 FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::filesystem::path& cache_path)
 {
-    // Changes whenever the font file does.
+    // Changes whenever the font file does, or a setting the glyphs are filled or placed with. The largest size
+    // only decides whether they fit, and the mipmaps aren't in the cache, so neither is part of it.
     Fingerprint fingerprint;
 
     fingerprint.add(font_file.content());
+    fingerprint.add(PADDING);
+    fingerprint.add(FIRST_CHARACTER);
+    fingerprint.add(LAST_CHARACTER);
+    fingerprint.add(FIRST_CONTROL_CHARACTER);
+    fingerprint.add(LAST_CONTROL_CHARACTER);
+
+    GlyphRasterizer::add_settings(fingerprint);
 
     const std::string font_fingerprint = fingerprint.to_string();
 
@@ -418,6 +447,11 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
     std::vector<filled_glyph> filled;
 
+    // The area of the images made so far, in pixels.
+    std::int64_t filled_area = 0;
+
+    const std::string too_large = std::format("The glyphs at {} pixels don't fit in a {} x {} atlas", pixel_size, MAXIMUM_SIZE, MAXIMUM_SIZE);
+
     for (const std::uint32_t glyph_index : glyph_indices)
     {
         const TtfFile::glyph& glyph = font.glyphs()[glyph_index];
@@ -450,6 +484,19 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
             }
         }
 
+        // A broken or hostile font can ask for a glyph millions of pixels across, so one that reaches further from
+        // the pen than the largest atlas is refused before its image is made, as are glyphs that together can no
+        // longer fit in it. Not within also catches a coordinate that isn't a number.
+        const auto within = [](const float value)
+        {
+            return std::abs(value) <= static_cast<float>(MAXIMUM_SIZE);
+        };
+
+        if (!within(minimum.x) || !within(minimum.y) || !within(maximum.x) || !within(maximum.y))
+        {
+            throw std::runtime_error(std::format("Glyph {} at {} pixels reaches further than a {} x {} atlas", glyph_index, pixel_size, MAXIMUM_SIZE, MAXIMUM_SIZE));
+        }
+
         // Whole pixels, so the glyph lines up with the screen's pixels when the pen is on one.
         const int left   = static_cast<int>(std::floor(minimum.x)) - PADDING;
         const int right  = static_cast<int>(std::ceil(maximum.x)) + PADDING;
@@ -460,6 +507,13 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
         result.image.height = top - bottom;
         result.image.left   = left;
         result.image.top    = -top;
+
+        filled_area += std::int64_t { result.image.width } * result.image.height;
+
+        if (result.image.width > MAXIMUM_SIZE || result.image.height > MAXIMUM_SIZE || filled_area > std::int64_t { MAXIMUM_SIZE } * MAXIMUM_SIZE)
+        {
+            throw std::runtime_error(too_large);
+        }
 
         // From the font's ems, with y going up from the baseline, to the image's pixels, with y going down from
         // its top.
@@ -493,7 +547,7 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
     if (!packing)
     {
-        throw std::runtime_error(std::format("The glyphs at {} pixels don't fit in a {} x {} atlas", pixel_size, MAXIMUM_SIZE, MAXIMUM_SIZE));
+        throw std::runtime_error(too_large);
     }
 
     packed.width  = packing->width;

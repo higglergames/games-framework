@@ -247,7 +247,20 @@ Geometry Geometry::transformed(const math::mat4& matrix) const
         vertices.push_back({ matrix.transform_point(original.position), normal_matrix.transform_direction(original.normal).normalized() });
     }
 
-    return { std::move(vertices), m_indices };
+    std::vector<std::uint32_t> indices = m_indices;
+
+    // A mirroring matrix turns the triangles' corners clockwise as seen from outside, so back-face culling would
+    // remove them. Swapping two corners of each puts them back counter-clockwise, which the normals, turned
+    // outwards by the normal matrix, already agree with.
+    if (matrix.mirrors())
+    {
+        for (std::size_t first = 0; first + 2 < indices.size(); first += 3)
+        {
+            std::swap(indices[first + 1], indices[first + 2]);
+        }
+    }
+
+    return { std::move(vertices), std::move(indices) };
 }
 
 const std::vector<vertex>& Geometry::vertices() const

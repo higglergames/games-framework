@@ -152,9 +152,8 @@ int main(const int argc, char* argv[])
         // screen counts towards its minimum time while it still hides the scene.
         auto last_frame = std::chrono::steady_clock::now();
 
-        const auto next_frame_time = [&last_frame]
+        const auto next_frame_time = [&last_frame](const std::chrono::steady_clock::time_point now)
         {
-            const auto                         now     = std::chrono::steady_clock::now();
             const std::chrono::duration<float> elapsed = now - last_frame;
 
             last_frame = now;
@@ -190,7 +189,7 @@ int main(const int argc, char* argv[])
             }
 
             splash.set_viewport_size(window_manager.events().width(), window_manager.events().height());
-            splash.update(window_manager.input(), next_frame_time());
+            splash.update(window_manager.input(), next_frame_time(std::chrono::steady_clock::now()));
 
             draw_splash();
 
@@ -215,25 +214,44 @@ int main(const int argc, char* argv[])
         // without one, so a fresh checkout works before a font is added.
         const std::filesystem::path font_path = app_directory / "fonts" / "default.ttf";
 
-        const FontAtlas::settings font_settings { .pixel_size = 20.0f };
-
-        // The atlas made from the font, kept beside the app so later starts don't read the font again.
-        const auto font_cache_path = app_directory / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size);
+        // The text's size, in interface pixels.
+        constexpr float FONT_SIZE = 20.0f;
 
         std::optional<FontAtlas> font_atlas;
 
-        if (exists(font_path))
+        // Makes the atlas for the display scale, filled at the text's size on the screen, and kept beside the app
+        // so later starts don't read the font again, one file for each size. It is made again in the same place
+        // when the scale changes, so the controls' and text layouts' pointers to it stay good, and they lay their
+        // text out again from it.
+        const auto make_font_atlas = [&opengl, &font_path, &app_directory, &font_atlas](const float display_scale)
         {
-            font_atlas.emplace(opengl, BinaryFile { font_path }, font_settings, font_cache_path);
+            const FontAtlas::settings font_settings { .pixel_size = FONT_SIZE, .display_scale = display_scale };
+
+            const auto cache_path = app_directory / "cache" / std::format("{}_{}px.png", font_path.stem().string(), font_settings.pixel_size * display_scale);
+
+            font_atlas.emplace(opengl, BinaryFile { font_path }, font_settings, cache_path);
 
             if (font_atlas->loaded_from_cache())
             {
-                std::println("Loaded the atlas of font {} from {}", font_path.string(), font_cache_path.string());
+                std::println("Loaded the atlas of font {} from {}", font_path.string(), cache_path.string());
             }
             else
             {
-                std::println("Made the atlas of font {}", font_path.string());
+                std::println("Made the atlas of font {} at a display scale of {:g}", font_path.string(), display_scale);
             }
+        };
+
+        // The window's size in interface pixels, which the interface is placed in.
+        const auto interface_size = [&window_manager]
+        {
+            const float scale = window_manager.input().display_scale();
+
+            return core::vec2 { static_cast<float>(window_manager.events().width()) / scale, static_cast<float>(window_manager.events().height()) / scale };
+        };
+
+        if (exists(font_path))
+        {
+            make_font_atlas(window_manager.input().display_scale());
         }
         else
         {
@@ -282,9 +300,9 @@ int main(const int argc, char* argv[])
                 .lifetime         = 4.0f,
                 .rest_time        = 1.0f,
                 .fade_time        = 0.6f,
-                .floor            = [&window_manager](float)
+                .floor            = [&interface_size](float)
                 {
-                    return static_cast<float>(window_manager.events().height());
+                    return interface_size().y;
                 }
             },
             // A fixed seed, like the snow's.
@@ -507,7 +525,7 @@ int main(const int argc, char* argv[])
         bool star_panel_changed = true;
 
         // At its size, in the top right corner, when it changed.
-        const auto arrange_star_panel = [&star_panel, &window_manager, &star_panel_changed]
+        const auto arrange_star_panel = [&star_panel, &interface_size, &star_panel_changed]
         {
             if (!star_panel_changed)
             {
@@ -516,7 +534,7 @@ int main(const int argc, char* argv[])
 
             const core::vec2 size = star_panel.preferred_size();
 
-            star_panel.arrange({ static_cast<float>(window_manager.events().width()) - 16.0f - size.x, 16.0f }, size);
+            star_panel.arrange({ interface_size().x - 16.0f - size.x, 16.0f }, size);
 
             star_panel_changed = false;
         };
@@ -663,8 +681,6 @@ int main(const int argc, char* argv[])
         Gizmo        gizmo { Gizmo::settings { } };
         SceneObject* selected { };
 
-        gizmo.set_viewport_height(window_events.height());
-
         TextRenderer text_renderer { opengl, { } };
 
         // The status in the top left corner, laid out again only when it changes, such as when the frame rate is
@@ -679,10 +695,9 @@ int main(const int argc, char* argv[])
             status_layout.emplace(*font_atlas, "");
             gizmo_label.emplace(*font_atlas, "");
         }
-        text_renderer.set_viewport_size(window_events.width(), window_events.height());
 
+        // The gizmo and the renderers are set up for the window's size and scale by the first frame.
         SpriteRenderer sprite_renderer { opengl, { } };
-        sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
 
         // White with a black shadow one pixel down and right, so it reads on the sky and the grass alike. In
         // linear color.
@@ -698,6 +713,10 @@ int main(const int argc, char* argv[])
         auto  frame_count_start = std::chrono::steady_clock::now();
         int   frame_count       = 0;
         float frames_per_second = 0.0f;
+
+        // The longest step the scene moves on by in one frame. A frame can last seconds, such as while the window is
+        // dragged or resized, and then the scene slows down for that frame rather than jumping, or ending a showcase.
+        constexpr std::chrono::duration<float> LONGEST_FRAME_STEP { 0.1f };
 
         // Draws the object's box as lines, turned and moved with the object. The edges go from (0, 0, 0) to
         // (1, 1, 1), so they are stretched to the box's size and moved to its smallest corner, in the model's
@@ -723,29 +742,47 @@ int main(const int argc, char* argv[])
         // Whether the menu was open at the last frame, to save the settings when it closes.
         bool menu_was_open = false;
 
+        // The window size and display scale the camera, the gizmo, the overlays and the font were last set up for.
+        // None yet, so the first frame sets them up.
+        int   applied_width  = 0;
+        int   applied_height = 0;
+        float applied_scale  = 0.0f;
+
+        // The fullscreen the menu's checkbox asked for. It is clicked after this frame's size was set up, so the
+        // window switches at the start of the next frame, and this one is drawn at the size it started with.
+        std::optional<bool> requested_fullscreen;
+
         while (window_manager.events().process())
         {
-            const std::chrono::duration<float> elapsed = next_frame_time();
+            // Read once, so everything in the frame agrees on when it is.
+            const std::chrono::steady_clock::time_point now     = std::chrono::steady_clock::now();
+            const std::chrono::duration<float>          elapsed = next_frame_time(now);
 
-            platform::WindowInput& frame_input = window_manager.input();
+            platform::WindowInput& input = window_manager.input();
 
             // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games. The Enter
             // of Alt+Enter is used up, so it doesn't also submit a text field or skip the splash screen.
-            const bool alt_enter = frame_input.is_key_down(platform::Key::Alt) && frame_input.was_key_pressed(platform::Key::Enter);
+            const bool alt_enter = input.is_key_down(platform::Key::Alt) && input.was_key_pressed(platform::Key::Enter);
 
             if (alt_enter)
             {
-                frame_input.consume_key_press(platform::Key::Enter);
+                input.consume_key_press(platform::Key::Enter);
             }
 
-            if (frame_input.was_key_pressed(platform::Key::F11) || alt_enter)
+            if (input.was_key_pressed(platform::Key::F11) || alt_enter)
             {
                 set_fullscreen(!window_manager.window().fullscreen());
             }
+            else if (requested_fullscreen)
+            {
+                set_fullscreen(*requested_fullscreen);
+            }
+
+            requested_fullscreen.reset();
 
             // Escape opens and closes the options menu, unless it is skipping the splash screen or taking the
             // keyboard away from a text field. The showcase has no menu, so there it quits.
-            if (window_manager.input().was_key_pressed(platform::Key::Escape) && !splash.covers_window() && !star_panel.has_keyboard())
+            if (input.was_key_pressed(platform::Key::Escape) && !splash.covers_window() && !star_panel.has_keyboard())
             {
                 if (showcase)
                 {
@@ -766,47 +803,65 @@ int main(const int argc, char* argv[])
                 }
             }
 
-            if (window_events.was_resized())
+            // Against the window's size now, so a switch made above, such as for F11, is set up for in this same
+            // frame, which draws into the window at its new size.
+            if (window_events.width() != applied_width || window_events.height() != applied_height || input.display_scale() != applied_scale)
             {
+                const float scale = input.display_scale();
+
+                // Its glyphs filled at the new size on the screen. Not at the start, which made it already.
+                if (font_atlas && applied_scale != 0.0f && scale != applied_scale)
+                {
+                    make_font_atlas(scale);
+                }
+
                 camera.set_aspect_ratio(window_aspect_ratio());
-                gizmo.set_viewport_height(window_events.height());
-                text_renderer.set_viewport_size(window_events.width(), window_events.height());
-                sprite_renderer.set_viewport_size(window_events.width(), window_events.height());
+
+                // The handles keep their size in interface pixels, like the rest of the interface.
+                gizmo.set_viewport_height(static_cast<int>(std::lround(interface_size().y)));
+
+                text_renderer.set_viewport_size(window_events.width(), window_events.height(), scale);
+                sprite_renderer.set_viewport_size(window_events.width(), window_events.height(), scale);
                 splash.set_viewport_size(window_events.width(), window_events.height());
 
                 star_panel_changed = true;
+
+                applied_width  = window_events.width();
+                applied_height = window_events.height();
+                applied_scale  = scale;
             }
 
             // While the splash screen hides the scene, it takes the input, and the scene stands still.
             if (splash.covers_window())
             {
-                splash.update(window_manager.input(), elapsed);
+                splash.update(input, elapsed);
 
                 draw_splash();
 
                 window_manager.context().swap_buffers();
 
                 // The scene's frame rate is counted from when it shows.
-                frame_count_start = std::chrono::steady_clock::now();
+                frame_count_start = now;
                 frame_count       = 0;
                 continue;
             }
 
             // Fading out over the scene, which is already running.
-            splash.update(window_manager.input(), elapsed);
+            splash.update(input, elapsed);
 
             ++frame_count;
 
-            if (const std::chrono::duration<float> counted = std::chrono::steady_clock::now() - frame_count_start; counted >= FRAME_RATE_PERIOD)
+            if (const std::chrono::duration<float> counted = now - frame_count_start; counted >= FRAME_RATE_PERIOD)
             {
                 frames_per_second = static_cast<float>(frame_count) / counted.count();
                 frame_count       = 0;
-                frame_count_start = std::chrono::steady_clock::now();
+                frame_count_start = now;
             }
 
-            const platform::WindowInput& input = window_manager.input();
+            // The splash screen above takes the whole time, as the time spent loading counts towards its minimum.
+            const std::chrono::duration<float> step = std::min(elapsed, LONGEST_FRAME_STEP);
 
-            const float frame_seconds = elapsed.count();
+            const float frame_seconds = step.count();
 
             // The showcase's camera, from when the scene starts to show.
             if (showcase)
@@ -831,30 +886,31 @@ int main(const int argc, char* argv[])
                 }
             }
 
+            // The interface is placed in interface pixels.
+            const core::vec2 window_size = interface_size();
+
             // Where the demo's panel of icons goes, in the bottom left corner.
-            const core::vec2 panel_corner { 16.0f, static_cast<float>(window_events.height()) - 16.0f - static_cast<float>(panel_sprite.height) };
+            const core::vec2 panel_corner { 16.0f, window_size.y - 16.0f - static_cast<float>(panel_sprite.height) };
 
             // Where the demo's turning star goes, in the bottom right corner, level with the middle of the panel.
             const core::vec2 star_position
             {
-                static_cast<float>(window_events.width()) - 16.0f - static_cast<float>(star_sprite.width) / 2.0f,
+                window_size.x - 16.0f - static_cast<float>(star_sprite.width) / 2.0f,
                 panel_corner.y + static_cast<float>(panel_sprite.height) / 2.0f
             };
 
             // The interface gets the mouse first, so clicking it doesn't also select what is behind it.
             arrange_star_panel();
 
-            const core::vec2 window_size { static_cast<float>(window_events.width()), static_cast<float>(window_events.height()) };
-
             // The interface is hidden in the showcase, so it takes no input either. The menu covers everything else
             // while it is open.
             if (!showcase)
             {
-                options_menu.update(input, elapsed, window_size);
+                options_menu.update(input, step, window_size);
 
                 if (options_menu.fullscreen_toggled())
                 {
-                    set_fullscreen(options_menu.fullscreen());
+                    requested_fullscreen = options_menu.fullscreen();
                 }
 
                 if (options_menu.quit_requested())
@@ -864,7 +920,7 @@ int main(const int argc, char* argv[])
 
                 if (!options_menu.has_input())
                 {
-                    star_panel.update(input, elapsed);
+                    star_panel.update(input, step);
                 }
             }
 
@@ -998,15 +1054,14 @@ int main(const int argc, char* argv[])
                 }
 
                 wanderer.set_threat(threat);
-                wanderer.update(std::chrono::duration<float> { frame_seconds }, selected == &wanderer.object() && gizmo.dragging());
+                wanderer.update(step, selected == &wanderer.object() && gizmo.dragging());
             }
 
-            // At most a tenth of a second, so a long frame, such as after loading, doesn't drop a clump of snow.
-            snow.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
+            snow.update(step);
 
             // From the demo's star, which moves with the bottom right corner of the window.
             sparkles.set_position(star_position);
-            sparkles.update(std::chrono::duration<float> { std::min(frame_seconds, 0.1f) });
+            sparkles.update(step);
 
             shadow_map.fit(sun, scene.bounds());
 

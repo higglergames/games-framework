@@ -9,7 +9,8 @@
 class TextLayout
 {
 public:
-    // A glyph's quad, in pixels from the text's top left corner, on whole pixels.
+    // A glyph's quad, in interface pixels from the text's top left corner, on whole pixels of the window at the
+    // font's display scale.
     struct glyph_quad
     {
         core::vec2 minimum;
@@ -29,18 +30,26 @@ public:
     [[nodiscard]] const std::string& text() const;
     [[nodiscard]] const FontAtlas&   font() const;
 
-    // How wide and tall the text is drawn: the width of its widest line, and its lines' height, in pixels.
+    // How wide and tall the text is drawn: the width of its widest line, and its lines' height, in interface
+    // pixels.
     [[nodiscard]] const core::vec2& size() const;
 
     // The glyphs that show something: spaces and other empty glyphs only move the pen, so they have no quad.
     [[nodiscard]] std::span<const glyph_quad> quads() const;
 
 private:
-    void lay_out();
+    // Lays the text out again if the font was made again since, such as for a new display scale, as its glyphs
+    // are then elsewhere in its texture and of another size.
+    void follow_font() const;
+
+    void lay_out() const;
 
     const FontAtlas& m_font;
 
-    std::string             m_text;
-    core::vec2              m_size;
-    std::vector<glyph_quad> m_quads;
+    std::string m_text;
+
+    // Laid out when the text changes, or the font: so also from size() and quads(), which are const.
+    mutable core::vec2              m_size { };
+    mutable std::vector<glyph_quad> m_quads;
+    mutable std::uint64_t           m_font_serial { };
 };

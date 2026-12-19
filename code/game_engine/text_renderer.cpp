@@ -27,9 +27,11 @@ TextRenderer::~TextRenderer()
     m_index_buffer.destroy();
 }
 
-void TextRenderer::set_viewport_size(const int width, const int height)
+void TextRenderer::set_viewport_size(const int width, const int height, const float display_scale)
 {
-    m_projection = ScreenQuads::projection(width, height);
+    m_projection = ScreenQuads::projection(static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale);
+
+    m_display_scale = display_scale;
 }
 
 void TextRenderer::add(const TextLayout& layout, const core::vec2& position, const core::rgb& color)
@@ -47,7 +49,7 @@ void TextRenderer::add(const TextLayout& layout, const core::vec2& position, con
 
     m_runs.back().glyphs += layout.quads().size();
 
-    const core::vec2 origin { std::round(position.x), std::round(position.y) };
+    const core::vec2 origin { std::round(position.x * m_display_scale) / m_display_scale, std::round(position.y * m_display_scale) / m_display_scale };
 
     for (const TextLayout::glyph_quad& quad : layout.quads())
     {

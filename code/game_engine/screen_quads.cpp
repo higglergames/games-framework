@@ -17,7 +17,7 @@ std::vector<std::uint32_t> ScreenQuads::indices(const std::size_t quads)
     return result;
 }
 
-math::mat4 ScreenQuads::projection(const int width, const int height)
+math::mat4 ScreenQuads::projection(const float width, const float height)
 {
-    return math::mat4::orthographic(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
+    return math::mat4::orthographic(0.0f, width, height, 0.0f, -1.0f, 1.0f);
 }

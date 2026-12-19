@@ -23,6 +23,9 @@ public:
     {
         object(std::string name, const math::aabb& bounds);
 
+        // Adds a part with the geometry's mesh, and its triangles to the object's.
+        void add_part(const Geometry& geometry, const material& surface);
+
         std::string name;
 
         // The box around the object's faces, in the model's own space.
@@ -30,6 +33,10 @@ public:
 
         // A deque, because a Mesh can't be moved, which a growing vector would need.
         std::deque<part> parts;
+
+        // Every triangle of the parts, its three corners one after the other, in the model's own space, so a ray
+        // can be tested against the shape itself rather than its box. The mesh keeps its own copy for drawing.
+        std::vector<math::vec3> triangles;
     };
 
     // A part of a model made in code: its shape, and the surface it has.

@@ -84,5 +84,24 @@ std::optional<float> SceneObject::raycast(const math::ray& ray) const
         .direction = world_to_model.transform_direction(ray.direction)
     };
 
-    return m_object.bounds.intersect(model_ray);
+    // The box first, which most rays miss, then the triangles inside it, as a box can hold far more than its
+    // object, such as a fence's box holding the whole yard.
+    if (!m_object.bounds.intersect(model_ray))
+    {
+        return std::nullopt;
+    }
+
+    std::optional<float> nearest;
+
+    for (std::size_t first = 0; first + 2 < m_object.triangles.size(); first += 3)
+    {
+        const std::optional<float> distance = model_ray.intersect_triangle(m_object.triangles[first], m_object.triangles[first + 1], m_object.triangles[first + 2]);
+
+        if (distance && (!nearest || *distance < *nearest))
+        {
+            nearest = distance;
+        }
+    }
+
+    return nearest;
 }

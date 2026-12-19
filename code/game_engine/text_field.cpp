@@ -179,49 +179,17 @@ void TextField::edit(const platform::WindowInput& input)
         m_submitted = true;
     }
 
-    for (const char32_t character : input.typed_text())
+    // In the order they were typed, so on a slow frame Backspace and then "x" leaves the "x".
+    for (const platform::keystroke& keystroke : input.keystrokes())
     {
-        if (m_text.size() < m_settings.maximum_length)
+        if (const char32_t* character = std::get_if<char32_t>(&keystroke))
         {
-            m_text.insert(m_caret, 1, character);
-            ++m_caret;
-            m_changed = true;
+            type(*character);
         }
-    }
-
-    if (input.was_key_typed(Key::Backspace) && m_caret > 0)
-    {
-        m_text.erase(m_caret - 1, 1);
-        --m_caret;
-        m_changed = true;
-    }
-
-    if (input.was_key_typed(Key::Delete) && m_caret < m_text.size())
-    {
-        m_text.erase(m_caret, 1);
-        m_changed = true;
-    }
-
-    const bool by_word = input.is_key_down(Key::Control);
-
-    if (input.was_key_typed(Key::Left) && m_caret > 0)
-    {
-        m_caret = by_word ? previous_word_start() : m_caret - 1;
-    }
-
-    if (input.was_key_typed(Key::Right) && m_caret < m_text.size())
-    {
-        m_caret = by_word ? next_word_end() : m_caret + 1;
-    }
-
-    if (input.was_key_typed(Key::Home))
-    {
-        m_caret = 0;
-    }
-
-    if (input.was_key_typed(Key::End))
-    {
-        m_caret = m_text.size();
+        else
+        {
+            press(std::get<Key>(keystroke), input.is_key_down(Key::Control));
+        }
     }
 
     if (m_changed)
@@ -235,6 +203,60 @@ void TextField::edit(const platform::WindowInput& input)
     }
 
     m_text_changed = m_text_changed || m_changed;
+}
+
+void TextField::type(const char32_t character)
+{
+    if (m_text.size() < m_settings.maximum_length)
+    {
+        m_text.insert(m_caret, 1, character);
+        ++m_caret;
+        m_changed = true;
+    }
+}
+
+void TextField::press(const platform::Key key, const bool by_word)
+{
+    using platform::Key;
+
+    switch (key)
+    {
+        case Key::Backspace:
+            if (m_caret > 0)
+            {
+                m_text.erase(m_caret - 1, 1);
+                --m_caret;
+                m_changed = true;
+            }
+            break;
+
+        case Key::Delete:
+            if (m_caret < m_text.size())
+            {
+                m_text.erase(m_caret, 1);
+                m_changed = true;
+            }
+            break;
+
+        case Key::Left:
+            if (m_caret > 0)
+            {
+                m_caret = by_word ? previous_word_start() : m_caret - 1;
+            }
+            break;
+
+        case Key::Right:
+            if (m_caret < m_text.size())
+            {
+                m_caret = by_word ? next_word_end() : m_caret + 1;
+            }
+            break;
+
+        case Key::Home: m_caret = 0;             break;
+        case Key::End:  m_caret = m_text.size(); break;
+
+        default: break;
+    }
 }
 
 std::size_t TextField::previous_word_start() const

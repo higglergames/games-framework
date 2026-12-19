@@ -39,7 +39,7 @@ math::aabb Scene::bounds() const
 {
     if (m_objects.empty())
     {
-        return { };
+        return { .minimum = { }, .maximum = { } };
     }
 
     // The first object's box is the start, which the others then widen.

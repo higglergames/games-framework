@@ -10,7 +10,8 @@ protected:
     explicit LineParser(std::filesystem::path path);
     ~LineParser() = default;
 
-    // Calls parse_line for each line, with any # comment already removed.
+    // Calls parse_line for each line, with any # comment already removed. A comment starts with a # at the start
+    // of a line or after a space or tab: one inside a word, as in usemtl Material#1, is part of the word.
     void parse(std::string_view content);
 
     virtual void parse_line(std::string_view line) = 0;
@@ -53,6 +54,9 @@ protected:
     [[nodiscard]] const std::filesystem::path& path() const;
 
 private:
+    // Where the line's comment starts, or npos if it has none.
+    [[nodiscard]] static std::size_t comment_start(std::string_view line);
+
     std::filesystem::path m_path;
     std::size_t           m_line_number { };
 };

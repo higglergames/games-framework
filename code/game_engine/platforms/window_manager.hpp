@@ -15,8 +15,9 @@ namespace platform
         {
             std::wstring title;
 
-            // The size of the client area in physical pixels, without the title bar and borders. It shrinks,
-            // keeping its shape, if the window wouldn't fit on its monitor.
+            // The size of the client area in interface pixels, without the title bar and borders: at a display
+            // scale of 150%, 1280 x 720 makes 1920 x 1080 of the monitor's pixels. It shrinks, keeping its shape,
+            // if the window wouldn't fit on its monitor.
             int width  { 1280 };
             int height { 720 };
 

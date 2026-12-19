@@ -23,8 +23,12 @@ namespace math
         {
             // Any axis at right angles to up will do, as long as it is always the same one. Crossing up with x
             // gives one unless up is along x, and then z does.
-            const vec3 axis       = std::abs(up.x) < 0.9f * up.length() ? X_AXIS : Z_AXIS;
-            const vec3 stand_in   = vec3::cross(up, axis);
+            const vec3 axis   = std::abs(up.x) < 0.9f * up.length() ? X_AXIS : Z_AXIS;
+            const vec3 across = vec3::cross(up, axis);
+
+            // A view tilting down to the pole leans the other way from one tilting up to it, so the stand-in is
+            // turned around looking up. Otherwise right would flip at the pole looking up.
+            const vec3 stand_in = vec3::dot(forward, up) > 0.0f ? across * -1.0f : across;
 
             side = vec3::cross(forward, stand_in);
         }

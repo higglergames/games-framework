@@ -1,5 +1,6 @@
 #include "settings_file.hpp"
 
+#include "text_file.hpp"
 #include "platforms/file_replacer.hpp"
 
 namespace
@@ -36,7 +37,8 @@ SettingsFile::SettingsFile(std::filesystem::path path)
     {
         ++line_number;
 
-        const std::string_view text = trim(std::string_view { line }.substr(0, line.find('#')));
+        const std::string_view whole = line_number == 1 ? TextFile::without_byte_order_mark(line) : std::string_view { line };
+        const std::string_view text  = trim(whole.substr(0, whole.find('#')));
 
         if (text.empty())
         {

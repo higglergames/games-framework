@@ -23,7 +23,6 @@ Unlike the Mac review, this one could build and run everything:
 | Corrupted files fed to the decoders. A Debug build with checked iterators, so every `std::vector`/`std::span` access is bounds-checked. Random byte flips, overwritten runs and truncation. | **No crash and no hang** in 1,500 Vorbis files (`music.ogg`), 800 fonts (`default.ttf`), 3,000 WAV files and 3,400 PNG files (the PNG chunk CRCs were recomputed after mutating, so the damage reached the decoder). |
 | Tapping the real Alt key, then F10, with the game in front | **Confirmed: the game froze.** Since fixed. Frames stopped changing until the next key is pressed. A posted `WM_SYSKEYUP` doesn't trigger it; real input does. |
 | Holding the options menu's Quit button, then losing focus | **Confirmed: the game quits.** Since fixed. |
-| CPU use while minimised (`M-LOOP-06`) | **Not confirmed here.** 0.14 s of CPU in 3 s while minimised, against 0.09 s while shown. The NVIDIA driver still throttles `SwapBuffers`. Other drivers may not, so `WaitMessage` while minimised is still worth adding. |
 | AddressSanitizer | Not run. Only the 32-bit ASan runtime is installed with Visual Studio 18, and the project builds x64. Installing the x64 "C++ AddressSanitizer" component would let it run. |
 
 The fuzzing found no crashes, but it isn't proof. Several of the Vorbis findings below need inputs that random byte flips rarely produce, because they sit deep in the bit-packed setup header.
@@ -49,16 +48,13 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-06` | **Not reproduced.** See "How it was checked". (`platforms/window_events.cpp`) | Still worth a `WaitMessage` while minimised. |
 | `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
 | `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
-| `M-LOOP-04` | **Still present, moved.** (`main.cpp:662`) | As in the Mac review. |
 
 ## 2. Window, fullscreen and settings
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-WIN-02` | One frame is drawn at the wrong scale after the Fullscreen checkbox. It resizes the window after this frame's `was_resized()` check, so that frame has the new viewport but the old camera aspect, text and sprite projections and menu `window_size`. F11 doesn't do this, because it switches before the check (`:591`). (`main.cpp:698` vs `:616`) | Note the request, and switch at the top of the next frame. |
 | `W-WIN-03` | The checkbox can disagree with the window. If `GetMonitorInfoW` fails, `Window::set_fullscreen` returns without switching, but the lambda still ticks the checkbox with the requested value. (`main.cpp:430-435`, `platforms/window.cpp:69-73`) | Tick it from `window.fullscreen()` after the call. |
 | `W-WIN-05` | Fullscreen doesn't follow display changes: no `WM_DISPLAYCHANGE` handling, so after a resolution change or an unplugged monitor the window no longer covers its monitor. (`platforms/window_events.cpp`) | Re-apply `rcMonitor` while fullscreen. |
 | `W-WIN-06` | Suspected: Fullscreen from a maximised window keeps `WS_MAXIMIZE`, and Windows can later refit a maximised window to the work area, leaving a taskbar gap. (`platforms/window.cpp:77`) | Restore first if `IsZoomed`, and remember that it was maximised. |
@@ -112,11 +108,8 @@ These are new findings. Every `M-FMT` and `M-CORE` item still stands.
 | --- | --- | --- |
 | `W-CORE-02` | Smooth timelines overshoot at a jump. Same-time keys make a jump, but the tangent is taken across it: with keys 0, 0, 10, 10 at times 0, 1, 1, 2, the camera dips to −1.25 between the first two keys, which are both 0. (`timeline.hpp:180-187`) | Use a one-sided tangent when a neighbour has the same time. |
 | `W-CORE-04` | Every glyph is parsed up front, although the atlas uses 224 characters. A large CJK font pays for tens of thousands of outlines. (`ttf_file.cpp:235-262`) | Parse lazily by glyph index. |
-| `W-CORE-06` | `units_per_em` is accepted down to 1 (the spec says at least 16), so a hostile font can ask the rasterizer for a glyph millions of pixels wide. The `bad_alloc` gets past the `runtime_error` catches. (`ttf_file.cpp:151-158`, `font_atlas.cpp`) | Validate upem, and cap the glyph image size. |
 | `W-CORE-07` | `mtllib a.mtl b.mtl` is read as one file name. (`obj_file.cpp:236`) | Split on whitespace. |
 | `W-CORE-08` | Smoothing groups (`s`) are ignored, so a hard-edged OBJ without `vn` looks blobby, and a vertex whose triangles are all degenerate gets a zero normal and renders black. (`obj_file.cpp`) | Honour smoothing groups, and fall back to a face normal. |
-| `W-CORE-09` | `CameraTimeline::record` rewrites the file in place, so a crash part-way loses the cinematic, and the write is checked before the file is flushed. (`camera_timeline.cpp:226-233`) | Write a temporary file and rename it, as `SettingsFile` does. |
-| `W-CORE-10` | The atlas caches don't hash their constants: changing `PADDING`, the character range or the curve tolerance reuses a stale cache unless the version is bumped. (`font_atlas.cpp:228-236`, `sprite_atlas.cpp:292-298`) | Hash those constants into the fingerprint. |
 | `W-CORE-15` | A duplicate `newmtl` fails the whole MTL, and a second `PLTE` chunk appends to the palette. (`mtl_file.cpp:39-42`, `png_file.cpp:313`) | Warn and keep the first, or reject the second. |
 
 ## What is solid in the new code

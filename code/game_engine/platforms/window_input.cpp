@@ -12,14 +12,9 @@ namespace platform
         return m_keys_pressed[std::to_underlying(key)];
     }
 
-    bool WindowInput::was_key_typed(const Key key) const
+    std::span<const keystroke> WindowInput::keystrokes() const
     {
-        return m_keys_typed[std::to_underlying(key)];
-    }
-
-    std::u32string_view WindowInput::typed_text() const
-    {
-        return m_typed_text;
+        return m_keystrokes;
     }
 
     bool WindowInput::is_mouse_button_down(const MouseButton button) const
@@ -45,6 +40,16 @@ namespace platform
     bool WindowInput::has_mouse_position() const
     {
         return m_has_mouse_position;
+    }
+
+    float WindowInput::display_scale() const
+    {
+        return m_display_scale;
+    }
+
+    void WindowInput::set_display_scale(const float scale)
+    {
+        m_display_scale = scale;
     }
 
     int WindowInput::mouse_x() const
@@ -83,7 +88,8 @@ namespace platform
         {
             // A key already down is repeating.
             m_keys_pressed[virtual_key] = m_keys_pressed[virtual_key] || !m_keys_down[virtual_key];
-            m_keys_typed[virtual_key]   = true;
+
+            m_keystrokes.emplace_back(static_cast<Key>(virtual_key));
         }
 
         m_keys_down[virtual_key] = down;
@@ -121,7 +127,7 @@ namespace platform
 
         if (character >= FIRST_PRINTABLE && character != DELETE_CHARACTER)
         {
-            m_typed_text.push_back(character);
+            m_keystrokes.emplace_back(character);
         }
     }
 
@@ -158,7 +164,8 @@ namespace platform
     void WindowInput::consume_key_press(const Key key)
     {
         m_keys_pressed[std::to_underlying(key)] = false;
-        m_keys_typed[std::to_underlying(key)]   = false;
+
+        std::erase(m_keystrokes, keystroke { key });
     }
 
     void WindowInput::begin_frame()
@@ -172,8 +179,7 @@ namespace platform
 
         m_mouse_buttons_pressed.fill(false);
         m_keys_pressed.fill(false);
-        m_keys_typed.fill(false);
-        m_typed_text.clear();
+        m_keystrokes.clear();
     }
 
     void WindowInput::release_all()

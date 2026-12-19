@@ -1,11 +1,19 @@
 #include "glyph_rasterizer.hpp"
 
+#include "fingerprint.hpp"
+
 // A curve whose control point pulls it less than this far (squared, in pixels) from a straight line is drawn
 // as one.
 constexpr float STRAIGHT_ENOUGH = 0.333f;
 
 // More is smoother but slower. 3 keeps every line within about a tenth of a pixel of the curve.
 constexpr float CURVE_TOLERANCE = 3.0f;
+
+void GlyphRasterizer::add_settings(Fingerprint& fingerprint)
+{
+    fingerprint.add(STRAIGHT_ENOUGH);
+    fingerprint.add(CURVE_TOLERANCE);
+}
 
 GlyphRasterizer::GlyphRasterizer(const int width, const int height)
     : m_width(width)

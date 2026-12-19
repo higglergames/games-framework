@@ -8,7 +8,7 @@
 #include "graphics/opengl/vertex_array.hpp"
 #include "mathematics/mat4.hpp"
 
-// Draws text flat on the screen, placed in window pixels, as one textured quad per glyph. Use it with the text
+// Draws text flat on the screen, placed in interface pixels (see Control), as one textured quad per glyph. Use it with the text
 // shaders, and a PipelineState with alpha blending and no depth test, after the scene.
 //
 // Text is gathered over the frame with add() and drawn all at once by draw(), in one draw call for each font,
@@ -31,11 +31,13 @@ public:
     TextRenderer(const TextRenderer&)            = delete;
     TextRenderer& operator=(const TextRenderer&) = delete;
 
-    // The size of the area drawn into, in pixels. Call it when the window changes size.
-    void set_viewport_size(int width, int height);
+    // The size of the area drawn into, in the window's pixels, and the display scale, so everything added is in
+    // interface pixels. Call it when the window changes size or scale. The fonts should be made at the same scale,
+    // so each texel of their atlases covers one pixel of the window.
+    void set_viewport_size(int width, int height, float display_scale);
 
-    // Adds the text with its top left corner at position, in pixels from the window's top left corner, rounded
-    // to whole pixels so the glyphs stay sharp. color is in linear color, like the lit shader's. The layout's
+    // Adds the text with its top left corner at position, in interface pixels from the window's top left corner,
+    // rounded to whole pixels of the window so the glyphs stay sharp. color is in linear color, like the lit shader's. The layout's
     // font must still be there at draw(). Text added later is drawn over text added earlier.
     void add(const TextLayout& layout, const core::vec2& position, const core::rgb& color);
 
@@ -77,8 +79,11 @@ private:
 
     const OpenGLFunctions& m_opengl;
 
-    // From window pixels to the screen, set by set_viewport_size.
+    // From interface pixels to the screen, set by set_viewport_size.
     math::mat4 m_projection;
+
+    // How many of the window's pixels an interface pixel is, to round text to the window's pixels.
+    float m_display_scale { 1.0f };
 
     // What has been added since the last draw.
     std::vector<text_vertex> m_vertices;

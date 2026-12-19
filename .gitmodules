@@ -1,15 +1,20 @@
 [submodule "modules/platforms"]
 	path = modules/platforms
 	url = https://github.com/higglergames/platforms-module.git
+	branch = 0.0.1
 [submodule "modules/graphics"]
 	path = modules/graphics
 	url = https://github.com/higglergames/graphics-module.git
+	branch = 0.0.1
 [submodule "modules/mathematics"]
 	path = modules/mathematics
 	url = https://github.com/higglergames/mathematics-module.git
+	branch = 0.0.1
 [submodule "modules/resources"]
 	path = modules/resources
 	url = https://github.com/higglergames/resources-module.git
+	branch = 0.0.1
 [submodule "modules/physics"]
 	path = modules/physics
 	url = https://github.com/higglergames/physics-module.git
+	branch = 0.0.1

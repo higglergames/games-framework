@@ -16,6 +16,24 @@ Model::object::object(std::string name, const math::aabb& bounds)
 {
 }
 
+void Model::object::add_part(const Geometry& geometry, const material& surface)
+{
+    parts.emplace_back(geometry, surface);
+
+    const std::vector<vertex>&        vertices = geometry.vertices();
+    const std::vector<std::uint32_t>& indices  = geometry.indices();
+
+    triangles.reserve(triangles.size() + indices.size() / 3 * 3);
+
+    for (std::size_t first = 0; first + 2 < indices.size(); first += 3)
+    {
+        for (std::size_t corner = first; corner < first + 3; ++corner)
+        {
+            triangles.push_back(vertices.at(indices[corner]).position);
+        }
+    }
+}
+
 Model::Model(const std::filesystem::path& path)
 {
     const ObjFile obj { TextFile { path } };
@@ -37,7 +55,7 @@ Model::Model(const std::filesystem::path& path)
         {
             const auto found = materials.find(obj_part.material_name);
 
-            model_object.parts.emplace_back(obj_part.geometry, found != materials.end() ? found->second : material { });
+            model_object.add_part(obj_part.geometry, found != materials.end() ? found->second : material { });
         }
     }
 }
@@ -59,11 +77,11 @@ Model::Model(std::string object_name, const std::span<const made_part> parts)
         }
     }
 
-    object& model_object = m_objects.emplace_back(std::move(object_name), bounds.value_or(math::aabb { }));
+    object& model_object = m_objects.emplace_back(std::move(object_name), bounds.value_or(math::aabb { .minimum = { }, .maximum = { } }));
 
     for (const made_part& made : parts)
     {
-        model_object.parts.emplace_back(made.geometry, made.surface);
+        model_object.add_part(made.geometry, made.surface);
     }
 }
 

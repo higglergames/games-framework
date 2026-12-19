@@ -14,9 +14,14 @@ namespace behaviour
             return NodeStatus::Failure;
         }
 
-        m_time += elapsed;
+        // A time that isn't a number would make every later comparison with the tree's time false, stopping its
+        // waits and cooldowns for good, and a negative one would turn its time back. Either is a caller's mistake,
+        // so the tick goes on as if no time had passed.
+        const std::chrono::duration<float> step = std::isfinite(elapsed.count()) && elapsed.count() > 0.0f ? elapsed : std::chrono::duration<float>::zero();
 
-        return m_root->tick({ .blackboard = m_blackboard, .elapsed = elapsed, .time = m_time });
+        m_time += step;
+
+        return m_root->tick({ .blackboard = m_blackboard, .elapsed = step, .time = m_time });
     }
 
     void Tree::abort()

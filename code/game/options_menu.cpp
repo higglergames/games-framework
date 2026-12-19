@@ -57,11 +57,10 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     add_volume_row(VOLUME_NAMES[0], audio.volume(), [this](const float volume) { m_audio.set_volume(volume); });
     add_volume_row(VOLUME_NAMES[1], audio.music_volume(), [this](const float volume) { m_audio.set_music_volume(volume); });
 
-    add_volume_row(VOLUME_NAMES[2], audio.sound_volume(), [this](const float volume)
-    {
-        m_audio.set_sound_volume(volume);
-        play(m_settings.click_sound);
-    });
+    Slider& effects_slider = add_volume_row(VOLUME_NAMES[2], audio.sound_volume(), [this](const float volume) { m_audio.set_sound_volume(volume); });
+
+    // To hear how loud effects are now. Only when it moves, not when the row is made.
+    effects_slider.on_change([this](float) { play(m_settings.click_sound); });
 
     m_fullscreen_checkbox = &m_panel.add<Checkbox>(Checkbox::settings { .label = "Fullscreen", .checked = settings.fullscreen }, style.checkbox);
     m_fullscreen_checkbox->on_click([this] { play(m_settings.toggle_sound); });
@@ -178,7 +177,7 @@ void OptionsMenu::draw_text(TextRenderer& renderer) const
     }
 }
 
-void OptionsMenu::add_volume_row(const std::string_view name, const float volume, std::function<void(float)> change)
+Slider& OptionsMenu::add_volume_row(const std::string_view name, const float volume, std::function<void(float)> set)
 {
     LayoutGroup& row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .alignment = LayoutAlignment::Centre, .spacing = 16.0f });
 
@@ -198,11 +197,15 @@ void OptionsMenu::add_volume_row(const std::string_view name, const float volume
 
     show_value(added);
 
-    added.slider->on_change([added, change = std::move(change)](const float value)
+    set(added.slider->value());
+
+    added.slider->on_change([added, set = std::move(set)](const float value)
     {
-        change(value);
+        set(value);
         show_value(added);
     });
+
+    return *added.slider;
 }
 
 void OptionsMenu::show_value(const volume_row& row)

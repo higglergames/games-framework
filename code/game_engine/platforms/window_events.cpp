@@ -12,8 +12,7 @@ namespace platform
         m_width  = client_rect.right - client_rect.left;
         m_height = client_rect.bottom - client_rect.top;
 
-        m_reported_width  = m_width;
-        m_reported_height = m_height;
+        m_input.set_display_scale(display_scale(GetDpiForWindow(m_window)));
 
         // Store this instance on the window so the static procedure can forward messages to it.
         SetWindowLongPtrW(m_window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
@@ -30,6 +29,21 @@ namespace platform
     {
         m_input.begin_frame();
 
+        dispatch_messages();
+
+        // Some drivers return from SwapBuffers at once while the window is minimized, so drawing on would keep a
+        // core busy. Restoring it sends messages, as does closing it from the taskbar.
+        while (IsIconic(m_window) && !m_close_requested)
+        {
+            WaitMessage();
+            dispatch_messages();
+        }
+
+        return !m_close_requested;
+    }
+
+    void WindowEvents::dispatch_messages()
+    {
         MSG message { };
 
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
@@ -37,24 +51,11 @@ namespace platform
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
-
-        // Against the size reported last, not only the messages handled here, since the window can also change
-        // size between calls, such as when the app switches it to fullscreen.
-        m_resized         = m_width != m_reported_width || m_height != m_reported_height;
-        m_reported_width  = m_width;
-        m_reported_height = m_height;
-
-        return !m_close_requested;
     }
 
     void WindowEvents::request_close()
     {
         m_close_requested = true;
-    }
-
-    bool WindowEvents::was_resized() const
-    {
-        return m_resized;
     }
 
     int WindowEvents::width() const
@@ -125,6 +126,9 @@ namespace platform
             // its monitor, so it stays as it is.
             case WM_DPICHANGED:
             {
+                // Before the window is resized for it, so the new size comes with the new scale. Both halves of
+                // w_param hold the new DPI.
+                m_input.set_display_scale(display_scale(LOWORD(w_param)));
                 if ((GetWindowLongPtrW(m_window, GWL_STYLE) & WS_CAPTION) != 0)
                 {
                     const RECT& suggested = *reinterpret_cast<const RECT*>(l_param);
@@ -222,5 +226,10 @@ namespace platform
             default:
                 return DefWindowProcW(m_window, message, w_param, l_param);
         }
+    }
+
+    float WindowEvents::display_scale(const UINT dpi)
+    {
+        return dpi > 0 ? static_cast<float>(dpi) / static_cast<float>(USER_DEFAULT_SCREEN_DPI) : 1.0f;
     }
 }

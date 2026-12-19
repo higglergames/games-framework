@@ -7,7 +7,8 @@
 #include "graphics/opengl/vertex_array.hpp"
 #include "mathematics/mat4.hpp"
 
-// Draws sprites from SpriteAtlases flat on the screen, placed in window pixels, as one textured quad each. Use it
+// Draws sprites from SpriteAtlases flat on the screen, placed in interface pixels (see Control), as one textured
+// quad each. A sprite is drawn display scale times its size in the atlas, so at 150% and more it is stretched. Use it
 // with the sprite shaders, and a PipelineState with alpha blending and no depth test.
 //
 // Sprites are gathered with add() and add_sliced() and drawn all at once by draw(), in one draw call for each run
@@ -57,8 +58,9 @@ public:
     SpriteRenderer(const SpriteRenderer&)            = delete;
     SpriteRenderer& operator=(const SpriteRenderer&) = delete;
 
-    // The size of the area drawn into, in pixels. Call it when the window changes size.
-    void set_viewport_size(int width, int height);
+    // The size of the area drawn into, in the window's pixels, and the display scale, so everything added is in
+    // interface pixels. Call it when the window changes size or scale.
+    void set_viewport_size(int width, int height, float display_scale);
 
     // Adds one sprite of the atlas. The atlas must still be there at draw().
     void add(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const sprite_placement& placement);
@@ -70,8 +72,8 @@ public:
     // image with rounded corners or a border makes panels and buttons of any size. border is how many pixels
     // the corners reach in from each side of the sprite: its edges between them stretch along the rectangle's
     // sides and its middle both ways. The rectangle's top left corner is at position, in pixels from the
-    // window's top left corner. Rectangles smaller than two borders shrink the corners to fit. Pieces with no
-    // size, such as all but the middle with a border of 0, aren't added.
+    // window's top left corner. Rectangles smaller than two borders shrink the corners to fit. A border below 0
+    // counts as 0. Pieces with no size, such as all but the middle with a border of 0, aren't added.
     void add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const core::vec2& position, const core::vec2& size, float border);
 
     // Draws everything added since the last draw, in the order it was added, and starts over.
@@ -116,7 +118,7 @@ private:
 
     const OpenGLFunctions& m_opengl;
 
-    // From window pixels to the screen, set by set_viewport_size.
+    // From interface pixels to the screen, set by set_viewport_size.
     math::mat4 m_projection;
 
     // What has been added since the last draw.

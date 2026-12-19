@@ -93,11 +93,21 @@ namespace
             return value;
         }
 
+        // Red, green and blue, as Kd and Ks hold. The MTL format lets green and blue be left out, for a grey
+        // whose three are the red.
         [[nodiscard]] core::rgb take_color(std::string_view& text) const
         {
-            const math::vec3 values = take_vec3(text);
+            const float red = parse_float(take_word(text));
 
-            return { values.x, values.y, values.z };
+            if (trim(text).empty())
+            {
+                return { red, red, red };
+            }
+
+            const float green = parse_float(take_word(text));
+            const float blue  = parse_float(take_word(text));
+
+            return { red, green, blue };
         }
 
         // Pointers into an unordered_map stay valid when more materials are added.

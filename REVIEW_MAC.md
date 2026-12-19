@@ -12,7 +12,6 @@ Every finding has an ID: `M` for this Mac review, then the area, then a number. 
 | Application loop | `LOOP` |
 | Platform and OpenGL layer | `GL` |
 | File formats, decoders and rasterizer | `FMT` |
-| UI, text, sprites and animation | `UI` |
 
 ## Overall
 
@@ -38,14 +37,10 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-BLD-02` | The C++ standard is only set in the preset. Configuring without it falls back to the compiler's default, and `<print>`, `<format>` and `std::ranges::contains` then fail to compile. (`CMakePresets.json`) | Put `target_compile_features(games-framework PRIVATE cxx_std_23)` on the target, and keep the preset for the build folder only. |
-| `M-BLD-04` | The project is Windows-only, but CMake doesn't say so. `target_link_libraries(... user32 gdi32 opengl32 ...)` is unconditional, so a configure on macOS or Linux fails at link time with an unclear error. (`code/CMakeLists.txt`) | Guard it with `if(WIN32)`, or fail early with `message(FATAL_ERROR ...)`. |
-| `M-BLD-07` | No branch is named for any submodule, so `git submodule update --remote` follows each one's `main`, not `0.0.1`. Clones still check out the pinned commits. (`.gitmodules`) | If they should track `0.0.1`, run `git submodule set-branch --branch 0.0.1 <path>`. |
-| `M-BLD-08` | It adds `platforms`, `graphics` and `mathematics` but not `physics` or `resources`. `resources` has no `CMakeLists.txt` at all. (`modules/CMakeLists.txt`) | Add them, or say why they are left out. |
 | `M-BLD-09` | Empty scaffolding: `graphics/core`, `graphics/opengl`, `graphics/vulkan`, `platforms/core` and `platforms/{windows,macos,linux}` are empty, while the real platform and graphics code lives in `code/`. The layout suggests a structure the code doesn't have. (`modules/`) | Move the code into its modules, or drop the empty folders until they hold something. |
 | `M-BLD-10` | The maths is split in two: the module holds only `core::rgb`, while `vec2`, `vec3`, `mat4`, `aabb` and `ray` live under `math::` in `code/`. (`mathematics-module`, `code/mathematics`) | Put them together under one namespace. |
 | `M-BLD-12` | Namespaces are inconsistent: `behaviour::`, `math::` and `platform::` exist, but every other class sits in the global namespace. (everywhere) | Pick one framework namespace. |
 | `M-BLD-13` | The precompiled header holds every std header, and no source file includes what it uses. Each header should still compile on its own, which matters once code moves into the submodules. (`code/headers.hpp`) | Keep the PCH, but add the real includes. |
-| `M-BLD-14` | Stray leading spaces on several lines, for example `          cmake_minimum_required`. (`CMakeLists.txt`, `code/CMakeLists.txt`, `modules/mathematics/*/CMakeLists.txt`) | Remove them. |
 | `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:15`, `main.cpp:377`) | Guard it, for example Debug only or a CMake option. |
 | `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
@@ -53,10 +48,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-04` | The frame delta is never clamped. Dragging or resizing the window runs a modal loop inside `DispatchMessageW`, so one frame can last seconds: a looping showcase jumps, and a non-looping one ends the app. (`main.cpp:501`, `:515`) | Clamp it, for example `std::min(frame_seconds, 0.1f)`. |
-| `M-LOOP-06` | The loop busy-spins while minimised. `SIZE_MINIMIZED` is ignored and rendering continues with no swap interval. On many drivers `SwapBuffers` returns immediately when minimised, so one core stays at 100%. (`window_events.cpp:106`) | When `IsIconic`, wait on messages (`WaitMessage`). |
 | `M-LOOP-07` | `main()` is one 700-line function. (`main.cpp:61-761`) | Cut out `load_program` (`:94-150`), `build_star_panel` (`:224-315`), `handle_star_panel_events` (`:550-584`), `update_selection_and_gizmo` (`:586-620`), `render_scene` (`:622-665`) and `render_overlay` (`:667-743`). Gather the loose demo state (`:214-222`) into one struct. |
-| `M-LOOP-09` | The loop reads its inputs piecemeal. An `input` alias appears halfway (`:498`) while earlier lines call `window_manager.input()`, and `steady_clock::now()` is read three times per frame. (`main.cpp:491-500`) | Take one `input` and one `now` at the top of the iteration. |
 
 ## 3. Platform and OpenGL layer
 
@@ -82,18 +74,5 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-FMT-03` | `utf8::decode` accepts overlong forms, surrogates and values above U+10FFFF, although the header promises U+FFFD. `"\xC0\xAF"` decodes to `/`. `encode` rejects the same values, so a round trip changes text silently. (`utf8.cpp:24-63`) | Reject values below the minimum for their length, D800–DFFF, and above 0x10FFFF. |
 | `M-FMT-04` | OBJ smooth normals are averaged per `PartBuilder` (object plus material), so a model without `vn` and with two materials gets a hard seam along the material border. (`obj_file.cpp:58-96`, `257`) | Average across the whole object, or document it. |
 | `M-FMT-05` | The RGBA buffer is sized from IHDR before the decompressed size is checked. A 100-byte PNG claiming 16384×16384 allocates 1 GiB, then throws. (`png_file.cpp:410-412`) | Compare the expected size first. |
-| `M-FMT-06` | Inflate has no output cap, so a zip bomb works, and the `bad_alloc` escapes every `catch (const std::runtime_error&)` in `png_file.cpp` and the atlas cache fallbacks. (`zlib.cpp:252-270`, `692`) | Add a maximum output size (PNG knows it exactly; zTXt can use a sane limit) and reserve it. |
 | `M-FMT-07` | Format 12 cmap groups expand one character at a time with no range or overlap check, so a few thousand groups spanning 0..0x10FFFF effectively hang the loader. Format 4 is similar. (`ttf_file.cpp:628-637`, `666-700`) | Reject bad groups, or cap the number of mapped characters. |
 | `M-FMT-09` | Every table in the directory is bounds-checked up front, so a truncated table the parser never reads, such as `DSIG`, fails the font. (`ttf_file.cpp:116`) | Bounds-check only the tables that are read. |
-| `M-FMT-11` | `#` is a comment anywhere on a line, which truncates `usemtl Material#1` and `mtllib my#lib.mtl`. (`line_parser.cpp:20`) | Treat `#` as a comment only at the start of a line or after whitespace. |
-| `M-FMT-12` | A UTF-8 BOM isn't stripped. In an OBJ that starts with one, the first `v` is dropped, so every later positive index is off by one. (`line_parser.cpp:10-24`) | Strip the BOM. |
-| `M-FMT-13` | `Kd` and `Ks` require exactly three numbers, but MTL allows one (g and b default to r), so `Kd 0.8` fails the file. (`mtl_file.cpp:46-55`, `74-79`) | Accept one value. |
-
-## 5. UI, text, sprites and animation
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `M-UI-03` | `sprites_per_draw = 0` creates a zero-size buffer (a GL error), then loops forever with `first += 0`. `TextRenderer` clamps the same setting (`text_renderer.cpp:26`). (`sprite_renderer.cpp:19`, `154-163`, `:95`) | Clamp it to at least 1, and clamp `border >= 0` in `draw_sliced`. |
-| `M-UI-07` | The `.png` check is case-sensitive: on Windows `Heart.PNG` is skipped silently, and the later `find("heart")` throws. (`sprite_atlas.cpp:261`) | Compare case-insensitively. |
-| `M-UI-08` | `TextField` replays keys out of order: all typed text first, then Backspace, Delete and arrows. On a slow frame, Backspace then "x" deletes the "x". (`text_field.cpp:167-210`) | Have `WindowInput` keep one ordered list of edit events. |
-| `M-UI-21` | Misleading comments: `ELASTIC_PERIOD` is a frequency factor (2π/3), not a duration; a layout can make a control smaller across, not only "this size, or more"; "On whole pixels" is only true across, so fractional padding blurs nine-sliced edges; groups own controls through `unique_ptr`, not by address. (`easing.cpp:11`, `control.hpp:24`, `layout_group.cpp:55`, `control.hpp:18`) | Fix the comments. |
