@@ -12,6 +12,10 @@ namespace
 
     // Volumes move in steps of 5%.
     constexpr float VOLUME_STEP = 0.05f;
+
+    // The least time between two of the effects volume's clicks. A drag moves it a step most frames, and a click
+    // each time would pile up voices.
+    constexpr std::chrono::duration<float> EFFECTS_CLICK_INTERVAL { 0.15f };
 }
 
 OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& settings)
@@ -21,13 +25,14 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     , m_panel
     {
         {
-            .direction  = LayoutDirection::Vertical,
-            .alignment  = LayoutAlignment::Centre,
-            .spacing    = 12.0f,
-            .padding    = { 24.0f, 20.0f },
-            .atlas      = style.atlas,
-            .background = style.panel,
-            .border     = style.panel_border
+            .direction      = LayoutDirection::Vertical,
+            .alignment      = LayoutAlignment::Centre,
+            .spacing        = 12.0f,
+            .padding        = { 24.0f, 20.0f },
+            .atlas          = style.atlas,
+            .background     = style.panel,
+            .border         = style.panel_border,
+            .keyboard_focus = true
         }
     }
 {
@@ -59,8 +64,8 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
 
     Slider& effects_slider = add_volume_row(VOLUME_NAMES[2], audio.sound_volume(), [this](const float volume) { m_audio.set_sound_volume(volume); });
 
-    // To hear how loud effects are now. Only when it moves, not when the row is made.
-    effects_slider.on_change([this](float) { play(m_settings.click_sound); });
+    // To hear how loud effects are now. Only when it moves, not when the row is made, and played by update.
+    effects_slider.on_change([this](float) { m_effects_click_wanted = true; });
 
     m_fullscreen_checkbox = &m_panel.add<Checkbox>(Checkbox::settings { .label = "Fullscreen", .checked = settings.fullscreen }, style.checkbox);
     m_fullscreen_checkbox->on_click([this] { play(m_settings.toggle_sound); });
@@ -77,19 +82,27 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
 }
 
 // Opening and closing let go of the mouse, so a button still held down when the menu closed doesn't click when it
-// opens again.
+// opens again. The panel is placed at once, so a frame drawn before the next update, such as when a button's action
+// opens the menu, shows it in place.
 void OptionsMenu::open()
 {
     m_open = true;
     m_panel.cancel_input();
 
     m_arranged_for.reset();
+
+    if (m_window_size)
+    {
+        place_panel(*m_window_size);
+    }
 }
 
 void OptionsMenu::close()
 {
     m_open = false;
     m_panel.cancel_input();
+
+    m_effects_click_wanted = false;
 }
 
 bool OptionsMenu::is_open() const
@@ -100,24 +113,33 @@ bool OptionsMenu::is_open() const
 void OptionsMenu::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed, const core::vec2& window_size)
 {
     m_quit_requested = false;
+    m_window_size    = window_size;
 
     if (!m_open)
     {
         return;
     }
 
-    // In the middle, on whole pixels so it stays sharp. Only when it opens or the window changes size: its own
-    // size doesn't change with the values, since their column is as wide as the widest.
+    // Only when it opens or the window changes size: its own size doesn't change with the values, since their
+    // column is as wide as the widest.
     if (!m_arranged_for || m_arranged_for->x != window_size.x || m_arranged_for->y != window_size.y)
     {
-        const core::vec2 size = m_panel.preferred_size();
-
-        m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
-
-        m_arranged_for = window_size;
+        place_panel(window_size);
     }
 
     m_panel.update(input, elapsed);
+
+    // The first change clicks at once, and later ones at most every interval. A change within the interval clicks
+    // when it ends, so the last volume of a drag is always heard.
+    m_since_effects_click += elapsed;
+
+    if (m_effects_click_wanted && m_since_effects_click >= EFFECTS_CLICK_INTERVAL)
+    {
+        play(m_settings.click_sound);
+
+        m_effects_click_wanted = false;
+        m_since_effects_click  = { };
+    }
 
     if (m_back_button->clicked())
     {
@@ -127,6 +149,16 @@ void OptionsMenu::update(const platform::WindowInput& input, const std::chrono::
     m_quit_requested = m_quit_button->clicked();
 }
 
+void OptionsMenu::place_panel(const core::vec2& window_size)
+{
+    // In the middle, on whole pixels so it stays sharp.
+    const core::vec2 size = m_panel.preferred_size();
+
+    m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
+
+    m_arranged_for = window_size;
+}
+
 bool OptionsMenu::quit_requested() const
 {
     return m_quit_requested;
@@ -134,7 +166,7 @@ bool OptionsMenu::quit_requested() const
 
 bool OptionsMenu::fullscreen_toggled() const
 {
-    return m_open && m_fullscreen_checkbox->toggled();
+    return m_fullscreen_checkbox->toggled();
 }
 
 bool OptionsMenu::fullscreen() const

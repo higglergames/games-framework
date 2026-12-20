@@ -11,10 +11,11 @@
 // Sizes are in ems, the font's size: drawn 32 pixels high, a font has 32 pixels to the em. y goes up from the
 // baseline, and x goes right from the pen's position.
 //
-// It reads the cmap (format 4 or 12), head, hhea, hmtx, loca, glyf and maxp tables, including glyphs made of
-// other glyphs, such as letters with accents. A glyph's outline is read when it is asked for, so a font with tens
-// of thousands of glyphs costs only the ones used, and a broken glyph is only warned about if it is used. Fonts with CFF outlines (most .otf files) and font collections
-// (.ttc) aren't supported. Kerning and the hinting instructions are skipped for now.
+// It reads the cmap (format 4 or 12, Unicode, or a symbol font's map), head, hhea, hmtx, loca, glyf and maxp
+// tables, including glyphs made of other glyphs, such as letters with accents. A glyph's outline is read when it is
+// asked for, so a font with tens of thousands of glyphs costs only the ones used, and a broken glyph is only warned
+// about if it is used. Fonts with CFF outlines (most .otf files) and font collections (.ttc) aren't supported.
+// Kerning and the hinting instructions are skipped for now.
 class TtfFile
 {
 public:
@@ -22,9 +23,9 @@ public:
     // straight piece has its control point halfway between start and end.
     struct curve
     {
-        core::vec2 start;
-        core::vec2 control;
-        core::vec2 end;
+        core::vec2 start   { };
+        core::vec2 control { };
+        core::vec2 end     { };
     };
 
     struct glyph

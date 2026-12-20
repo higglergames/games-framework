@@ -3,6 +3,7 @@
 #include "mtl_file.hpp"
 #include "obj_file.hpp"
 #include "text_file.hpp"
+#include "utf8.hpp"
 
 Model::part::part(const Geometry& geometry, const material& surface)
     : mesh(geometry)
@@ -40,11 +41,20 @@ Model::Model(const std::filesystem::path& path)
 
     std::unordered_map<std::string, material> materials;
 
+    // A material library that is missing or broken only loses its materials, with a warning: the model still
+    // loads, and the parts that use them get the default material.
     for (const std::filesystem::path& library : obj.material_libraries())
     {
-        const MtlFile mtl { TextFile { library } };
+        try
+        {
+            const MtlFile mtl { TextFile { library } };
 
-        materials.insert(mtl.materials().begin(), mtl.materials().end());
+            materials.insert(mtl.materials().begin(), mtl.materials().end());
+        }
+        catch (const std::runtime_error& error)
+        {
+            std::println(stderr, "{}: its parts use the default material instead of those in {}: {}", Utf8::from_path(path), Utf8::from_path(library.filename()), error.what());
+        }
     }
 
     for (const ObjFile::object& obj_object : obj.objects())

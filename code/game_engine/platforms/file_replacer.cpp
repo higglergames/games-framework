@@ -1,6 +1,6 @@
 #include "file_replacer.hpp"
 
-#include <windows.h>
+#include "utf8.hpp"
 
 namespace
 {
@@ -91,7 +91,7 @@ namespace platform
 
         if (file.get() == INVALID_HANDLE_VALUE)
         {
-            throw std::runtime_error(std::format("couldn't make {}: {}", m_temporary.string(), last_error()));
+            throw std::runtime_error(std::format("couldn't make {}: {}", Utf8::from_path(m_temporary), last_error()));
         }
 
         std::string_view left = contents;
@@ -103,7 +103,7 @@ namespace platform
 
             if (WriteFile(file.get(), left.data(), size, &written, nullptr) == FALSE || written == 0)
             {
-                throw std::runtime_error(std::format("couldn't write {}: {}", m_temporary.string(), last_error()));
+                throw std::runtime_error(std::format("couldn't write {}: {}", Utf8::from_path(m_temporary), last_error()));
             }
 
             left.remove_prefix(written);
@@ -113,12 +113,12 @@ namespace platform
         // would leave an empty file in place of the settings.
         if (FlushFileBuffers(file.get()) == FALSE)
         {
-            throw std::runtime_error(std::format("couldn't flush {}: {}", m_temporary.string(), last_error()));
+            throw std::runtime_error(std::format("couldn't flush {}: {}", Utf8::from_path(m_temporary), last_error()));
         }
 
         if (!file.close())
         {
-            throw std::runtime_error(std::format("couldn't close {}: {}", m_temporary.string(), last_error()));
+            throw std::runtime_error(std::format("couldn't close {}: {}", Utf8::from_path(m_temporary), last_error()));
         }
     }
 }

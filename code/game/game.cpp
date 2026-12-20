@@ -1,6 +1,7 @@
 #include "game.hpp"
 
 #include "framebuffer.hpp"
+#include "utf8.hpp"
 #include "graphics/opengl/functions.hpp"
 
 namespace
@@ -8,12 +9,17 @@ namespace
     // The longest step the demo moves on by in one frame. A frame can last seconds, such as while the window is
     // dragged or resized, and then the demo slows down for that frame rather than jumping, or ending a showcase.
     constexpr std::chrono::duration<float> LONGEST_FRAME_STEP { 0.1f };
+
+    // The shortest a frame lasts while another app's window is active, about 20 frames a second. The window still
+    // shows, so the game draws on, only no faster than anyone needs to see it.
+    constexpr std::chrono::milliseconds BACKGROUND_FRAME_TIME { 50 };
 }
 
-Game::Game(const std::filesystem::path& app_directory, const bool showcase)
+Game::Game(const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, const bool showcase)
     : m_app_directory(app_directory)
+    , m_user_directory(user_directory)
     , m_showcase(showcase)
-    , m_settings(app_directory / "settings.txt")
+    , m_settings(user_directory / "settings.txt")
     , m_window_manager
     {
         {
@@ -60,7 +66,7 @@ void Game::run()
         }
     };
 
-    Demo demo { m_opengl, audio, m_app_directory, m_window_manager.input().display_scale(), m_window_manager.window().fullscreen(), m_showcase };
+    Demo demo { m_opengl, audio, m_app_directory, m_user_directory, m_window_manager.input().display_scale(), m_window_manager.window().fullscreen(), m_showcase };
 
     // Everything is loaded, so the splash screen can fade out into the demo once it has been up long enough. The
     // music starts under the logo.
@@ -92,7 +98,7 @@ bool Game::fade_in_splash()
 {
     while (m_splash.phase() == SplashPhase::FadingIn)
     {
-        if (!m_window_manager.events().process())
+        if (!m_window_manager.events().process(BACKGROUND_FRAME_TIME))
         {
             return false;
         }
@@ -108,7 +114,7 @@ bool Game::fade_in_splash()
     return true;
 }
 
-void Game::loop(Demo& demo, const Audio& audio)
+void Game::loop(Demo& demo, Audio& audio)
 {
     const platform::WindowEvents& events = m_window_manager.events();
 
@@ -120,8 +126,11 @@ void Game::loop(Demo& demo, const Audio& audio)
     // The fullscreen the menu's checkbox asked for, which the window switches to at the start of the next frame.
     std::optional<bool> requested_fullscreen;
 
-    while (m_window_manager.events().process())
+    while (m_window_manager.events().process(BACKGROUND_FRAME_TIME))
     {
+        // Silent while another app's window is active, without changing the volumes the player chose.
+        audio.set_muted(!events.active());
+
         // Read once, so everything in the frame agrees on when it is.
         const std::chrono::steady_clock::time_point now     = std::chrono::steady_clock::now();
         const std::chrono::duration<float>          elapsed = next_frame_time(now);
@@ -240,12 +249,20 @@ void Game::draw_splash()
 void Game::set_fullscreen(Demo& demo, const Audio& audio, const bool fullscreen)
 {
     m_window_manager.window().set_fullscreen(fullscreen);
-    demo.set_fullscreen(fullscreen);
+
+    // As the window is, which isn't what was asked for when the switch failed.
+    demo.set_fullscreen(m_window_manager.window().fullscreen());
     save_settings(audio);
 }
 
 void Game::save_settings(const Audio& audio)
 {
+    // The showcase is a demo reel, so going fullscreen to record it doesn't change how the app next starts.
+    if (m_showcase)
+    {
+        return;
+    }
+
     m_settings.set_float("volume.master", audio.volume());
     m_settings.set_float("volume.effects", audio.sound_volume());
     m_settings.set_float("volume.music", audio.music_volume());
@@ -253,7 +270,7 @@ void Game::save_settings(const Audio& audio)
 
     if (m_settings.save())
     {
-        std::println("Saved the settings to {}", m_settings.path().string());
+        std::println("Saved the settings to {}", Utf8::from_path(m_settings.path()));
     }
 }
 

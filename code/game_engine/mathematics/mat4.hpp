@@ -39,10 +39,14 @@ namespace math
         // The matrix that undoes this one, for any mix of moves, rotations and scalings by factors other than 0.
         // Nothing if there isn't one: when the matrix flattens space, such as a scaling by 0, or so nearly that the
         // result would be mostly rounding error or not finite. Meant for matrices without perspective.
-        [[nodiscard]] std::optional<mat4> inverse() const;
+        // INFO nothing calls it yet. It is kept, as inverses are common in an engine, such as for picking or
+        // world-to-object space.
+        [[nodiscard, maybe_unused]] std::optional<mat4> inverse() const;
 
         // The matrix with its rows and columns swapped.
-        [[nodiscard]] mat4 transpose() const;
+        // INFO nothing calls it yet. It is kept, as transposes are common in an engine, such as for the normal
+        // matrix of a general transform.
+        [[nodiscard, maybe_unused]] mat4 transpose() const;
 
         // The matrix that turns normals with the surfaces this one moves, which keeps them at right angles to
         // their surface when the scaling differs along the axes. It points them the way the inverse transpose of

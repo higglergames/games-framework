@@ -43,19 +43,22 @@ StarDemo::StarDemo(const style& style, const sounds& sounds)
         *style.atlas,
         { &m_star, &m_coin, &m_gem },
         {
-            .velocity_minimum = { -140.0f, -380.0f },
-            .velocity_maximum = {   10.0f, -260.0f },
-            .spin_minimum     = -4.0f,
-            .spin_maximum     =  4.0f,
-            .scale_minimum    = 0.25f,
-            .scale_maximum    = 0.45f,
-            .gravity          = 700.0f,
-            .drag             = 0.5f,
-            .rate             = 6.0f,
-            .lifetime         = 4.0f,
-            .rest_time        = 1.0f,
-            .fade_time        = 0.6f,
-            .floor            = [this](float)
+            .flight =
+            {
+                .velocity_minimum = { -140.0f, -380.0f },
+                .velocity_maximum = {   10.0f, -260.0f },
+                .spin_minimum     = -4.0f,
+                .spin_maximum     =  4.0f,
+                .drag             = 0.5f,
+                .rate             = 6.0f,
+                .lifetime         = 4.0f,
+                .rest_time        = 1.0f,
+                .fade_time        = 0.6f
+            },
+            .scale_minimum = 0.25f,
+            .scale_maximum = 0.45f,
+            .gravity       = 700.0f,
+            .floor         = [this](float)
             {
                 return m_window_size.y;
             }

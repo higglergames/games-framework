@@ -1,24 +1,12 @@
 #version 460 core
+#extension GL_GOOGLE_include_directive : require
 
 layout(location = 0) in vec3 in_position;
 
-layout(std140, binding = MODEL_BLOCK) uniform Model
-{
-    mat4 model;
-    mat4 normal_matrix;
-};
+#include "model.glsl"
 
 // Only the light's view is used here.
-layout(std140, binding = LIGHT_BLOCK) uniform Light
-{
-    mat4  view_projection;
-    vec3  direction;
-    float intensity;
-    vec3  color;
-    float ambient;
-    float shadow_normal_offset;
-    float shadow_bias;
-} light;
+#include "light.glsl"
 
 void main()
 {

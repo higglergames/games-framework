@@ -1,4 +1,7 @@
 #version 460 core
+#extension GL_GOOGLE_include_directive : require
+
+#include "srgb.glsl"
 
 layout(location = 0) in vec2 in_texture_coordinate;
 
@@ -27,5 +30,6 @@ void main()
         color *= texture(logo, in_texture_coordinate);
     }
 
-    out_color = color;
+    // In sRGB, for blending in sRGB.
+    out_color = vec4(linear_to_srgb(color.rgb), color.a);
 }

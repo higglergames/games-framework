@@ -5,8 +5,9 @@ constexpr float REST_LIFT = 0.001f;
 
 ParticleSystem::ParticleSystem(const Model& model, settings settings, const std::uint32_t seed)
     : m_model(model)
-    , m_settings(std::move(settings))
-    , m_random(seed)
+    , m_flight(std::move(settings.flight), seed)
+    , m_gravity(settings.gravity)
+    , m_floor(std::move(settings.floor))
 {
     if (m_model.objects().empty())
     {
@@ -16,70 +17,51 @@ ParticleSystem::ParticleSystem(const Model& model, settings settings, const std:
 
 void ParticleSystem::set_position(const math::vec3& position)
 {
-    m_position = position;
+    m_flight.set_position(position);
 }
 
 void ParticleSystem::emit(const int count)
 {
-    start(count);
+    m_flight.emit(count, [this] { return next_look(); });
 }
 
 void ParticleSystem::clear()
 {
-    m_particles.clear();
-    m_due = 0.0f;
+    m_flight.clear();
 }
 
 void ParticleSystem::update(const std::chrono::duration<float> elapsed)
 {
-    const float seconds = elapsed.count();
-    const float kept    = std::max(0.0f, 1.0f - m_settings.drag * seconds);
+    m_flight.update(elapsed.count(), math::vec3 { 0.0f, -m_gravity, 0.0f }, [this] { return next_look(); }, [this](particle& particle) { land(particle); });
+}
 
-    for (particle& particle : m_particles)
+ParticleSystem::look ParticleSystem::next_look()
+{
+    const std::deque<Model::object>& objects = m_model.objects();
+    const Model::object&             object  = objects[m_next_object];
+
+    m_next_object = (m_next_object + 1) % objects.size();
+
+    return { .object = &object, .axis = random_axis() };
+}
+
+void ParticleSystem::land(particle& particle) const
+{
+    if (!m_floor || particle.velocity.y >= 0.0f)
     {
-        particle.age += seconds;
-
-        if (particle.resting)
-        {
-            particle.rest_age += seconds;
-
-            continue;
-        }
-
-        particle.velocity    = particle.velocity * kept;
-        particle.velocity.y -= m_settings.gravity * seconds;
-        particle.position    = particle.position + particle.velocity * seconds;
-        particle.angle      += particle.spin * seconds;
-
-        if (!m_settings.floor || particle.velocity.y >= 0.0f)
-        {
-            continue;
-        }
-
-        // Laid flat, the centre of its box is half the box's height above its bottom.
-        const float rest_height = m_settings.floor(particle.position.x, particle.position.z) + particle.object->bounds.size().y * 0.5f + REST_LIFT;
-
-        if (particle.position.y <= rest_height)
-        {
-            particle.position.y = rest_height;
-            particle.velocity   = { 0.0f, 0.0f, 0.0f };
-            particle.angle      = 0.0f;
-            particle.resting    = true;
-        }
+        return;
     }
 
-    std::erase_if(m_particles, [this](const particle& particle)
+    // Laid flat, the centre of its box is half the box's height above its bottom.
+    const float rest_height = m_floor(particle.position.x, particle.position.z) + particle.look.object->bounds.size().y * 0.5f + REST_LIFT;
+
+    if (particle.position.y <= rest_height)
     {
-        return particle.age >= m_settings.lifetime || particle.rest_age >= m_settings.rest_time;
-    });
-
-    m_due += m_settings.rate * seconds;
-
-    const float due = std::floor(m_due);
-
-    m_due -= due;
-
-    start(static_cast<int>(due));
+        particle.position.y = rest_height;
+        particle.velocity   = { 0.0f, 0.0f, 0.0f };
+        particle.angle      = 0.0f;
+        particle.resting    = true;
+    }
 }
 
 void ParticleSystem::warm_up(const std::chrono::duration<float> time)
@@ -94,116 +76,98 @@ void ParticleSystem::warm_up(const std::chrono::duration<float> time)
 
 std::size_t ParticleSystem::count() const
 {
-    return m_particles.size();
+    return m_flight.count();
 }
 
-void ParticleSystem::draw_solid(Renderer& renderer) const
+void ParticleSystem::draw_solid(Renderer& renderer)
 {
-    for (const particle& particle : m_particles)
+    for (const Model::object& object : m_model.objects())
     {
-        draw(renderer, particle, false);
-    }
-}
+        // A piece fading out is drawn see-through instead.
+        m_instances.clear();
 
-void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera) const
-{
-    std::vector<const particle*> see_through;
-
-    for (const particle& particle : m_particles)
-    {
-        const bool fading = visibility(particle) < 1.0f;
-
-        if (fading || std::ranges::any_of(particle.object->parts, [](const Model::part& part) { return part.surface.is_see_through(); }))
+        for (const particle& particle : m_flight.particles())
         {
-            see_through.push_back(&particle);
-        }
-    }
-
-    const auto distance = [&camera](const particle* particle)
-    {
-        const math::vec3 offset = particle->position - camera.position();
-
-        return math::vec3::dot(offset, offset);
-    };
-
-    std::ranges::sort(see_through, std::ranges::greater { }, distance);
-
-    for (const particle* particle : see_through)
-    {
-        draw(renderer, *particle, true);
-    }
-}
-
-void ParticleSystem::start(const int count)
-{
-    const std::deque<Model::object>& objects = m_model.objects();
-
-    for (int index = 0; index < count; ++index)
-    {
-        const Model::object& object = objects[m_next_object];
-
-        m_next_object = (m_next_object + 1) % objects.size();
-
-        const math::vec3 offset
-        {
-            between(-0.5f, 0.5f) * m_settings.spread.x,
-            between(-0.5f, 0.5f) * m_settings.spread.y,
-            between(-0.5f, 0.5f) * m_settings.spread.z
-        };
-
-        m_particles.push_back(
-        {
-            .object   = &object,
-            .position = m_position + offset,
-            .velocity =
+            if (particle.look.object == &object && m_flight.visibility(particle) >= 1.0f)
             {
-                between(m_settings.velocity_minimum.x, m_settings.velocity_maximum.x),
-                between(m_settings.velocity_minimum.y, m_settings.velocity_maximum.y),
-                between(m_settings.velocity_minimum.z, m_settings.velocity_maximum.z)
-            },
-            .axis     = random_axis(),
-            .angle    = between(0.0f, 2.0f * std::numbers::pi_v<float>),
-            .spin     = between(m_settings.spin_minimum, m_settings.spin_maximum)
-        });
-    }
-}
+                m_instances.push_back(instance_of(particle, 1.0f));
+            }
+        }
 
-float ParticleSystem::visibility(const particle& particle) const
-{
-    if (m_settings.fade_time <= 0.0f)
-    {
-        return 1.0f;
-    }
-
-    // Whichever ends first, its life or its rest. An endless one never fades.
-    const float left = std::min(m_settings.lifetime - particle.age, m_settings.rest_time - particle.rest_age);
-
-    return std::clamp(left / m_settings.fade_time, 0.0f, 1.0f);
-}
-
-void ParticleSystem::draw(Renderer& renderer, const particle& particle, const bool see_through) const
-{
-    const float shown = visibility(particle);
-
-    // Turns around the centre of its box, which the model can put anywhere.
-    const math::mat4 placement = math::mat4::translation(particle.position) * math::mat4::rotation(particle.axis, particle.angle) * math::mat4::translation(math::vec3 { 0.0f, 0.0f, 0.0f } - particle.object->bounds.centre());
-
-    for (const Model::part& part : particle.object->parts)
-    {
-        material surface = part.surface;
-
-        surface.opacity *= shown;
-
-        if (surface.is_see_through() == see_through)
+        for (const Model::part& part : object.parts)
         {
-            renderer.draw(part.mesh, surface, placement);
+            if (!part.surface.is_see_through())
+            {
+                renderer.draw_instanced(part.mesh, part.surface, m_instances);
+            }
         }
     }
 }
 
-float ParticleSystem::between(const float minimum, const float maximum)
+void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera)
 {
-    return minimum + (maximum - minimum) * std::uniform_real_distribution<float> { 0.0f, 1.0f }(m_random);
+    m_see_through.clear();
+
+    for (const particle& particle : m_flight.particles())
+    {
+        const float shown = m_flight.visibility(particle);
+
+        if (shown < 1.0f || std::ranges::any_of(particle.look.object->parts, [](const Model::part& part) { return part.surface.is_see_through(); }))
+        {
+            const math::vec3 offset = particle.position - camera.position();
+
+            m_see_through.push_back({ .piece = &particle, .shown = shown, .distance = math::vec3::dot(offset, offset) });
+        }
+    }
+
+    std::ranges::sort(m_see_through, std::ranges::greater { }, &see_through_piece::distance);
+
+    // Pieces of the same object next to each other in the order, all fading or none, are drawn in one call per
+    // part. Within one, each part is drawn for every piece before the next part.
+    for (std::size_t start = 0; start < m_see_through.size();)
+    {
+        const Model::object& object = *m_see_through[start].piece->look.object;
+        const bool           fading = m_see_through[start].shown < 1.0f;
+
+        m_instances.clear();
+
+        std::size_t end = start;
+
+        for (; end < m_see_through.size(); ++end)
+        {
+            const see_through_piece& next = m_see_through[end];
+
+            if (next.piece->look.object != &object || (next.shown < 1.0f) != fading)
+            {
+                break;
+            }
+
+            m_instances.push_back(instance_of(*next.piece, next.shown));
+        }
+
+        draw_see_through_run(renderer, object, fading);
+
+        start = end;
+    }
+}
+
+Renderer::instance ParticleSystem::instance_of(const particle& particle, const float shown)
+{
+    // Turns around the centre of its box, which the model can put anywhere.
+    const math::mat4 placement = math::mat4::translation(particle.position) * math::mat4::rotation(particle.look.axis, particle.angle) * math::mat4::translation(math::vec3 { 0.0f, 0.0f, 0.0f } - particle.look.object->bounds.centre());
+
+    return { .model = placement, .normal_matrix = placement.normal_matrix(), .opacity = shown };
+}
+
+void ParticleSystem::draw_see_through_run(Renderer& renderer, const Model::object& object, const bool fading) const
+{
+    for (const Model::part& part : object.parts)
+    {
+        if (fading || part.surface.is_see_through())
+        {
+            renderer.draw_instanced(part.mesh, part.surface, m_instances);
+        }
+    }
 }
 
 math::vec3 ParticleSystem::random_axis()
@@ -211,7 +175,7 @@ math::vec3 ParticleSystem::random_axis()
     // A random point in the cube, kept only inside the ball so every direction is as likely.
     while (true)
     {
-        const math::vec3 point { between(-1.0f, 1.0f), between(-1.0f, 1.0f), between(-1.0f, 1.0f) };
+        const math::vec3 point { m_flight.between(-1.0f, 1.0f), m_flight.between(-1.0f, 1.0f), m_flight.between(-1.0f, 1.0f) };
         const float      length = point.length();
 
         if (length > 0.01f && length <= 1.0f)

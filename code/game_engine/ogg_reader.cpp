@@ -41,7 +41,7 @@ OggReader::OggReader(const std::span<const std::byte> data)
 
 std::optional<OggReader::packet> OggReader::next()
 {
-    packet result;
+    packet result { };
 
     while (true)
     {

@@ -62,18 +62,25 @@ namespace platform
 
         if (fullscreen)
         {
-            MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
+            std::optional<RECT> area;
 
-            if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTONEAREST), &monitor))
+            if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !(area = monitor_area()))
             {
                 std::println(stderr, "Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
                 return;
             }
 
-            const RECT& area = monitor.rcMonitor;
-
             SetWindowLongPtrW(m_handle, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
-            SetWindowPos(m_handle, HWND_TOP, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+
+            // A maximized window is restored first, or it would stay maximized, and Windows fits maximized windows
+            // to the work area whenever that changes, such as when the taskbar moves, which would leave a gap
+            // beside it. The placement kept above still says maximized, so leaving fullscreen maximizes it again.
+            if (IsZoomed(m_handle))
+            {
+                ShowWindow(m_handle, SW_SHOWNORMAL);
+            }
+
+            SetWindowPos(m_handle, HWND_TOP, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
         }
         else
         {
@@ -98,6 +105,24 @@ namespace platform
         m_fullscreen = fullscreen;
     }
 
+    void Window::fit_fullscreen_to_monitor() const
+    {
+        if (!m_fullscreen)
+        {
+            return;
+        }
+
+        const std::optional<RECT> area = monitor_area();
+
+        if (!area)
+        {
+            std::println(stderr, "Couldn't find the monitor to fit the fullscreen window to (error {})", GetLastError());
+            return;
+        }
+
+        SetWindowPos(m_handle, nullptr, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+    }
+
     bool Window::fullscreen() const
     {
         return m_fullscreen;
@@ -106,6 +131,18 @@ namespace platform
     HWND Window::handle() const
     {
         return m_handle;
+    }
+
+    std::optional<RECT> Window::monitor_area() const
+    {
+        MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
+
+        if (!GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTONEAREST), &monitor))
+        {
+            return std::nullopt;
+        }
+
+        return monitor.rcMonitor;
     }
 
     void Window::make_process_dpi_aware()

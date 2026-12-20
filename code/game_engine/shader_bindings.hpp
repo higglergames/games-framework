@@ -17,6 +17,9 @@ public:
     static constexpr graphics::opengl::GLuint SPRITE_BLOCK   = 5;
     static constexpr graphics::opengl::GLuint SPLASH_BLOCK   = 6;
 
+    // Shader storage buffer binding points, which are numbered apart from the uniform blocks'.
+    static constexpr graphics::opengl::GLuint INSTANCE_STORAGE = 0;
+
     // Texture units, used with Texture::bind and TextureSampler::bind.
     static constexpr graphics::opengl::GLuint SHADOW_MAP_UNIT   = 0;
     static constexpr graphics::opengl::GLuint FONT_ATLAS_UNIT   = 1;
@@ -42,6 +45,11 @@ private:
         binding { "TEXT_BLOCK",     TEXT_BLOCK },
         binding { "SPRITE_BLOCK",   SPRITE_BLOCK },
         binding { "SPLASH_BLOCK",   SPLASH_BLOCK }
+    };
+
+    static constexpr std::array STORAGE
+    {
+        binding { "INSTANCE_STORAGE", INSTANCE_STORAGE }
     };
 
     static constexpr std::array UNITS
@@ -71,6 +79,7 @@ private:
 
     // Two blocks or two textures on the same number would replace each other.
     static_assert(all_different(BLOCKS), "Two uniform blocks share a binding point");
+    static_assert(all_different(STORAGE), "Two storage buffers share a binding point");
     static_assert(all_different(UNITS), "Two textures share a texture unit");
 };
 

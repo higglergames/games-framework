@@ -81,6 +81,9 @@ OpenGLFunctions::OpenGLFunctions()
     load(blit_named_framebuffer,             "glBlitNamedFramebuffer");
     load(delete_framebuffers,                "glDeleteFramebuffers");
 
+    load(draw_elements_instanced_base_instance, "glDrawElementsInstancedBaseInstance");
+    load(bind_buffer_range,                     "glBindBufferRange");
+
     load(debug_message_callback, "glDebugMessageCallback");
     load(debug_message_control,  "glDebugMessageControl");
 }

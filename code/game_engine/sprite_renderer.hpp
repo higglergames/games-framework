@@ -1,19 +1,20 @@
 #pragma once
 
-#include "opengl_functions.hpp"
+#include "quad_batch.hpp"
 #include "sprite_atlas.hpp"
 #include "uniform_buffer.hpp"
 #include "core/vec2.hpp"
-#include "graphics/opengl/vertex_array.hpp"
 #include "mathematics/mat4.hpp"
 
 // Draws sprites from SpriteAtlases flat on the screen, placed in interface pixels (see Control), as one textured
 // quad each. A sprite is drawn display scale times its size in the atlas, so at 150% and more it is stretched. Use it
-// with the sprite shaders, and a PipelineState with alpha blending and no depth test.
+// with the sprite shaders, and a PipelineState with alpha blending, no depth test and no sRGB framebuffer: the
+// shaders write sRGB, so see-through sprites blend as in an art tool.
 //
 // Sprites are gathered with add() and add_sliced() and drawn all at once by draw(), in one draw call for each run
-// of sprites from the same atlas. Sprites added later cover the earlier ones. When everything added is the same as
-// at the last draw, nothing is uploaded either.
+// of sprites from the same atlas. Sprites added later cover the earlier ones. They are uploaded at every draw,
+// without checking whether they changed, since moving sprites, such as the star and its sparkles, change every
+// frame.
 class SpriteRenderer
 {
 public:
@@ -27,7 +28,7 @@ public:
     struct sprite_placement
     {
         // Where the pivot goes, in pixels from the window's top left corner.
-        core::vec2 position;
+        core::vec2 position { };
 
         // How much larger than its size in the atlas to draw it, across and down. Negative mirrors it.
         core::vec2 scale { 1.0f, 1.0f };
@@ -51,12 +52,7 @@ public:
         sprite_placement           placement;
     };
 
-    SpriteRenderer(const OpenGLFunctions& opengl, const settings& settings);
-    ~SpriteRenderer();
-
-    // It owns its buffers and vertex array, which can't be copied.
-    SpriteRenderer(const SpriteRenderer&)            = delete;
-    SpriteRenderer& operator=(const SpriteRenderer&) = delete;
+    explicit SpriteRenderer(const settings& settings);
 
     // The size of the area drawn into, in the window's pixels, and the display scale, so everything added is in
     // interface pixels. Call it when the window changes size or scale.
@@ -83,10 +79,10 @@ private:
     struct sprite_vertex
     {
         // In pixels from the window's top left corner.
-        core::vec2 position;
+        core::vec2 position { };
 
         // Where in the atlas, from 0 to 1.
-        core::vec2 texture_coordinate;
+        core::vec2 texture_coordinate { };
 
         // What the sprite's alpha is multiplied by.
         float opacity { };
@@ -98,14 +94,6 @@ private:
         math::mat4 projection;
     };
 
-    // Sprites one after the other from the same atlas, so they are drawn together.
-    struct atlas_run
-    {
-        const SpriteAtlas* atlas        { };
-        std::size_t        first_sprite { };
-        std::size_t        sprites      { };
-    };
-
     static_assert(sizeof(sprite_vertex) == 5 * sizeof(float));
     static_assert(sizeof(sprite_block) == 16 * sizeof(float));
 
@@ -113,28 +101,9 @@ private:
     // coordinates, and how much it covers what is behind it.
     void add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates, float opacity);
 
-    // Makes the buffers hold at least this many sprites, doubling their size until they do.
-    void reserve(std::size_t sprites);
 
-    const OpenGLFunctions& m_opengl;
+    // The sprites added since the last draw, one quad each, in runs from the same atlas.
+    QuadBatch<sprite_vertex, SpriteAtlas> m_sprites;
 
-    // From interface pixels to the screen, set by set_viewport_size.
-    math::mat4 m_projection;
-
-    // What has been added since the last draw.
-    std::vector<sprite_vertex> m_vertices;
-    std::vector<atlas_run>     m_runs;
-
-    // What the vertex buffer holds, to skip uploading the same vertices again.
-    std::vector<sprite_vertex> m_uploaded;
-
-    // How many sprites the buffers hold.
-    std::size_t m_capacity { };
-
-    // Made again, larger, when a frame has more sprites than they hold.
-    graphics::opengl::Buffer m_vertex_buffer;
-    graphics::opengl::Buffer m_index_buffer;
-
-    graphics::opengl::VertexArray m_vertex_array;
-    UniformBuffer<sprite_block>   m_sprite_buffer;
+    UniformBuffer<sprite_block> m_sprite_buffer;
 };

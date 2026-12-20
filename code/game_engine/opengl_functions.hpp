@@ -60,6 +60,9 @@ public:
     void   (APIENTRY *blit_named_framebuffer)(graphics::opengl::GLuint read_framebuffer, graphics::opengl::GLuint draw_framebuffer, graphics::opengl::GLint source_x0, graphics::opengl::GLint source_y0, graphics::opengl::GLint source_x1, graphics::opengl::GLint source_y1, graphics::opengl::GLint target_x0, graphics::opengl::GLint target_y0, graphics::opengl::GLint target_x1, graphics::opengl::GLint target_y1, graphics::opengl::GLbitfield mask, graphics::opengl::GLenum filter);
     void   (APIENTRY *delete_framebuffers)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* framebuffers);
 
+    void   (APIENTRY *draw_elements_instanced_base_instance)(graphics::opengl::GLenum mode, graphics::opengl::GLsize count, graphics::opengl::GLenum type, const void* indices, graphics::opengl::GLsize instance_count, graphics::opengl::GLuint base_instance);
+    void   (APIENTRY *bind_buffer_range)(graphics::opengl::GLenum target, graphics::opengl::GLuint index, graphics::opengl::GLuint buffer, graphics::opengl::GLintptr offset, graphics::opengl::GLsizeptr size);
+
     void   (APIENTRY *debug_message_callback)(GLDEBUGPROC callback, const void* user_parameter);
     void   (APIENTRY *debug_message_control)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLenum severity, graphics::opengl::GLsize count, const graphics::opengl::GLuint* ids, graphics::opengl::GLboolean enabled);
 };

@@ -65,13 +65,110 @@ void LayoutGroup::arrange(const core::vec2& position, const core::vec2& size)
 
 void LayoutGroup::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
-    for (const std::unique_ptr<Control>& control : m_controls)
+    // By index, over the controls there were when it started: an action may add one, which updates from the
+    // next update. The controls themselves stay where they are as the list grows.
+    for (std::size_t index = 0, count = m_controls.size(); index < count; ++index)
     {
-        control->update(input, elapsed);
+        m_controls[index]->update(input, elapsed);
     }
 
     // A button pressed on the panel keeps it, so a drag that starts on it doesn't also move the camera.
     m_hovered = has_background() && is_mouse_over(input, m_hovered);
+
+    if (m_settings.keyboard_focus && !has_keyboard())
+    {
+        move_focus(input);
+    }
+}
+
+void LayoutGroup::move_focus(const platform::WindowInput& input)
+{
+    // Shortcuts such as Alt + Enter are the game's.
+    if (input.is_key_down(platform::Key::Alt) || input.is_key_down(platform::Key::Control))
+    {
+        return;
+    }
+
+    m_focusable.clear();
+    collect_focusable(m_focusable);
+
+    if (m_focusable.empty())
+    {
+        return;
+    }
+
+    for (const platform::keystroke& keystroke : input.keystrokes())
+    {
+        const platform::Key* key = std::get_if<platform::Key>(&keystroke);
+
+        if (key == nullptr)
+        {
+            continue;
+        }
+
+        const bool tab = *key == platform::Key::Tab;
+
+        if (m_focused != nullptr && !tab && m_focused->use_key(*key))
+        {
+            continue;
+        }
+
+        int direction = 0;
+
+        if (tab)
+        {
+            direction = input.is_key_down(platform::Key::Shift) ? -1 : 1;
+        }
+        else if (*key == platform::Key::Down || *key == platform::Key::Right)
+        {
+            direction = 1;
+        }
+        else if (*key == platform::Key::Up || *key == platform::Key::Left)
+        {
+            direction = -1;
+        }
+
+        if (direction == 0)
+        {
+            continue;
+        }
+
+        const auto count   = static_cast<std::ptrdiff_t>(m_focusable.size());
+        const auto current = std::ranges::find(m_focusable, m_focused);
+
+        // From nothing, the first or the last.
+        std::ptrdiff_t next = direction > 0 ? 0 : count - 1;
+
+        if (current != m_focusable.end())
+        {
+            next = ((current - m_focusable.begin()) + direction + count) % count;
+        }
+
+        focus(m_focusable[static_cast<std::size_t>(next)]);
+    }
+}
+
+void LayoutGroup::focus(Control* control)
+{
+    if (m_focused != nullptr)
+    {
+        m_focused->set_focused(false);
+    }
+
+    m_focused = control;
+
+    if (m_focused != nullptr)
+    {
+        m_focused->set_focused(true);
+    }
+}
+
+void LayoutGroup::collect_focusable(std::vector<Control*>& controls)
+{
+    for (const std::unique_ptr<Control>& control : m_controls)
+    {
+        control->collect_focusable(controls);
+    }
 }
 
 bool LayoutGroup::has_mouse() const
@@ -82,6 +179,8 @@ bool LayoutGroup::has_mouse() const
 void LayoutGroup::cancel_input()
 {
     m_hovered = false;
+
+    focus(nullptr);
 
     for (const std::unique_ptr<Control>& control : m_controls)
     {

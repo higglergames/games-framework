@@ -1,13 +1,5 @@
 #include "audio_device.hpp"
 
-#include <windows.h>
-
-#include <audioclient.h>
-#include <avrt.h>
-#include <mmdeviceapi.h>
-#include <mmreg.h>
-#include <wrl/client.h>
-
 using Microsoft::WRL::ComPtr;
 
 namespace
@@ -85,7 +77,7 @@ namespace platform
         std::promise<int> opened;
         std::future<int>  sample_rate = opened.get_future();
 
-        m_thread = std::jthread { [this, &opened](const std::stop_token stop) { run(stop, opened); } };
+        m_thread = std::jthread { [this, opened = std::move(opened)](const std::stop_token stop) mutable { run(stop, std::move(opened)); } };
 
         // Rethrows here if the thread couldn't open the output.
         m_sample_rate = sample_rate.get();
@@ -106,14 +98,16 @@ namespace platform
         return m_running;
     }
 
-    void AudioDevice::run(const std::stop_token stop, std::promise<int>& opened)
+    void AudioDevice::run(const std::stop_token stop, std::promise<int> opened)
     {
+        // In this order, so they go in the other: the output's objects are released while COM is still started
+        // on this thread, and before the event they signal is closed.
+        std::optional<ComScope> com;
+        std::optional<Event>    event;
+
         ComPtr<IAudioClient>       client;
         ComPtr<IAudioRenderClient> render_client;
         UINT32                     buffer_frames = 0;
-
-        std::optional<ComScope> com;
-        std::optional<Event>    event;
 
         try
         {

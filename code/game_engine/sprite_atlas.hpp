@@ -42,8 +42,8 @@ public:
         int height { };
 
         // Its corners in the texture, from 0 to 1.
-        core::vec2 texture_minimum;
-        core::vec2 texture_maximum;
+        core::vec2 texture_minimum { };
+        core::vec2 texture_maximum { };
     };
 
     // Loads the atlas from its cache files if they were made from the images in the folder as they are now.

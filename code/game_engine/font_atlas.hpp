@@ -48,8 +48,8 @@ public:
         int y { };
 
         // The image's corners in the texture, from 0 to 1.
-        core::vec2 texture_minimum;
-        core::vec2 texture_maximum;
+        core::vec2 texture_minimum { };
+        core::vec2 texture_maximum { };
     };
 
     // Fills the font's glyphs.

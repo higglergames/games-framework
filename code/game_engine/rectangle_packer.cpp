@@ -46,26 +46,40 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
         tallest = std::max(tallest, size.height);
     }
 
+    // None can fit when one alone is larger than the most allowed, or all of them together cover more. Checked
+    // first, so the area below never has to grow past it, where doubling a side would overflow.
+    if (maximum_size < 1 || widest > maximum_size || tallest > maximum_size || area > std::int64_t { maximum_size } * maximum_size)
+    {
+        return std::nullopt;
+    }
+
     packing result { .width = 1, .height = 1, .placements = std::vector<rectangle>(sizes.size()) };
 
-    const auto grow = [&result]
+    // Doubles the shorter side, or the width when square. Doesn't, and says so, when that would go past
+    // maximum_size: the other side is at least as long, so there is no larger area within it.
+    const auto grow = [&result, maximum_size]
     {
-        if (result.width <= result.height)
+        int& side = result.width <= result.height ? result.width : result.height;
+
+        if (side > maximum_size / 2)
         {
-            result.width *= 2;
+            return false;
         }
-        else
-        {
-            result.height *= 2;
-        }
+
+        side *= 2;
+
+        return true;
     };
 
     while (std::int64_t { result.width } * result.height < area || result.width < widest || result.height < tallest)
     {
-        grow();
+        if (!grow())
+        {
+            return std::nullopt;
+        }
     }
 
-    while (result.width <= maximum_size && result.height <= maximum_size)
+    while (true)
     {
         RectanglePacker packer { result.width, result.height };
 
@@ -86,10 +100,11 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
             return result;
         }
 
-        grow();
+        if (!grow())
+        {
+            return std::nullopt;
+        }
     }
-
-    return std::nullopt;
 }
 
 RectanglePacker::RectanglePacker(const int width, const int height)

@@ -1,8 +1,9 @@
 #include "camera_timeline.hpp"
 
 #include "line_parser.hpp"
-#include "platforms/file_replacer.hpp"
 #include "text_file.hpp"
+#include "utf8.hpp"
+#include "platforms/file_replacer.hpp"
 
 constexpr int FILE_VERSION = 1;
 
@@ -20,8 +21,8 @@ namespace
         {
             std::chrono::duration<float> time { };
 
-            math::vec3 position;
-            math::vec3 target;
+            math::vec3 position { };
+            math::vec3 target   { };
 
             Easing easing { Easing::Linear };
         };
@@ -158,7 +159,7 @@ CameraTimeline::CameraTimeline(const std::filesystem::path& path)
 
     if (result.keys.empty())
     {
-        throw std::runtime_error(std::format("The camera timeline {} has no keys", path.string()));
+        throw std::runtime_error(std::format("The camera timeline {} has no keys", Utf8::from_path(path)));
     }
 
     const Timeline<math::vec3>::settings settings { .curve = result.curve, .loop = result.loop };
@@ -192,6 +193,12 @@ bool CameraTimeline::loops() const
 std::chrono::duration<float> CameraTimeline::end() const
 {
     return m_positions.end();
+}
+
+std::chrono::duration<float> CameraTimeline::wrapped(const std::chrono::duration<float> time) const
+{
+    // The targets have keys at the same times, so they wrap the same way.
+    return m_positions.wrapped(time);
 }
 
 std::size_t CameraTimeline::key_count() const
@@ -239,7 +246,7 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Couldn't write the camera timeline {}: {}", path.string(), error.what()));
+        throw std::runtime_error(std::format("Couldn't write the camera timeline {}: {}", Utf8::from_path(path), error.what()));
     }
 
     return time;

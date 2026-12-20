@@ -1,6 +1,7 @@
 #include "obj_file.hpp"
 
 #include "line_parser.hpp"
+#include "utf8.hpp"
 
 namespace
 {
@@ -252,7 +253,7 @@ namespace
             }
             else if (keyword == "mtllib")
             {
-                m_material_libraries.push_back(path().parent_path() / trim(line));
+                m_material_libraries.push_back(path().parent_path() / Utf8::to_path(trim(line)));
             }
             else if (keyword == "o")
             {

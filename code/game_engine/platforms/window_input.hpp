@@ -1,7 +1,5 @@
 #pragma once
 
-#include <windows.h>
-
 namespace platform
 {
     // Keys use their Win32 virtual key codes as values. Letter keys' codes are their capital letters, and digit
@@ -9,15 +7,19 @@ namespace platform
     enum class Key : std::uint8_t
     {
         Backspace = VK_BACK,
+        Tab       = VK_TAB,
         Enter     = VK_RETURN,
         Shift     = VK_SHIFT,
         Control   = VK_CONTROL,
         Escape    = VK_ESCAPE,
         Alt       = VK_MENU,
+        Space     = VK_SPACE,
         End       = VK_END,
         Home      = VK_HOME,
         Left      = VK_LEFT,
+        Up        = VK_UP,
         Right     = VK_RIGHT,
+        Down      = VK_DOWN,
         Delete    = VK_DELETE,
         F11       = VK_F11,
 
@@ -129,7 +131,8 @@ namespace platform
         // Enter and Tab also type, are left out: their keys are there instead.
         [[nodiscard]] std::span<const keystroke> keystrokes() const;
 
-        // True if the button went down during the last WindowEvents::process().
+        // True if the button went down during the last WindowEvents::process(), and wasn't released by a cancel
+        // after it there, such as the window losing focus.
         [[nodiscard]] bool was_mouse_button_pressed(MouseButton button) const;
 
         // True if the window lost focus during the last WindowEvents::process(). The keys and buttons that were
@@ -184,8 +187,9 @@ namespace platform
         // that release them. was_focus_lost() and were_mouse_buttons_cancelled() then say so until the next frame.
         void release_all();
 
-        // Releases the mouse buttons, for when another window takes the mouse capture and so gets the button-up
-        // messages. were_mouse_buttons_cancelled() then says so until the next frame.
+        // Releases the mouse buttons, and forgets the presses so far this frame, for when another window takes
+        // the mouse capture and so gets the button-up messages. were_mouse_buttons_cancelled() then says so until
+        // the next frame.
         void cancel_mouse_buttons();
 
         [[nodiscard]] bool any_mouse_button_down() const;

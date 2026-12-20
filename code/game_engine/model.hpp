@@ -7,7 +7,8 @@
 
 // A model loaded from an OBJ file and the MTL files it names, or made in code, uploaded to the GPU. Each object in
 // the file keeps its own meshes, one per material, so objects can be placed in the world on their own. Parts whose
-// material can't be found use the default material.
+// material can't be found use the default material, also when its MTL file is missing or broken, which is warned
+// about. Throws if the OBJ file can't be read.
 class Model
 {
 public:

@@ -28,12 +28,12 @@ Geometry Geometry::cube()
 {
     struct face
     {
-        math::vec3 normal;
+        math::vec3 normal { };
 
         // Two directions along the face, with cross(right, up) == normal so the corners go
         // counter-clockwise when seen from outside the cube.
-        math::vec3 right;
-        math::vec3 up;
+        math::vec3 right { };
+        math::vec3 up    { };
     };
 
     constexpr face faces[]
@@ -83,7 +83,8 @@ Geometry Geometry::box_edges()
             static_cast<float>((corner >> 2) & 1)
         };
 
-        vertices.push_back({ .position = position });
+        // Zero, since lines aren't lit.
+        vertices.push_back({ .position = position, .normal = { } });
     }
 
     std::vector<std::uint32_t> indices

@@ -75,7 +75,7 @@ public:
 
         // Where the mouse holds the handle, in the world: the arrow's tip, or the point of the ring under the
         // mouse. Labels go beside it.
-        math::vec3 anchor;
+        math::vec3 anchor { };
     };
 
     // What the drag has done so far, or nothing if no handle is being dragged.
@@ -88,33 +88,33 @@ private:
         // 0, 1 or 2 for the x, y or z axis.
         std::size_t axis { };
 
-        math::vec3 start_position;
+        math::vec3 start_position { };
         math::mat4 start_rotation;
 
         // When moving: the plane the mouse ray is crossed with, which holds the axis and faces the way the mouse
         // looked when the drag started, as its normal. How far along the axis, from start_position, the mouse ray
         // crossed it then, and how far the object has moved since, at most longest_move either way.
-        math::vec3 plane_normal;
+        math::vec3 plane_normal { };
         float      start_offset { };
         float      distance     { };
         float      longest_move { };
 
         // When turning: from the object towards where the mouse ray crossed the ring's plane at the last update,
         // length 1, and the angle turned since the drag started.
-        math::vec3 previous_direction;
-        float      angle { };
+        math::vec3 previous_direction { };
+        float      angle              { };
 
         // When turning a ring seen nearly edge-on, the mouse is followed across the screen instead, on the plane
         // through the object that faced the mouse ray when the drag started: its normal, where the ray crossed it
         // then, and the way the ring's near side moves across it when turning counter-clockwise, length 1. One
         // ring radius of mouse movement that way turns the object 1 radian. The direction the drag started from
         // turns with it, for the label.
-        bool       across_screen { };
-        math::vec3 screen_normal;
-        math::vec3 screen_start;
-        math::vec3 screen_along;
-        math::vec3 start_direction;
-        float      radius { };
+        bool       across_screen   { };
+        math::vec3 screen_normal   { };
+        math::vec3 screen_start    { };
+        math::vec3 screen_along    { };
+        math::vec3 start_direction { };
+        float      radius          { };
     };
 
     // The arrows' length and the rings' radius in world units, so that on screen they are size_in_pixels long

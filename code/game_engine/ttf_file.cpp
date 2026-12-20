@@ -1,6 +1,7 @@
 #include "ttf_file.hpp"
 
 #include "big_endian_reader.hpp"
+#include "utf8.hpp"
 
 namespace
 {
@@ -33,9 +34,12 @@ namespace
     // The most points and parts one glyph's outline can be made of. A glyph made of glyphs reads each part again
     // wherever it is used, so a broken or hostile font that uses its parts many times at every level could
     // otherwise make an outline far too large, or take far too long to read. TrueType numbers a glyph's points
-    // with 16 bits, so no real glyph has more.
+    // with 16 bits, so no real glyph has more. Real glyphs are made of few parts: of the 260 TrueType fonts in
+    // Windows 11, none has a glyph of more than 27, counting every use, as Segoe UI Emoji's largest are. Each
+    // glyph that reaches this limit reads this many parts before it is skipped, so it is kept low: a font made
+    // to reach it in every glyph costs about 0.1 ms a glyph, rather than 2 with a limit of 65,535.
     constexpr std::uint32_t MAXIMUM_OUTLINE_POINTS     = 65535;
-    constexpr std::uint32_t MAXIMUM_OUTLINE_COMPONENTS = 65535;
+    constexpr std::uint32_t MAXIMUM_OUTLINE_COMPONENTS = 1024;
 
     // How many points and parts one glyph's outline has used so far, counting every use of a part.
     struct outline_usage
@@ -48,7 +52,7 @@ namespace
     // the curves on either side of it.
     struct outline_point
     {
-        core::vec2 position;
+        core::vec2 position { };
         bool       on_curve { };
     };
 
@@ -315,9 +319,12 @@ namespace
             const std::uint16_t subtable_count = header.read_uint16();
 
             // Format 12 covers every Unicode character, format 4 only the first 65536. Unicode subtables have
-            // platform 0, or platform 3 (Windows) with encoding 1 (format 4) or 10 (format 12).
+            // platform 0, or platform 3 (Windows) with encoding 1 (format 4) or 10 (format 12). A symbol font,
+            // such as Wingdings, has only a Windows map with encoding 0 (symbol) in format 4, which is read when
+            // there is no Unicode one.
             std::optional<std::uint32_t> format_12_offset;
             std::optional<std::uint32_t> format_4_offset;
+            std::optional<std::uint32_t> symbol_offset;
 
             for (std::uint16_t subtable = 0; subtable < subtable_count; ++subtable)
             {
@@ -325,7 +332,9 @@ namespace
                 const std::uint16_t encoding = header.read_uint16();
                 const std::uint32_t offset   = header.read_uint32();
 
-                if (platform != 0 && !(platform == 3 && (encoding == 1 || encoding == 10)))
+                const bool symbol = platform == 3 && encoding == 0;
+
+                if (platform != 0 && !(platform == 3 && (encoding == 1 || encoding == 10)) && !symbol)
                 {
                     continue;
                 }
@@ -346,7 +355,14 @@ namespace
                     continue;
                 }
 
-                if (format == 12 && !format_12_offset)
+                if (symbol)
+                {
+                    if (format == 4 && !symbol_offset)
+                    {
+                        symbol_offset = offset;
+                    }
+                }
+                else if (format == 12 && !format_12_offset)
                 {
                     format_12_offset = offset;
                 }
@@ -356,11 +372,18 @@ namespace
                 }
             }
 
+            const bool symbol_font = !format_12_offset && !format_4_offset && symbol_offset;
+
+            if (symbol_font)
+            {
+                format_4_offset = symbol_offset;
+            }
+
             if (!format_12_offset && !format_4_offset)
             {
                 throw std::runtime_error(m_skipped.empty()
-                    ? std::string { "It has no Unicode character map in format 4 or 12" }
-                    : std::format("It has no Unicode character map in format 4 or 12 it can read, the last skipped is {}", m_skipped.back()));
+                    ? std::string { "It has no Unicode or symbol character map in format 4 or 12" }
+                    : std::format("It has no Unicode or symbol character map in format 4 or 12 it can read, the last skipped is {}", m_skipped.back()));
             }
 
             // Format 12 first, as it covers more. If it breaks part way, format 4 is tried instead. If every map
@@ -389,6 +412,11 @@ namespace
                         read_format_4(cmap, *offset);
                     }
 
+                    if (symbol_font)
+                    {
+                        add_symbol_characters();
+                    }
+
                     return;
                 }
                 catch (const std::runtime_error& error)
@@ -409,6 +437,29 @@ namespace
             }
 
             m_glyph_indices = std::move(best_partial);
+
+            if (symbol_font)
+            {
+                add_symbol_characters();
+            }
+        }
+
+        // A symbol font's map puts its glyphs at U+F020 to U+F0FF, characters Unicode keeps for private use.
+        // Windows draws the characters 0x20 to 0xFF of text in such a font with them, so "J" in Wingdings is its
+        // smiley, and they are given those glyphs here too, unless the map has them already.
+        void add_symbol_characters()
+        {
+            constexpr char32_t FIRST_SYMBOL = 0xF020;
+            constexpr char32_t LAST_SYMBOL  = 0xF0FF;
+            constexpr char32_t SYMBOL_PAGE  = 0xF000;
+
+            for (char32_t character = FIRST_SYMBOL; character <= LAST_SYMBOL; ++character)
+            {
+                if (const auto found = m_glyph_indices.find(character); found != m_glyph_indices.end())
+                {
+                    m_glyph_indices.try_emplace(character - SYMBOL_PAGE, found->second);
+                }
+            }
         }
 
         // Groups of characters that use glyphs in the same order. The groups must be in order and not overlap, as
@@ -942,17 +993,17 @@ TtfFile::TtfFile(const BinaryFile& file)
 
         for (std::size_t index = 0; index < std::min(skipped.size(), SHOWN_SKIPPED); ++index)
         {
-            std::println(stderr, "{}: skipped {}", file.path().string(), skipped[index]);
+            std::println(stderr, "{}: skipped {}", Utf8::from_path(file.path()), skipped[index]);
         }
 
         if (skipped.size() > SHOWN_SKIPPED)
         {
-            std::println(stderr, "{}: skipped {} more broken parts", file.path().string(), skipped.size() - SHOWN_SKIPPED);
+            std::println(stderr, "{}: skipped {} more broken parts", Utf8::from_path(file.path()), skipped.size() - SHOWN_SKIPPED);
         }
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Failed to read font '{}': {}", file.path().string(), error.what()));
+        throw std::runtime_error(std::format("Failed to read font '{}': {}", Utf8::from_path(file.path()), error.what()));
     }
 }
 
@@ -965,7 +1016,7 @@ TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
 {
     if (index >= m_advances.size())
     {
-        throw std::out_of_range(std::format("Glyph {} is out of range, the font '{}' has {}", index, m_path.string(), m_advances.size()));
+        throw std::out_of_range(std::format("Glyph {} is out of range, the font '{}' has {}", index, Utf8::from_path(m_path), m_advances.size()));
     }
 
     glyph read { .contours = { }, .advance = m_advances[index] };
@@ -982,11 +1033,11 @@ TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
 
         if (m_broken_glyphs_shown < SHOWN_BROKEN_GLYPHS)
         {
-            std::println(stderr, "{}: skipped glyph {}: {}", m_path.string(), index, error.what());
+            std::println(stderr, "{}: skipped glyph {}: {}", Utf8::from_path(m_path), index, error.what());
         }
         else if (m_broken_glyphs_shown == SHOWN_BROKEN_GLYPHS)
         {
-            std::println(stderr, "{}: more broken glyphs are skipped without a warning", m_path.string());
+            std::println(stderr, "{}: more broken glyphs are skipped without a warning", Utf8::from_path(m_path));
         }
 
         ++m_broken_glyphs_shown;

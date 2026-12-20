@@ -19,7 +19,10 @@ public:
 
     // Decodes the next packet, adding its samples to the end of samples, one frame of all the channels after
     // another, from -1 to 1. Returns how many frames it added, which can be 0, or nothing at the end of the
-    // stream. A damaged packet adds silence rather than failing.
+    // stream. A damaged packet doesn't fail. One that isn't audio, or names a mode the file lacks, is skipped: it
+    // adds nothing, and the next packet joins the one before it. One cut short is decoded as far as it goes, as
+    // the specification asks: a channel whose floor is cut off is silent for that packet, and the residue past the
+    // end is zero.
     [[nodiscard]] std::optional<std::size_t> decode(std::vector<float>& samples);
 
     // Goes back to the start of the audio, as if just made.
@@ -59,7 +62,9 @@ private:
         std::vector<float> values;
     };
 
-    struct floor
+    // How the setup header says to decode each part of an audio packet. Named for that, so floor_setup doesn't hide
+    // std::floor in the class, and a local can be called floor.
+    struct floor_setup
     {
         std::vector<int> partition_classes;
 
@@ -79,7 +84,7 @@ private:
         std::vector<std::size_t> high_neighbour;
     };
 
-    struct residue
+    struct residue_setup
     {
         int type { };
 
@@ -94,7 +99,7 @@ private:
         std::vector<std::array<int, 8>> books;
     };
 
-    struct mapping
+    struct mapping_setup
     {
         // Pairs of channels coded as a magnitude and an angle.
         std::vector<std::pair<int, int>> coupling;
@@ -105,7 +110,7 @@ private:
         std::vector<int> submap_residues;
     };
 
-    struct mode
+    struct mode_setup
     {
         bool long_block { };
         int  mapping    { };
@@ -129,10 +134,11 @@ private:
     // Whether the next six bytes are "vorbis", which each header has after its packet type.
     [[nodiscard]] static bool read_signature(BitReader& reader);
 
-    [[nodiscard]] codebook read_codebook(BitReader& reader) const;
-    [[nodiscard]] floor    read_floor(BitReader& reader) const;
-    [[nodiscard]] residue  read_residue(BitReader& reader) const;
-    [[nodiscard]] mapping  read_mapping(BitReader& reader) const;
+    // Throws if the codebook has more entries than entries_left, which the codebooks before it left of their budget.
+    [[nodiscard]] codebook      read_codebook(BitReader& reader, std::size_t entries_left) const;
+    [[nodiscard]] floor_setup   read_floor(BitReader& reader) const;
+    [[nodiscard]] residue_setup read_residue(BitReader& reader) const;
+    [[nodiscard]] mapping_setup read_mapping(BitReader& reader) const;
 
     // Decodes an audio packet into m_current, windowed. Returns its block size, or 0 if it can't be decoded.
     [[nodiscard]] std::size_t decode_block(std::span<const std::byte> packet);
@@ -141,13 +147,13 @@ private:
     [[nodiscard]] static int decode_entry(BitReader& reader, const codebook& book);
 
     // Reads a channel's floor curve points. False if the channel has nothing this packet.
-    [[nodiscard]] bool read_floor_points(BitReader& reader, const floor& floor, std::vector<int>& points) const;
+    [[nodiscard]] bool read_floor_points(BitReader& reader, const floor_setup& floor, std::vector<int>& points) const;
 
     // Turns the points into the floor curve over half a block, as amplitudes.
-    void synthesize_floor(const floor& floor, const std::vector<int>& points, std::span<float> curve) const;
+    void synthesize_floor(const floor_setup& floor, const std::vector<int>& points, std::span<float> curve) const;
 
     // Reads a submap's residue into its channels' spectra, leaving out the channels to skip.
-    void read_residue_vectors(BitReader& reader, const residue& residue, std::span<std::vector<float>* const> vectors, const std::vector<bool>& skip, std::size_t half) const;
+    void read_residue_vectors(BitReader& reader, const residue_setup& residue, std::span<std::vector<float>* const> vectors, const std::vector<bool>& skip, std::size_t half) const;
 
     void inverse_mdct(const transform& transform, std::span<const float> coefficients, std::span<float> output) const;
 
@@ -161,11 +167,11 @@ private:
 
     std::array<std::size_t, 2> m_block_sizes { };
 
-    std::vector<codebook> m_codebooks;
-    std::vector<floor>    m_floors;
-    std::vector<residue>  m_residues;
-    std::vector<mapping>  m_mappings;
-    std::vector<mode>     m_modes;
+    std::vector<codebook>      m_codebooks;
+    std::vector<floor_setup>   m_floors;
+    std::vector<residue_setup> m_residues;
+    std::vector<mapping_setup> m_mappings;
+    std::vector<mode_setup>    m_modes;
 
     std::array<transform, 2> m_transforms;
 

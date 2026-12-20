@@ -31,6 +31,12 @@ Slider::Slider(const settings& settings, const style& style)
         throw std::runtime_error(std::format("A slider's range from {} to {} is empty", settings.minimum, settings.maximum));
     }
 
+    // Past a float's largest, the handle's place in the range would be infinity over infinity.
+    if (!std::isfinite(settings.minimum) || !std::isfinite(settings.maximum) || !std::isfinite(settings.maximum - settings.minimum))
+    {
+        throw std::runtime_error(std::format("A slider's range from {} to {} isn't finite", settings.minimum, settings.maximum));
+    }
+
     m_settings.value = kept_in_range(settings.value);
 }
 
@@ -58,18 +64,33 @@ void Slider::update(const platform::WindowInput& input, std::chrono::duration<fl
         m_dragging = true;
     }
 
-    if (m_dragging && !input.is_mouse_button_down(platform::MouseButton::Left))
-    {
-        m_dragging = false;
-    }
-
+    // The mouse's place first, then the release: a press and a release in one frame, as a touchpad tap usually
+    // arrives, still moves the handle there, and a drag ending in this frame keeps its last move.
     if (m_dragging && mouse)
     {
         change_to(value_at(mouse->x));
     }
     else if (m_hovered && input.wheel_delta() != 0.0f)
     {
-        change_to(m_settings.value + input.wheel_delta() * m_settings.wheel_step * (m_settings.maximum - m_settings.minimum));
+        // A precision touchpad turns the wheel a small part of a notch at a time, which alone would round back to
+        // the same step. What rounding left over is kept for the next turn, so the parts add up to whole steps.
+        // Past an end there is nothing to keep, so turning back moves the handle at once.
+        const float wanted = std::clamp(m_settings.value + m_wheel_leftover + input.wheel_delta() * m_settings.wheel_step * (m_settings.maximum - m_settings.minimum), m_settings.minimum, m_settings.maximum);
+
+        change_to(wanted);
+
+        m_wheel_leftover = wanted - m_settings.value;
+    }
+
+    // The leftover belongs to the wheel turning over the slider now.
+    if (!m_hovered || m_dragging)
+    {
+        m_wheel_leftover = 0.0f;
+    }
+
+    if (m_dragging && !input.is_mouse_button_down(platform::MouseButton::Left))
+    {
+        m_dragging = false;
     }
 }
 
@@ -80,14 +101,36 @@ bool Slider::has_mouse() const
 
 void Slider::cancel_input()
 {
-    m_hovered  = false;
-    m_dragging = false;
-    m_changed  = false;
+    m_hovered        = false;
+    m_dragging       = false;
+    m_changed        = false;
+    m_wheel_leftover = 0.0f;
+}
+
+bool Slider::focusable() const
+{
+    return true;
+}
+
+bool Slider::use_key(const platform::Key key)
+{
+    const float step = m_settings.step > 0.0f ? m_settings.step : m_settings.wheel_step * (m_settings.maximum - m_settings.minimum);
+
+    m_wheel_leftover = 0.0f;
+
+    switch (key)
+    {
+        case platform::Key::Left:  change_to(m_settings.value - step); return true;
+        case platform::Key::Right: change_to(m_settings.value + step); return true;
+        case platform::Key::Home:  change_to(m_settings.minimum);      return true;
+        case platform::Key::End:   change_to(m_settings.maximum);      return true;
+        default:                   return false;
+    }
 }
 
 void Slider::draw_sprites(SpriteRenderer& renderer) const
 {
-    const SpriteAtlas::sprite& handle = *(has_mouse() ? m_style.handle_hovered : m_style.handle);
+    const SpriteAtlas::sprite& handle = *(has_mouse() || focused() ? m_style.handle_hovered : m_style.handle);
 
     const auto  track_height = static_cast<float>(m_style.track->height);
     const float middle       = position().y + size().y / 2.0f;
@@ -126,6 +169,7 @@ float Slider::fraction() const
 void Slider::set_value(const float value)
 {
     m_settings.value = kept_in_range(value);
+    m_wheel_leftover = 0.0f;
 }
 
 bool Slider::changed() const
@@ -148,7 +192,8 @@ void Slider::on_change(std::function<void(float)> action)
 
 float Slider::kept_in_range(const float value) const
 {
-    float kept = std::clamp(value, m_settings.minimum, m_settings.maximum);
+    // std::clamp passes NaN through, which would put the handle nowhere. Infinities clamp to the ends.
+    float kept = std::isnan(value) ? m_settings.minimum : std::clamp(value, m_settings.minimum, m_settings.maximum);
 
     if (m_settings.step > 0.0f)
     {
@@ -174,12 +219,17 @@ float Slider::value_at(const float x) const
 
 float Slider::left_end() const
 {
-    return position().x + static_cast<float>(m_style.handle->width) / 2.0f;
+    return position().x + handle_inset();
 }
 
 float Slider::right_end() const
 {
-    return position().x + size().x - static_cast<float>(m_style.handle->width) / 2.0f;
+    return position().x + std::max(size().x, 0.0f) - handle_inset();
+}
+
+float Slider::handle_inset() const
+{
+    return std::min(static_cast<float>(m_style.handle->width), std::max(size().x, 0.0f)) / 2.0f;
 }
 
 void Slider::change_to(const float value)
@@ -194,8 +244,12 @@ void Slider::change_to(const float value)
     m_settings.value = kept;
     m_changed        = true;
 
-    for (const std::function<void(float)>& action : m_change_actions)
+    // By index, over the actions there were when it changed: one may add another, which runs from the next
+    // change. Each is copied before it runs, since adding to the list can move the one running.
+    for (std::size_t index = 0, count = m_change_actions.size(); index < count; ++index)
     {
+        const std::function<void(float)> action = m_change_actions[index];
+
         action(kept);
     }
 }

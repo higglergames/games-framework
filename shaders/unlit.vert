@@ -1,19 +1,11 @@
 #version 460 core
+#extension GL_GOOGLE_include_directive : require
 
 layout(location = 0) in vec3 in_position;
 
-layout(std140, binding = CAMERA_BLOCK) uniform Camera
-{
-    mat4 view;
-    mat4 projection;
-    vec3 position;
-} camera;
+#include "camera.glsl"
 
-layout(std140, binding = MODEL_BLOCK) uniform Model
-{
-    mat4 model;
-    mat4 normal_matrix;
-};
+#include "model.glsl"
 
 void main()
 {

@@ -82,7 +82,8 @@ public:
 
     [[nodiscard]] bool finished() const;
 
-    // Draws it over the window, with the splash shaders in use and a PipelineState with alpha blending and no depth test.
+    // Draws it over the window, with the splash shaders in use and a PipelineState with alpha blending, no depth
+    // test and no sRGB framebuffer, as the shaders write sRGB.
     void draw();
 
 private:

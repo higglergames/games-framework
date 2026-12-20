@@ -25,6 +25,13 @@ namespace
     // for 256 codebooks of the largest size. Real files hold some thousands.
     constexpr std::size_t MAXIMUM_CODEBOOK_VALUES = std::size_t { 1 } << 24;
 
+    // The most entries all the codebooks may have together. Each entry costs a byte for its length and a node of
+    // the codeword tree, and a file can give a codebook millions of them in a few bytes, as one run of lengths,
+    // so a hostile header of 256 such codebooks could otherwise take gigabytes and minutes to read. Real files
+    // have some thousands: a file from libvorbis has 44 codebooks of 5,015 entries in all, the largest of 625.
+    // This many, about 200 times that, take at most some megabytes and milliseconds.
+    constexpr std::size_t MAXIMUM_CODEBOOK_ENTRIES = std::size_t { 1 } << 20;
+
     // Floor 1's amplitude range for each of its multipliers.
     constexpr std::array<int, 4> FLOOR_RANGES { 256, 128, 86, 64 };
 
@@ -362,13 +369,15 @@ void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
     check(read_signature(reader), "its setup header is damaged");
 
     const std::uint32_t codebook_count = reader.read(8) + 1;
+    std::size_t         entries        = 0;
     std::size_t         values         = 0;
 
     for (std::uint32_t index = 0; index < codebook_count; ++index)
     {
-        m_codebooks.push_back(read_codebook(reader));
+        m_codebooks.push_back(read_codebook(reader, MAXIMUM_CODEBOOK_ENTRIES - entries));
 
-        values += m_codebooks.back().values.size();
+        entries += static_cast<std::size_t>(m_codebooks.back().entries);
+        values  += m_codebooks.back().values.size();
 
         check(values <= MAXIMUM_CODEBOOK_VALUES, "its codebooks hold too many values");
     }
@@ -410,7 +419,7 @@ void VorbisDecoder::read_setup(const std::span<const std::byte> packet)
 
     for (std::uint32_t index = 0; index < mode_count; ++index)
     {
-        mode mode;
+        mode_setup mode { };
 
         mode.long_block = reader.read(1) == 1;
 
@@ -443,7 +452,7 @@ bool VorbisDecoder::read_signature(BitReader& reader)
     return matches;
 }
 
-VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
+VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader, const std::size_t entries_left) const
 {
     check(reader.read(24) == CODEBOOK_SYNC, "a codebook is damaged");
 
@@ -457,6 +466,9 @@ VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
     // Keeps entries times dimensions, the number of values, from overflowing or asking for more memory than any
     // real file needs.
     check(bits_for(static_cast<std::uint32_t>(book.dimensions)) + bits_for(static_cast<std::uint32_t>(book.entries)) <= MAXIMUM_CODEBOOK_BITS, "a codebook is too large");
+
+    // Before the entries' lengths and codeword tree are made.
+    check(static_cast<std::size_t>(book.entries) <= entries_left, "its codebooks have too many entries");
 
     // Each entry's codeword length, 0 for none.
     std::vector<std::uint8_t> lengths(static_cast<std::size_t>(book.entries), UNUSED_ENTRY);
@@ -640,9 +652,9 @@ VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader) const
     return book;
 }
 
-VorbisDecoder::floor VorbisDecoder::read_floor(BitReader& reader) const
+VorbisDecoder::floor_setup VorbisDecoder::read_floor(BitReader& reader) const
 {
-    floor floor;
+    floor_setup floor { };
 
     const std::uint32_t partitions = reader.read(5);
     int                 classes    = 0;
@@ -723,9 +735,9 @@ VorbisDecoder::floor VorbisDecoder::read_floor(BitReader& reader) const
     return floor;
 }
 
-VorbisDecoder::residue VorbisDecoder::read_residue(BitReader& reader) const
+VorbisDecoder::residue_setup VorbisDecoder::read_residue(BitReader& reader) const
 {
-    residue residue;
+    residue_setup residue { };
 
     residue.type = static_cast<int>(reader.read(16));
 
@@ -768,9 +780,9 @@ VorbisDecoder::residue VorbisDecoder::read_residue(BitReader& reader) const
     return residue;
 }
 
-VorbisDecoder::mapping VorbisDecoder::read_mapping(BitReader& reader) const
+VorbisDecoder::mapping_setup VorbisDecoder::read_mapping(BitReader& reader) const
 {
-    mapping mapping;
+    mapping_setup mapping { };
 
     const int submaps      = reader.read(1) == 1 ? static_cast<int>(reader.read(4)) + 1 : 1;
     const int channel_bits = bits_for(static_cast<std::uint32_t>(m_channels - 1));
@@ -847,7 +859,7 @@ int VorbisDecoder::decode_entry(BitReader& reader, const codebook& book)
     }
 }
 
-bool VorbisDecoder::read_floor_points(BitReader& reader, const floor& floor, std::vector<int>& points) const
+bool VorbisDecoder::read_floor_points(BitReader& reader, const floor_setup& floor, std::vector<int>& points) const
 {
     if (reader.read(1) == 0)
     {
@@ -908,7 +920,7 @@ bool VorbisDecoder::read_floor_points(BitReader& reader, const floor& floor, std
     return !reader.ran_out();
 }
 
-void VorbisDecoder::synthesize_floor(const floor& floor, const std::vector<int>& points, const std::span<float> curve) const
+void VorbisDecoder::synthesize_floor(const floor_setup& floor, const std::vector<int>& points, const std::span<float> curve) const
 {
     const int range = FLOOR_RANGES[static_cast<std::size_t>(floor.multiplier - 1)];
 
@@ -994,7 +1006,7 @@ void VorbisDecoder::synthesize_floor(const floor& floor, const std::vector<int>&
     }
 }
 
-void VorbisDecoder::read_residue_vectors(BitReader& reader, const residue& residue, const std::span<std::vector<float>* const> vectors, const std::vector<bool>& skip, const std::size_t half) const
+void VorbisDecoder::read_residue_vectors(BitReader& reader, const residue_setup& residue, const std::span<std::vector<float>* const> vectors, const std::vector<bool>& skip, const std::size_t half) const
 {
     // Type 2 codes all the channels as one vector, interleaved, and types 0 and 1 code each on its own.
     const bool        interleaved = residue.type == 2;
@@ -1172,10 +1184,10 @@ std::size_t VorbisDecoder::decode_block(const std::span<const std::byte> packet)
         return 0;
     }
 
-    const mode&       mode    = m_modes[mode_index];
-    const mapping&    mapping = m_mappings[static_cast<std::size_t>(mode.mapping)];
-    const std::size_t size    = m_block_sizes[mode.long_block ? 1 : 0];
-    const std::size_t half    = size / 2;
+    const mode_setup&    mode    = m_modes[mode_index];
+    const mapping_setup& mapping = m_mappings[static_cast<std::size_t>(mode.mapping)];
+    const std::size_t    size    = m_block_sizes[mode.long_block ? 1 : 0];
+    const std::size_t    half    = size / 2;
 
     // A long block next to a short one overlaps it with a short slope.
     bool previous_long = true;
@@ -1189,7 +1201,7 @@ std::size_t VorbisDecoder::decode_block(const std::span<const std::byte> packet)
 
     const auto channels = static_cast<std::size_t>(m_channels);
 
-    const auto floor_of = [this, &mapping](const std::size_t channel) -> const floor&
+    const auto floor_of = [this, &mapping](const std::size_t channel) -> const floor_setup&
     {
         return m_floors[static_cast<std::size_t>(mapping.submap_floors[static_cast<std::size_t>(mapping.channel_submaps[channel])])];
     };

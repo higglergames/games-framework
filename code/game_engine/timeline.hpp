@@ -71,6 +71,34 @@ public:
         return m_keys.empty() ? std::chrono::duration<float> { } : m_keys.back().time;
     }
 
+    // The time within one play, as sample plays it: when it loops, from the first key's time up to the last's,
+    // however far past either end it is. Otherwise, or when the keys span no time, or the time isn't finite, the
+    // time as it is.
+    [[nodiscard]] std::chrono::duration<float> wrapped(const std::chrono::duration<float> time) const
+    {
+        if (!m_settings.loop || m_keys.empty() || !std::isfinite(time.count()))
+        {
+            return time;
+        }
+
+        const float first = m_keys.front().time.count();
+        const float span  = m_keys.back().time.count() - first;
+
+        if (span <= 0.0f)
+        {
+            return time;
+        }
+
+        float t = first + std::fmod(time.count() - first, span);
+
+        if (t < first)
+        {
+            t += span;
+        }
+
+        return std::chrono::duration<float> { t };
+    }
+
     // Whether it has played to the end, which it never does when it loops.
     [[nodiscard]] bool finished(const std::chrono::duration<float> time) const
     {
@@ -89,7 +117,6 @@ public:
 
         const float first = m_keys.front().time.count();
         const float last  = m_keys.back().time.count();
-        const float span  = last - first;
 
         float t = time.count();
 
@@ -100,15 +127,7 @@ public:
             return m_keys.front().value;
         }
 
-        if (m_settings.loop && span > 0.0f)
-        {
-            t = first + std::fmod(t - first, span);
-
-            if (t < first)
-            {
-                t += span;
-            }
-        }
+        t = wrapped(time).count();
 
         if (t <= first || m_keys.size() == 1)
         {
@@ -179,15 +198,26 @@ private:
         return { m_keys[other].value, m_keys[other].time.count() };
     }
 
-    // How fast the value changes at the key, per second.
+    // How fast the value changes at the key, per second. A neighbour at the key's own time makes a jump, which
+    // the curve doesn't cross, so the key itself stands in for it: the tangent comes from the other side alone,
+    // and the curve doesn't overshoot on the way to the jump.
     [[nodiscard]] T tangent(const std::size_t index) const
     {
+        const T&    here      = m_keys[index].value;
+        const float here_time = m_keys[index].time.count();
+
         const auto [before, before_time] = neighbour(index, -1);
         const auto [after, after_time]   = neighbour(index, 1);
 
-        const float between = after_time - before_time;
+        const bool jump_before = before_time >= here_time;
+        const bool jump_after  = after_time <= here_time;
 
-        return values::scale(values::subtract(after, before), between > 0.0f ? 1.0f / between : 0.0f);
+        const T& from = jump_before ? here : before;
+        const T& to   = jump_after ? here : after;
+
+        const float between = (jump_after ? here_time : after_time) - (jump_before ? here_time : before_time);
+
+        return values::scale(values::subtract(to, from), between > 0.0f ? 1.0f / between : 0.0f);
     }
 
     // How the values are added, subtracted and scaled.

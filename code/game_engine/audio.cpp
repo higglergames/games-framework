@@ -45,82 +45,106 @@ sound_handle Audio::play(const Sound& sound, const play_settings& settings)
 {
     const std::shared_ptr<const Sound::samples>& samples = sound.data();
 
-    if (m_device == nullptr || samples->values.empty())
+    // Once the output is lost, such as headphones unplugged, nothing would play it.
+    if (!available() || samples->values.empty())
     {
         return { };
     }
 
     const auto [left, right] = pan_volumes(checked_volume(settings.volume), settings.pan);
 
-    const std::scoped_lock lock { m_mutex };
-
-    const std::uint64_t id = m_next_id++;
-
-    m_voices.push_back(
+    voice voice
     {
-        .id      = id,
         .samples = samples,
         .step    = static_cast<double>(samples->sample_rate) / static_cast<double>(m_sample_rate) * (std::isfinite(settings.pitch) ? std::max(settings.pitch, 0.01f) : 1.0f),
         .left    = left,
         .right   = right,
         .loop    = settings.loop
-    });
+    };
 
-    return { id };
+    const std::scoped_lock lock { m_mutex };
+
+    voice.id = m_next_id++;
+
+    const sound_handle handle { voice.id };
+
+    send(std::move(voice));
+
+    return handle;
 }
 
 void Audio::stop(const sound_handle sound)
 {
     const std::scoped_lock lock { m_mutex };
 
-    std::erase_if(m_voices, [sound](const voice& voice) { return voice.id == sound.id; });
+    send(stop_voice { sound.id });
 }
 
 void Audio::stop_sounds()
 {
     const std::scoped_lock lock { m_mutex };
 
-    m_voices.clear();
+    send(stop_all_voices { });
 }
 
 void Audio::play_music(const Music& music, const music_settings& settings)
 {
-    if (m_device == nullptr)
+    // As in play(), and so music_playing() doesn't say it plays.
+    if (!available())
     {
         return;
     }
 
     // Made outside the lock, since reading the headers takes a moment.
-    music_voice voice;
+    std::unique_ptr<VorbisDecoder> decoder = music.decoder();
 
-    voice.decoder = music.decoder();
-    voice.step    = static_cast<double>(voice.decoder->sample_rate()) / static_cast<double>(m_sample_rate);
-    voice.volume  = checked_volume(settings.volume);
-    voice.loop    = settings.loop;
+    const int    channels = decoder->channels();
+    const double step     = static_cast<double>(decoder->sample_rate()) / static_cast<double>(m_sample_rate);
+
+    music_voice voice
+    {
+        .decoder = std::move(decoder),
+        .downmix = StereoDownmix::vorbis(channels),
+        .step    = step,
+        .volume  = checked_volume(settings.volume),
+        .loop    = settings.loop
+    };
 
     const std::scoped_lock lock { m_mutex };
 
-    m_music = std::move(voice);
+    send(change_music { std::move(voice) });
+
+    ++m_music_changes;
+    m_music_playing = true;
 }
 
 void Audio::stop_music()
 {
-    std::optional<music_voice> stopped;
+    const std::scoped_lock lock { m_mutex };
 
-    {
-        const std::scoped_lock lock { m_mutex };
+    send(change_music { std::nullopt });
 
-        // Freed after the lock, so the audio thread doesn't wait for it.
-        stopped = std::move(m_music);
-        m_music.reset();
-    }
+    ++m_music_changes;
+    m_music_playing = false;
 }
 
 bool Audio::music_playing() const
 {
     const std::scoped_lock lock { m_mutex };
 
-    return m_music.has_value();
+    // Music that was playing when the output was lost is never played to its end, which would clear the flag.
+    return m_music_playing && available();
+}
+
+void Audio::send(command&& command)
+{
+    // Without a device, or once its thread has stopped, nothing would ever take them.
+    if (m_device == nullptr || !m_device->running())
+    {
+        return;
+    }
+
+    m_commands.push_back(std::move(command));
 }
 
 void Audio::set_volume(const float volume)
@@ -165,9 +189,43 @@ float Audio::music_volume() const
     return m_volumes.music;
 }
 
-void Audio::render(const std::span<float> output)
+void Audio::set_muted(const bool muted)
 {
     const std::scoped_lock lock { m_mutex };
+
+    m_muted = muted;
+}
+
+bool Audio::muted() const
+{
+    const std::scoped_lock lock { m_mutex };
+
+    return m_muted;
+}
+
+void Audio::render(const std::span<float> output)
+{
+    volume_levels volumes;
+    std::uint64_t music_changes = 0;
+
+    {
+        const std::scoped_lock lock { m_mutex };
+
+        std::swap(m_commands, m_taken_commands);
+
+        volumes       = m_volumes;
+        music_changes = m_music_changes;
+
+        if (m_muted)
+        {
+            volumes.overall = 0.0f;
+        }
+    }
+
+    // Outside the lock, since this can free a whole track, when the music changes.
+    carry_out(m_taken_commands);
+
+    const bool music_was_playing = m_music.has_value();
 
     // Only grows, to the largest buffer the output has asked for.
     if (m_sound_mix.size() < output.size())
@@ -208,9 +266,9 @@ void Audio::render(const std::span<float> output)
 
     // From the volumes played last to the ones asked for, across the buffer, so a change doesn't jump.
     const float sounds_from = m_played_volumes.sounds * m_played_volumes.overall;
-    const float sounds_to   = m_volumes.sounds * m_volumes.overall;
+    const float sounds_to   = volumes.sounds * volumes.overall;
     const float music_from  = m_played_volumes.music * m_played_volumes.overall;
-    const float music_to    = m_volumes.music * m_volumes.overall;
+    const float music_to    = volumes.music * volumes.overall;
 
     constexpr auto CHANNELS = static_cast<std::size_t>(platform::AudioDevice::CHANNELS);
 
@@ -234,7 +292,44 @@ void Audio::render(const std::span<float> output)
         }
     }
 
-    m_played_volumes = m_volumes;
+    m_played_volumes = volumes;
+
+    // Unless the music has been changed since the commands were taken, it is now over.
+    if (music_was_playing && !m_music)
+    {
+        const std::scoped_lock lock { m_mutex };
+
+        if (m_music_changes == music_changes)
+        {
+            m_music_playing = false;
+        }
+    }
+}
+
+void Audio::carry_out(std::vector<command>& commands)
+{
+    for (command& command : commands)
+    {
+        if (voice* const started = std::get_if<voice>(&command))
+        {
+            m_voices.push_back(std::move(*started));
+        }
+        else if (const stop_voice* const stopped = std::get_if<stop_voice>(&command))
+        {
+            std::erase_if(m_voices, [stopped](const voice& voice) { return voice.id == stopped->id; });
+        }
+        else if (std::holds_alternative<stop_all_voices>(command))
+        {
+            m_voices.clear();
+        }
+        else if (change_music* const changed = std::get_if<change_music>(&command))
+        {
+            m_music = std::move(changed->music);
+        }
+    }
+
+    // Keeps its room, so the next swap hands the other threads a vector that has already grown.
+    commands.clear();
 }
 
 void Audio::mix_voice(voice& voice, const std::span<float> output) const
@@ -278,7 +373,7 @@ void Audio::mix_voice(voice& voice, const std::span<float> output) const
 
 bool Audio::mix_music(music_voice& music, const std::span<float> output) const
 {
-    const auto        channels = static_cast<std::size_t>(music.decoder->channels());
+    const auto        channels = static_cast<std::size_t>(music.downmix.output_channels());
     const std::size_t right    = std::min<std::size_t>(1, channels - 1);
 
     for (std::size_t frame = 0; frame < output.size() / 2; ++frame)
@@ -288,8 +383,12 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
 
         while (static_cast<std::size_t>(music.position) + 1 >= music.frames.size() / channels)
         {
-            if (music.decoder->decode(music.frames))
+            music.decoded.clear();
+
+            if (music.decoder->decode(music.decoded))
             {
+                music.downmix.append(music.decoded, music.frames);
+
                 continue;
             }
 

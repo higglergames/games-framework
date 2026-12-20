@@ -1,5 +1,7 @@
 #include "showcase.hpp"
 
+#include "utf8.hpp"
+
 namespace
 {
     // A new key goes this long after the last one, which can be changed in the file afterwards.
@@ -14,7 +16,7 @@ Showcase::Showcase(const std::filesystem::path& app_directory, const bool playin
     {
         m_timeline.emplace(m_path);
 
-        std::println("Playing the showcase {}: {} keys over {:g} seconds{}", m_path.string(), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
+        std::println("Playing the showcase {}: {} keys over {:g} seconds{}", Utf8::from_path(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
     }
 }
 
@@ -32,12 +34,9 @@ bool Showcase::update(const std::chrono::duration<float> elapsed, Camera& camera
 
     m_time += elapsed * m_timeline->speed();
 
-    // Kept within one play when it loops, so it keeps its precision however long it plays. The timeline wraps the
-    // time the same way when sampling it.
-    if (m_timeline->loops() && m_timeline->end() > std::chrono::duration<float>::zero())
-    {
-        m_time = std::chrono::duration<float> { std::fmod(m_time.count(), m_timeline->end().count()) };
-    }
+    // Kept within one play when it loops, so it keeps its precision however long it plays. The timeline wraps it,
+    // so it does so as sampling does, wherever the first key is.
+    m_time = m_timeline->wrapped(m_time);
 
     const CameraTimeline::pose pose = m_timeline->sample(m_time);
 
@@ -56,7 +55,7 @@ void Showcase::record(const Camera& camera) const
         std::filesystem::create_directories(m_path.parent_path());
         std::filesystem::copy_file(m_source_path, m_path, std::filesystem::copy_options::overwrite_existing);
 
-        std::println("Recorded a showcase key at {:g} seconds in {}", time.count(), m_source_path.string());
+        std::println("Recorded a showcase key at {:g} seconds in {}", time.count(), Utf8::from_path(m_source_path));
     }
     catch (const std::exception& exception)
     {

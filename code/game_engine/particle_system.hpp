@@ -2,6 +2,7 @@
 
 #include "camera.hpp"
 #include "model.hpp"
+#include "particle_flight.hpp"
 #include "renderer.hpp"
 #include "mathematics/vec3.hpp"
 
@@ -11,36 +12,24 @@
 // their life.
 class ParticleSystem
 {
+    // What a piece shows, and the axis it tumbles around until it lands.
+    struct look
+    {
+        const Model::object* object { };
+
+        math::vec3 axis { };
+    };
+
+    using Flight = ParticleFlight<math::vec3, look>;
+
 public:
     struct settings
     {
-        // Where pieces start: anywhere in a box this size around the system's position. Zero starts them all at
-        // one point, as for a burst.
-        math::vec3 spread { 0.0f, 0.0f, 0.0f };
-
-        // Each piece's starting velocity, picked between these on each axis, in units a second.
-        math::vec3 velocity_minimum { 0.0f, 0.0f, 0.0f };
-        math::vec3 velocity_maximum { 0.0f, 0.0f, 0.0f };
-
-        // How fast pieces tumble around an axis of their own, in radians a second, picked between these.
-        float spin_minimum { };
-        float spin_maximum { };
+        // How pieces start, fly and fade, in units and seconds, as ParticleFlight has them.
+        Flight::settings flight;
 
         // How fast pieces speed up downwards, in units a second each second.
         float gravity { 9.8f };
-
-        // How much of its speed a piece loses to the air each second: 0 for none, more for light pieces that
-        // flutter down. A piece falls no faster than gravity / drag.
-        float drag { };
-
-        // How many pieces start each second without emit(), as for falling snow. 0 for none.
-        float rate { };
-
-        // How long a piece lasts from when it starts, and from when it lands, in seconds. It fades out over the
-        // last fade_time of either, and is taken away at the end.
-        float lifetime  { std::numeric_limits<float>::infinity() };
-        float rest_time { std::numeric_limits<float>::infinity() };
-        float fade_time { 0.5f };
 
         // The height of the floor at a point (x, z), which pieces land on. Without one they fall until their
         // lifetime ends.
@@ -54,7 +43,8 @@ public:
     // The centre of the box pieces start in.
     void set_position(const math::vec3& position);
 
-    // Starts count pieces at once, such as a burst of confetti.
+    // Starts count pieces at once, such as a burst of confetti, taking the oldest away past maximum_count. None
+    // for a count of 0 or less.
     void emit(int count);
 
     // Takes every piece away.
@@ -70,56 +60,52 @@ public:
     [[nodiscard]] std::size_t count() const;
 
     // Draws the parts of pieces that are solid: in the shadow map, and in the window before anything see-through.
-    void draw_solid(Renderer& renderer) const;
+    // The pieces of each of the model's objects are drawn instanced, one call per part, so the bound shader
+    // program must read instances, as blinn_phong_instanced.vert does.
+    void draw_solid(Renderer& renderer);
 
-    // Draws the parts of pieces that are see-through or fading out, farthest piece first. Draw them after
+    // Draws the parts of pieces that are see-through or fading out, farthest piece first, with the same kind of
+    // program. Pieces next to each other in that order that look the same are drawn in one call. Draw them after
     // everything solid, with a pipeline that blends and doesn't write depth, as Renderer::draw_see_through.
-    void draw_see_through(Renderer& renderer, const Camera& camera) const;
+    void draw_see_through(Renderer& renderer, const Camera& camera);
 
 private:
-    struct particle
+    using particle = Flight::particle;
+
+    // The next piece's look: the model's next object, in turn, and a random axis.
+    [[nodiscard]] look next_look();
+
+    // Brings the piece to rest, laid flat, if it is falling and has reached the floor.
+    void land(particle& particle) const;
+
+    // A piece to draw see-through, with how much it shows and how far it is from the camera, squared.
+    struct see_through_piece
     {
-        const Model::object* object { };
+        const particle* piece { };
 
-        math::vec3 position;
-        math::vec3 velocity;
-
-        // It tumbles around the axis, at spin radians a second, until it lands.
-        math::vec3 axis;
-        float      angle { };
-        float      spin  { };
-
-        // Seconds since it started, and since it landed.
-        float age      { };
-        float rest_age { };
-
-        bool resting { };
+        float shown    { };
+        float distance { };
     };
 
-    void start(int count);
+    // Where and how the piece is drawn.
+    [[nodiscard]] static Renderer::instance instance_of(const particle& particle, float shown);
 
-    // How much the piece shows, from 1 until it starts fading out down to 0 at the end of its life.
-    [[nodiscard]] float visibility(const particle& particle) const;
-
-    // Draws the parts of the piece that are see-through once it fades, or the ones that are solid.
-    void draw(Renderer& renderer, const particle& particle, bool see_through) const;
-
-    [[nodiscard]] float between(float minimum, float maximum);
+    // Draws the parts of the object that are see-through, or all of them when fading, for the instances.
+    void draw_see_through_run(Renderer& renderer, const Model::object& object, bool fading) const;
 
     // A random direction, length 1.
     [[nodiscard]] math::vec3 random_axis();
 
     const Model& m_model;
-    settings     m_settings;
-    std::mt19937 m_random;
+    Flight       m_flight;
 
-    math::vec3 m_position { 0.0f, 0.0f, 0.0f };
-
-    std::vector<particle> m_particles;
+    float                                  m_gravity { };
+    std::function<float(float x, float z)> m_floor;
 
     // Which of the model's objects the next piece uses.
     std::size_t m_next_object { };
 
-    // The part of a piece the rate has made due but not yet started, so slow rates still start pieces.
-    float m_due { };
+    // Kept between frames, so drawing doesn't allocate them each time.
+    std::vector<see_through_piece>  m_see_through;
+    std::vector<Renderer::instance> m_instances;
 };

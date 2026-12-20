@@ -1,6 +1,7 @@
 #include "png_file.hpp"
 
 #include "big_endian_reader.hpp"
+#include "utf8.hpp"
 #include "zlib.hpp"
 
 namespace
@@ -852,7 +853,7 @@ void PngFile::write(const Image& image, const std::filesystem::path& path, const
 
     if (!file)
     {
-        throw std::runtime_error(std::format("Failed to create file '{}'", path.string()));
+        throw std::runtime_error(std::format("Failed to create file '{}'", Utf8::from_path(path)));
     }
 
     const std::span<const std::byte> bytes = writer.bytes();
@@ -861,7 +862,7 @@ void PngFile::write(const Image& image, const std::filesystem::path& path, const
 
     if (!file)
     {
-        throw std::runtime_error(std::format("Failed to write file '{}'", path.string()));
+        throw std::runtime_error(std::format("Failed to write file '{}'", Utf8::from_path(path)));
     }
 }
 
@@ -875,6 +876,6 @@ PngFile::contents PngFile::read(const BinaryFile& file)
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Failed to read PNG '{}': {}", file.path().string(), error.what()));
+        throw std::runtime_error(std::format("Failed to read PNG '{}': {}", Utf8::from_path(file.path()), error.what()));
     }
 }

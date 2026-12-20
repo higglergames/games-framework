@@ -1,41 +1,21 @@
 #version 460 core
+#extension GL_GOOGLE_include_directive : require
 
 layout(location = 0) in vec3 in_position;
 layout(location = 1) in vec3 in_normal;
 
-layout(std140, binding = CAMERA_BLOCK) uniform Camera
-{
-    mat4 view;
-    mat4 projection;
-    vec3 position;
-} camera;
+#include "camera.glsl"
 
-layout(std140, binding = LIGHT_BLOCK) uniform Light
-{
-    // Moves world positions to the shadow map's view, from -1 to 1 inside it.
-    mat4  view_projection;
-    vec3  direction;
-    float intensity;
-    vec3  color;
-    float ambient;
-
-    // How far to move a point along its normal before looking it up, and how much nearer to the light to make
-    // it, so surfaces don't shadow themselves.
-    float shadow_normal_offset;
-    float shadow_bias;
-} light;
+#include "light.glsl"
 
 // The scene's depth seen from the light. Each read compares a depth with it: 1 if nothing is nearer to the
 // light there, 0 if something is.
 layout(binding = SHADOW_MAP_UNIT) uniform sampler2DShadow shadow_map;
 
-layout(std140, binding = MATERIAL_BLOCK) uniform Material
-{
-    vec3  diffuse;
-    float shininess;
-    vec3  specular;
-    float opacity;
-} material;
+#include "material.glsl"
+
+// From the vertex shader: 1, or an instance's own opacity, which the material's is multiplied by.
+layout(location = 2) in float in_opacity;
 
 layout(location = 0) out vec4 out_color;
 
@@ -109,5 +89,5 @@ void main()
 
     // In linear color. The framebuffer turns it into sRGB for the screen. The alpha only matters where the
     // pipeline blends, for see-through surfaces.
-    out_color = vec4(ambient + diffuse + specular, material.opacity);
+    out_color = vec4(ambient + diffuse + specular, material.opacity * in_opacity);
 }

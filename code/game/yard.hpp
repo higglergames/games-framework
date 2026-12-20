@@ -49,6 +49,9 @@ private:
     ShaderProgram m_lit_program;
     ShaderProgram m_shadow_program;
 
+    // Lit as m_lit_program, for the snow, whose flakes are drawn instanced.
+    ShaderProgram m_instanced_program;
+
     Model m_house;
     Model m_wanderer_model;
     Scene m_scene;

@@ -12,8 +12,8 @@ class Camera
 public:
     struct settings
     {
-        math::vec3 position;
-        math::vec3 target;
+        math::vec3 position { };
+        math::vec3 target   { };
 
         // The vertical angle the camera sees, in degrees.
         float field_of_view { 60.0f };

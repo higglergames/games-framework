@@ -25,8 +25,8 @@ public:
     // Where the camera is and what it looks at.
     struct pose
     {
-        math::vec3 position;
-        math::vec3 target;
+        math::vec3 position { };
+        math::vec3 target   { };
     };
 
     // Reads the file. Throws if it can't be read, has a mistake, saying on which line, or has no keys.
@@ -42,6 +42,10 @@ public:
 
     // The last key's time.
     [[nodiscard]] std::chrono::duration<float> end() const;
+
+    // The time within one play, as sample plays it, which keeps a looping time from growing and losing precision.
+    // When it loops, it is from the first key's time up to the last's; otherwise the time as it is.
+    [[nodiscard]] std::chrono::duration<float> wrapped(std::chrono::duration<float> time) const;
 
     [[nodiscard]] std::size_t key_count() const;
 

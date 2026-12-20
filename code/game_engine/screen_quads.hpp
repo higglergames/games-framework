@@ -7,6 +7,9 @@
 class ScreenQuads
 {
 public:
+    // Only static functions and constants: there is nothing to create.
+    ScreenQuads() = delete;
+
     // A quad's corners, as vertices, and its two triangles, as indices.
     static constexpr std::size_t VERTICES_PER_QUAD = 4;
     static constexpr std::size_t INDICES_PER_QUAD  = 6;
@@ -18,6 +21,4 @@ public:
     // From pixels from the window's top left corner, so y = 0 is the top edge and y = height the bottom one. In
     // interface pixels, width and height are the window's size divided by the display scale, and can be fractions.
     [[nodiscard]] static math::mat4 projection(float width, float height);
-
-    ScreenQuads() = delete;
 };

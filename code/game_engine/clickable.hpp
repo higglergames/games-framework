@@ -9,7 +9,7 @@ enum class ClickState
     // then. Moving back over it makes it pressed again.
     Normal,
 
-    // The mouse is over it, with the left mouse button up.
+    // The mouse is over it, with the left mouse button up, or it has the keyboard focus.
     Hovered,
 
     // The left mouse button went down on it and is still down, with the mouse over it.
@@ -17,8 +17,8 @@ enum class ClickState
 };
 
 // A control that is clicked: the left mouse button pressed and released over it. Moving off before releasing
-// cancels the click, as with buttons everywhere, and so does the window losing focus. Buttons and checkboxes
-// build on it.
+// cancels the click, as with buttons everywhere, and so does the window losing focus. With the keyboard focus,
+// Enter or Space clicks it too. Buttons and checkboxes build on it.
 class Clickable : public Control
 {
 public:
@@ -28,6 +28,11 @@ public:
 
     void cancel_input() override;
 
+    [[nodiscard]] bool focusable() const override;
+
+    // Enter and Space click it.
+    bool use_key(platform::Key key) override;
+
     // Whether it was clicked at the last update.
     [[nodiscard]] bool clicked() const;
 
@@ -35,7 +40,9 @@ public:
 
     // Runs the action each time it is clicked, during update, after the control has done what a click does to it,
     // such as a checkbox ticking. Actions run in the order they were added. Anything they use must outlive the
-    // control, or the action.
+    // control, or the action. An action may add actions, which run from the next click, and add controls to a
+    // group, but it mustn't destroy its control or anything that holds it, such as its group or menu: close the
+    // menu instead, or have the owner destroy it after the update.
     //
     //     button.on_click([&audio, &click] { audio.play(click, { }); });
     void on_click(std::function<void()> action);
@@ -45,6 +52,9 @@ protected:
     virtual void on_clicked();
 
 private:
+    // Does what a click does: to the control, then the actions.
+    void click();
+
     // Over the control at the last update.
     bool m_hovered { };
 

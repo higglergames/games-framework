@@ -5,6 +5,7 @@
 #include "png_file.hpp"
 #include "rectangle_packer.hpp"
 #include "text_file.hpp"
+#include "utf8.hpp"
 
 namespace
 {
@@ -264,7 +265,8 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
             continue;
         }
 
-        std::string name = std::filesystem::relative(entry.path(), images_directory).replace_extension().generic_string();
+        // In UTF-8, as the framework keeps its strings, whatever the machine's code page.
+        std::string name = Utf8::from_path(std::filesystem::relative(entry.path(), images_directory).replace_extension().generic_wstring());
 
         // The text file's comments start with #, and its lines end at a line feed.
         if (name.contains('#') || name.contains('\n') || name.starts_with(' ') || name.ends_with(' '))
@@ -277,7 +279,7 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
 
     if (sources.empty())
     {
-        throw std::runtime_error(std::format("'{}' has no {} files to make a sprite atlas from", images_directory.string(), IMAGE_EXTENSION));
+        throw std::runtime_error(std::format("'{}' has no {} files to make a sprite atlas from", Utf8::from_path(images_directory), IMAGE_EXTENSION));
     }
 
     std::ranges::sort(sources, std::ranges::less { }, &source::name);
@@ -323,7 +325,7 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
     }
     catch (const std::runtime_error& error)
     {
-        std::println("Failed to save the sprite atlas to '{}': {}", cache_path.string(), error.what());
+        std::println("Failed to save the sprite atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
     }
 
     return packed;
@@ -347,7 +349,7 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
 
     const auto fail = [&cache_path](const std::string_view message)
     {
-        throw std::runtime_error(std::format("The sprite atlas '{}' is damaged: {}", cache_path.string(), message));
+        throw std::runtime_error(std::format("The sprite atlas '{}' is damaged: {}", Utf8::from_path(cache_path), message));
     };
 
     if (png.image().width() != cache.width || png.image().height() != cache.height)
@@ -384,9 +386,7 @@ void SpriteAtlas::save(const contents& contents, const std::filesystem::path& ca
 
     PngFile::write(contents.image, cache_path, { });
 
-    std::string text = std::format("# The sprites in {}: x, y, width and height in pixels from its top left corner, then the name.\n"
-                                   "version {}\nsources {}\nsize {} {}\n",
-                                   cache_path.filename().string(), CACHE_VERSION, sources_fingerprint, contents.image.width(), contents.image.height());
+    std::string text = std::format("version {}\nsources {}\nsize {} {}\n", CACHE_VERSION, sources_fingerprint, contents.image.width(), contents.image.height());
 
     for (const sprite& sprite : contents.sprites)
     {
@@ -399,7 +399,7 @@ void SpriteAtlas::save(const contents& contents, const std::filesystem::path& ca
 
     if (!file)
     {
-        throw std::runtime_error(std::format("Failed to write '{}'", text_path(cache_path).string()));
+        throw std::runtime_error(std::format("Failed to write '{}'", Utf8::from_path(text_path(cache_path))));
     }
 }
 

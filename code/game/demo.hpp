@@ -40,9 +40,10 @@ public:
         bool menu_closed { };
     };
 
-    // Loads everything from the folders beside the app. The OpenGL functions and the audio must outlive it. The
-    // menu's fullscreen checkbox starts at fullscreen. Throws if a file it needs can't be read.
-    Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, float display_scale, bool fullscreen, bool showcase);
+    // Loads everything from the folders beside the app, keeping the font and sprite atlases in user_directory's
+    // cache folder. The OpenGL functions and the audio must outlive it. The menu's fullscreen checkbox starts at
+    // fullscreen. Throws if a file it needs can't be read.
+    Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, float display_scale, bool fullscreen, bool showcase);
 
     // Its parts refer to each other, so it stays where it is made.
     Demo(const Demo&)            = delete;
@@ -78,7 +79,8 @@ public:
     void draw();
 
     // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended into
-    // what is behind.
+    // what is behind. Their shaders write sRGB themselves, so they blend in sRGB, as in an art tool: a 59% black
+    // shade over white is the 105 it was drawn as, not the 172 blending in linear color gives.
     [[nodiscard]] static PipelineState::settings overlay_settings();
 
 private:
@@ -107,8 +109,8 @@ private:
 
     InterfaceFont m_font;
 
-    // The images in the sprites folder, packed into one texture, kept beside the app so later starts don't pack
-    // them again.
+    // The images in the sprites folder, packed into one texture, kept in the cache folder so later starts don't
+    // pack them again.
     SpriteAtlas m_sprite_atlas;
 
     // A click for the buttons, a toggle for the checkboxes and music behind it all. The app still runs without

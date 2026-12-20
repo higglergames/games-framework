@@ -42,7 +42,7 @@ private:
     [[nodiscard]] math::vec3 offset() const;
 
     settings   m_settings;
-    math::vec3 m_target;
+    math::vec3 m_target   { };
     float      m_distance { };
 
     // The angle around the y axis, 0 looking from +z.

@@ -1,6 +1,8 @@
 #include "demo.hpp"
 
-Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const float display_scale, const bool fullscreen, const bool showcase)
+#include "utf8.hpp"
+
+Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, const float display_scale, const bool fullscreen, const bool showcase)
     : m_opengl(opengl)
     , m_audio(audio)
     , m_yard(opengl, app_directory / "shaders", app_directory / "models")
@@ -8,8 +10,8 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     , m_text_program(opengl, app_directory / "shaders" / "text.vert", app_directory / "shaders" / "text.frag")
     , m_sprite_program(opengl, app_directory / "shaders" / "sprite.vert", app_directory / "shaders" / "sprite.frag")
     , m_overlay_pipeline(overlay_settings())
-    , m_font(opengl, app_directory, display_scale)
-    , m_sprite_atlas(opengl, app_directory / "sprites", app_directory / "cache" / "sprites.png", { })
+    , m_font(opengl, app_directory, user_directory / "cache", display_scale)
+    , m_sprite_atlas(opengl, app_directory / "sprites", user_directory / "cache" / "sprites.png", { })
     , m_click_sound(load_sound(app_directory / "sounds" / "click.wav"))
     , m_toggle_sound(load_sound(app_directory / "sounds" / "toggle.wav"))
     , m_music(load_music(app_directory / "sounds" / "music.ogg"))
@@ -54,8 +56,9 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     }
     , m_showcase(app_directory, showcase)
     , m_status_text(m_font.atlas())
-    , m_text_renderer(opengl, { })
-    , m_sprite_renderer(opengl, { })
+    , m_renderer(opengl)
+    , m_text_renderer({ })
+    , m_sprite_renderer({ })
     , m_camera
     {
         {
@@ -66,11 +69,11 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     }
     , m_camera_controller(m_camera, { })
 {
-    std::println("Loaded shaders from {}", (app_directory / "shaders").string());
+    std::println("Loaded shaders from {}", Utf8::from_path(app_directory / "shaders"));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
-        std::println("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), (app_directory / "cache" / "sprites.png").string());
+        std::println("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(user_directory / "cache" / "sprites.png"));
     }
     else
     {
@@ -84,7 +87,7 @@ void Demo::start_music()
     {
         m_audio.play_music(*m_music, { .volume = 0.5f });
 
-        std::println("Playing the music {}", m_music->path().string());
+        std::println("Playing the music {}", Utf8::from_path(m_music->path()));
     }
 }
 
@@ -212,6 +215,8 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 
 void Demo::draw()
 {
+    m_renderer.begin_frame();
+
     m_yard.draw(m_renderer, m_camera, m_width, m_height);
     m_selection.draw(m_renderer, m_camera);
 
@@ -257,7 +262,7 @@ void Demo::draw()
 
 PipelineState::settings Demo::overlay_settings()
 {
-    return { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true, .alpha_blending = true };
+    return { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = false, .alpha_blending = true };
 }
 
 Button::style Demo::button_style() const
@@ -294,7 +299,7 @@ std::optional<Sound> Demo::load_sound(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "No sound {}: {}", path.filename().string(), exception.what());
+        std::println(stderr, "No sound {}: {}", Utf8::from_path(path.filename()), exception.what());
         return std::nullopt;
     }
 }

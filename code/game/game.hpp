@@ -15,14 +15,16 @@
 //
 // The loop switches the window between fullscreen and a window with F11, Alt+Enter and the menu's checkbox, opens
 // and closes the menu with Escape, sets the demo up for the window's size and display scale when they change, and
-// saves the settings when the menu closes.
+// saves the settings when the menu closes. While another app's window is active, it draws about 20 frames a second
+// and is silent.
 class Game
 {
 public:
-    // Opens the window, hidden, and loads the splash screen. The data is in folders in app_directory. showcase
+    // Opens the window, hidden, and loads the splash screen. The data is in folders in app_directory, and the
+    // settings and caches are written to user_directory. showcase
     // flies the camera along cinematics/showcase.txt, with only the scene on the screen, as a demo reel. Throws if
     // the window or a file the splash screen needs can't be made.
-    Game(const std::filesystem::path& app_directory, bool showcase);
+    Game(const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, bool showcase);
 
     // It owns the window and everything drawn into it.
     Game(const Game&)            = delete;
@@ -39,7 +41,7 @@ private:
     [[nodiscard]] bool fade_in_splash();
 
     // Runs the demo a frame at a time until the window closes.
-    void loop(Demo& demo, const Audio& audio);
+    void loop(Demo& demo, Audio& audio);
 
     // How long since the last frame, a frame starting at now. The clock is read once a frame, and everything that
     // moves is moved on by the time since the last frame, from the splash screen on.
@@ -50,16 +52,19 @@ private:
     // start.
     void draw_splash();
 
-    // Switches the window, keeps the menu's checkbox showing it, and saves it straight away.
+    // Switches the window, keeps the menu's checkbox showing whether it is fullscreen, and saves that straight
+    // away. The window stays as it is if it can't switch.
     void set_fullscreen(Demo& demo, const Audio& audio, bool fullscreen);
 
-    // The volumes and fullscreen, kept beside the app between runs.
+    // The volumes and fullscreen, kept in the user's folder between runs. Not in the showcase, which only reads
+    // them.
     void save_settings(const Audio& audio);
 
     // A volume from the settings, from 0 to 1.
     [[nodiscard]] float saved_volume(std::string_view name) const;
 
     std::filesystem::path m_app_directory;
+    std::filesystem::path m_user_directory;
     bool                  m_showcase { };
 
     SettingsFile m_settings;

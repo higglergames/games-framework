@@ -26,12 +26,41 @@ void Clickable::update(const platform::WindowInput& input, std::chrono::duration
 
     if (m_clicked)
     {
-        on_clicked();
+        click();
+    }
+}
 
-        for (const std::function<void()>& action : m_click_actions)
-        {
-            action();
-        }
+bool Clickable::focusable() const
+{
+    return true;
+}
+
+bool Clickable::use_key(const platform::Key key)
+{
+    // Once a frame at most, as with the mouse.
+    if ((key != platform::Key::Enter && key != platform::Key::Space) || m_clicked)
+    {
+        return false;
+    }
+
+    m_clicked = true;
+
+    click();
+
+    return true;
+}
+
+void Clickable::click()
+{
+    on_clicked();
+
+    // By index, over the actions there were when the click came: one may add another, which runs from the next
+    // click. Each is copied before it runs, since adding to the list can move the one running.
+    for (std::size_t index = 0, count = m_click_actions.size(); index < count; ++index)
+    {
+        const std::function<void()> action = m_click_actions[index];
+
+        action();
     }
 }
 
@@ -72,5 +101,10 @@ ClickState Clickable::state() const
     }
 
     // Held with the mouse moved off it looks as it will once released there, so letting go changes nothing.
-    return ClickState::Normal;
+    if (m_held)
+    {
+        return ClickState::Normal;
+    }
+
+    return focused() ? ClickState::Hovered : ClickState::Normal;
 }

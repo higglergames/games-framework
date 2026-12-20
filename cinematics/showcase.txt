@@ -1,7 +1,3 @@
-# The showcase: the camera flies around the house in a loop, as CameraTimeline describes. Run the app with
-# --showcase to play it. In the normal mode, K adds the camera where it is as a key at the end of this file.
-#
-# key <seconds>  <camera x y z>  <looks at x y z>  <easing on the way to it>
 version 1
 curve smooth
 loop

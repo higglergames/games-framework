@@ -94,6 +94,65 @@ std::optional<Utf8::sequence> Utf8::sequence_from(const unsigned char lead)
     return std::nullopt;
 }
 
+std::string Utf8::from_path(const std::filesystem::path& path)
+{
+    const std::filesystem::path::string_type& units = path.native();
+
+    // Windows keeps paths in UTF-16, which is turned into characters here, pairs of surrogates into one.
+    std::u32string characters;
+
+    characters.reserve(units.size());
+
+    for (std::size_t index = 0; index < units.size(); ++index)
+    {
+        const auto unit = static_cast<char32_t>(units[index]);
+
+        constexpr char32_t FIRST_LOW_SURROGATE = 0xDC00;
+
+        const bool high = unit >= FIRST_SURROGATE && unit < FIRST_LOW_SURROGATE;
+
+        if (high && index + 1 < units.size())
+        {
+            if (const auto next = static_cast<char32_t>(units[index + 1]); next >= FIRST_LOW_SURROGATE && next <= LAST_SURROGATE)
+            {
+                characters.push_back(0x10000 + ((unit - FIRST_SURROGATE) << 10) + (next - FIRST_LOW_SURROGATE));
+                ++index;
+                continue;
+            }
+        }
+
+        // A surrogate left on its own becomes U+FFFD in encode.
+        characters.push_back(unit);
+    }
+
+    return encode(characters);
+}
+
+std::filesystem::path Utf8::to_path(const std::string_view text)
+{
+    // Windows keeps paths in UTF-16: characters past U+FFFF take a pair of surrogates.
+    std::filesystem::path::string_type units;
+
+    units.reserve(text.size());
+
+    for (const char32_t character : decode(text))
+    {
+        if (character < 0x10000)
+        {
+            units.push_back(static_cast<wchar_t>(character));
+        }
+        else
+        {
+            const char32_t above = character - 0x10000;
+
+            units.push_back(static_cast<wchar_t>(FIRST_SURROGATE + (above >> 10)));
+            units.push_back(static_cast<wchar_t>(0xDC00 + (above & 0x3FF)));
+        }
+    }
+
+    return std::filesystem::path { std::move(units) };
+}
+
 std::string Utf8::encode(const std::u32string_view characters)
 {
     std::string text;

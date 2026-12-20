@@ -13,12 +13,12 @@ public:
     // font's display scale.
     struct glyph_quad
     {
-        core::vec2 minimum;
-        core::vec2 maximum;
+        core::vec2 minimum { };
+        core::vec2 maximum { };
 
         // Its corners in the atlas, from 0 to 1.
-        core::vec2 texture_minimum;
-        core::vec2 texture_maximum;
+        core::vec2 texture_minimum { };
+        core::vec2 texture_maximum { };
     };
 
     // UTF-8 text, where \n starts a new line. The font must outlive the layout.

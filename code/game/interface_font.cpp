@@ -1,6 +1,7 @@
 #include "interface_font.hpp"
 
 #include "binary_file.hpp"
+#include "utf8.hpp"
 
 namespace
 {
@@ -8,10 +9,10 @@ namespace
     constexpr float FONT_SIZE = 20.0f;
 }
 
-InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const float display_scale)
+InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, const float display_scale)
     : m_opengl(opengl)
     , m_font_path(app_directory / "fonts" / "default.ttf")
-    , m_cache_directory(app_directory / "cache")
+    , m_cache_directory(cache_directory)
 {
     if (exists(m_font_path))
     {
@@ -19,7 +20,7 @@ InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesyste
     }
     else
     {
-        std::println("No font at {}, so there will be no text", m_font_path.string());
+        std::println("No font at {}, so there will be no text", Utf8::from_path(m_font_path));
     }
 }
 
@@ -40,16 +41,21 @@ void InterfaceFont::make(const float display_scale)
 {
     const FontAtlas::settings settings { .pixel_size = FONT_SIZE, .display_scale = display_scale };
 
-    const std::filesystem::path cache_path = m_cache_directory / std::format("{}_{}px.png", m_font_path.stem().string(), settings.pixel_size * display_scale);
+    // Made from the font's name as a path, not as text, so any character in it is kept.
+    std::filesystem::path cache_name = m_font_path.stem();
+
+    cache_name += std::format("_{}px.png", settings.pixel_size * display_scale);
+
+    const std::filesystem::path cache_path = m_cache_directory / cache_name;
 
     m_atlas.emplace(m_opengl, BinaryFile { m_font_path }, settings, cache_path);
 
     if (m_atlas->loaded_from_cache())
     {
-        std::println("Loaded the atlas of font {} from {}", m_font_path.string(), cache_path.string());
+        std::println("Loaded the atlas of font {} from {}", Utf8::from_path(m_font_path), Utf8::from_path(cache_path));
     }
     else
     {
-        std::println("Made the atlas of font {} at a display scale of {:g}", m_font_path.string(), display_scale);
+        std::println("Made the atlas of font {} at a display scale of {:g}", Utf8::from_path(m_font_path), display_scale);
     }
 }

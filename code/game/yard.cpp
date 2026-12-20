@@ -2,6 +2,7 @@
 
 #include "framebuffer.hpp"
 #include "shader_bindings.hpp"
+#include "utf8.hpp"
 #include "graphics/opengl/commands.hpp"
 
 namespace
@@ -33,6 +34,7 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
     : m_opengl(opengl)
     , m_lit_program(opengl, shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag")
     , m_shadow_program(opengl, shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag")
+    , m_instanced_program(opengl, shaders_directory / "blinn_phong_instanced.vert", shaders_directory / "blinn_phong.frag")
     , m_house(models_directory / "house.obj")
     , m_wanderer_model(Wanderer::model())
     , m_scene(place(m_house, m_wanderer_model))
@@ -50,7 +52,7 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
     , m_solid_pipeline({ .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true })
     , m_see_through_pipeline({ .depth_test = true, .depth_write = false, .cull_back_faces = true, .srgb_framebuffer = true, .alpha_blending = true })
 {
-    std::println("Loaded models from {}", models_directory.string());
+    std::println("Loaded models from {}", Utf8::from_path(models_directory));
 
     const math::aabb scene_bounds = m_scene.bounds();
 
@@ -115,10 +117,15 @@ void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const
     m_lit_program.use();
     m_shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
     renderer.draw_solid(m_scene);
+
+    m_instanced_program.use();
     m_snow.draw_solid(renderer);
 
     m_see_through_pipeline.apply();
+    m_lit_program.use();
     renderer.draw_see_through(m_scene, camera);
+
+    m_instanced_program.use();
     m_snow.draw_see_through(renderer, camera);
 }
 
@@ -145,17 +152,20 @@ ParticleSystem::settings Yard::snow_settings(const Model& house, const math::aab
 
     return
     {
-        .spread           = { scene_bounds.size().x, 0.0f, scene_bounds.size().z },
-        .velocity_minimum = { -0.25f, -0.6f, -0.25f },
-        .velocity_maximum = {  0.25f, -0.3f,  0.25f },
-        .spin_minimum     = 1.0f,
-        .spin_maximum     = 3.0f,
-        .gravity          = 1.5f,
-        .drag             = 1.5f,
-        .rate             = 120.0f,
-        .rest_time        = 2.5f,
-        .fade_time        = 1.0f,
-        .floor            = [walls_bounds](const float x, const float z)
+        .flight =
+        {
+            .spread           = { scene_bounds.size().x, 0.0f, scene_bounds.size().z },
+            .velocity_minimum = { -0.25f, -0.6f, -0.25f },
+            .velocity_maximum = {  0.25f, -0.3f,  0.25f },
+            .spin_minimum     = 1.0f,
+            .spin_maximum     = 3.0f,
+            .drag             = 1.5f,
+            .rate             = 120.0f,
+            .rest_time        = 2.5f,
+            .fade_time        = 1.0f
+        },
+        .gravity = 1.5f,
+        .floor   = [walls_bounds](const float x, const float z)
         {
             const bool over_house = x >= walls_bounds.minimum.x && x <= walls_bounds.maximum.x && z >= walls_bounds.minimum.z && z <= walls_bounds.maximum.z;
 

@@ -1,13 +1,8 @@
 #version 460 core
+#extension GL_GOOGLE_include_directive : require
 
 // Only the diffuse color is used, as the color of everything drawn.
-layout(std140, binding = MATERIAL_BLOCK) uniform Material
-{
-    vec3  diffuse;
-    float shininess;
-    vec3  specular;
-    float opacity;
-} material;
+#include "material.glsl"
 
 layout(location = 0) out vec4 out_color;
 

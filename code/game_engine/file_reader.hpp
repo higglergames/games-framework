@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utf8.hpp"
+
 // Reads a whole file into memory in one read, sized from the file's length. It is far faster than reading through
 // istreambuf_iterator, one character at a time, especially in Debug builds.
 class FileReader
@@ -16,7 +18,7 @@ public:
 
         if (!file)
         {
-            throw std::runtime_error(std::format("Failed to open file '{}'", path.string()));
+            throw std::runtime_error(std::format("Failed to open file '{}'", Utf8::from_path(path)));
         }
 
         // Opened at the end, so the position is the file's length.
@@ -24,7 +26,7 @@ public:
 
         if (size < 0 || !file.seekg(0))
         {
-            throw std::runtime_error(std::format("Failed to read file '{}'", path.string()));
+            throw std::runtime_error(std::format("Failed to read file '{}'", Utf8::from_path(path)));
         }
 
         Buffer content;
@@ -32,7 +34,7 @@ public:
 
         if (!file.read(reinterpret_cast<char*>(content.data()), size))
         {
-            throw std::runtime_error(std::format("Failed to read file '{}'", path.string()));
+            throw std::runtime_error(std::format("Failed to read file '{}'", Utf8::from_path(path)));
         }
 
         return content;

@@ -4,11 +4,10 @@ This review covers the `0.0.1` branch at `b6f0a87` ("Draw the splash screen at t
 
 Line numbers refer to `b6f0a87`.
 
-Every finding has an ID. New findings start with `W`, then the area, then a number. Findings from the Mac review keep their `M-` IDs, and section 1 gives their status today.
+Every finding has an ID. Each starts with `W`, then the area, then a number.
 
 | Area | Code |
 | --- | --- |
-| Window, fullscreen and settings | `WIN` |
 | Input routing and UI | `UI` |
 | Audio | `AUD` |
 | Decoders, maths, timeline and behaviour tree | `CORE` |
@@ -38,74 +37,33 @@ The new code holds up well:
 
 The problems are the same kind the Mac review found, at the edges, such as unchecked header fields in a file format.
 
-Of the Mac review, one item is fixed (the splash viewport), one is partly fixed, one isn't reproducible here, and the rest still stand. `main()` has grown to about 900 lines.
+Of the Mac review, one item is fixed (the splash viewport), one is partly fixed, one isn't reproducible here, and the rest still stand. `main()` had grown to about 900 lines; it has since been split into classes in `code/game/`.
 
 ---
 
-## 1. Status of the Mac review
-
-**Every `M-` item not in this table is still present, at the line numbers the Mac review gives.** None of the files they point to changed, apart from `main.cpp` and `platforms/window_events.cpp`.
+## 1. Input routing and UI
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
-
-## 2. Window, fullscreen and settings
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `W-WIN-03` | The checkbox can disagree with the window. If `GetMonitorInfoW` fails, `Window::set_fullscreen` returns without switching, but the lambda still ticks the checkbox with the requested value. (`main.cpp:430-435`, `platforms/window.cpp:69-73`) | Tick it from `window.fullscreen()` after the call. |
-| `W-WIN-05` | Fullscreen doesn't follow display changes: no `WM_DISPLAYCHANGE` handling, so after a resolution change or an unplugged monitor the window no longer covers its monitor. (`platforms/window_events.cpp`) | Re-apply `rcMonitor` while fullscreen. |
-| `W-WIN-06` | Suspected: Fullscreen from a maximised window keeps `WS_MAXIMIZE`, and Windows can later refit a maximised window to the work area, leaving a taskbar gap. (`platforms/window.cpp:77`) | Restore first if `IsZoomed`, and remember that it was maximised. |
-| `W-WIN-07` | Settings next to the exe can't be saved under Program Files: a 64-bit process without a manifest gets no UAC file virtualisation, so each save fails, and the message only goes to stderr. The same applies to `cache/` and the K recording. (`main.cpp:75`) | Use `%LOCALAPPDATA%` (`SHGetKnownFolderPath`), and fall back to the exe folder. |
-| `W-WIN-09` | Notepad's "UTF-8 with BOM" makes the first name `\xEF\xBB\xBFvolume.effects`, which is ignored silently. (`settings_file.cpp:33-37`) | Strip a BOM on the first line. |
-| `W-WIN-11` | F11 in `--showcase` writes `settings.txt`, so recording a demo in fullscreen changes the next normal start. (`main.cpp:430-435`) | Don't save from the showcase. |
-| `W-WIN-12` | Suspected: No messages are pumped between the splash fade-in and the main loop. A load over about 5 s makes Windows mark the window "Not Responding". (`main.cpp:145-573`) | Pump messages between load steps. |
-| `W-WIN-13` | Settings and audio failures are reported only on the console, which only Debug has, so in Release they are lost, which is why `W-WIN-07` stays invisible. (stderr) | Show them where the player sees them, or log to a file. |
-| `W-WIN-14` | Nothing pauses in the background: no `WM_ACTIVATEAPP` handling, so after Alt+Tab the game renders at full rate and the music keeps playing. (`platforms/window_events.cpp`) | Lower the frame rate and mute when inactive, or say in a comment that running on is intended. |
-
-## 3. Input routing and UI
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `W-UI-03` | Actions can change the list being looped over, which is undefined behaviour: an action that adds an action to its own control, adds a control to a group being updated, or destroys its control or the menu. (`clickable.cpp:30`, `slider.cpp:172`, `layout_group.cpp:66-69`) | Loop by index over a size taken first, or copy the list. Document that actions mustn't destroy their control. |
-| `W-UI-04` | The wheel doesn't move a slider on precision touchpads: 0.2 of a notch adds 0.01, and rounding to the 5% step snaps it back. (`slider.cpp:59`) | Keep the leftover in the slider, or move a whole step in the wheel's direction. |
-| `W-UI-05` | `Checkbox::toggled()` is just `clicked()`, so it stays true while the checkbox isn't updated. That is why `OptionsMenu::fullscreen_toggled` needs its `m_open` guard. (`checkbox.cpp:77`, `options_menu.cpp:126`) | Compare the state before and after the click. |
-| `W-UI-06` | A slider narrower than its handle runs backwards: below one handle width `right_end() < left_end()`, `value_at` always gives the minimum, and the handle moves left as the value grows. A layout group can squeeze it that far. (`slider.cpp:142-158`) | Clamp the travel to at least 0. |
-| `W-UI-07` | `std::clamp` passes NaN, so `set_value(NaN)` draws the handle at NaN and the label shows "nan%". Infinite bounds pass the range check. (`slider.cpp:12`, `:129-131`) | Treat non-finite values as the minimum, and require finite bounds. |
-| `W-UI-08` | The effects slider plays a click on every step, so a fast drag starts one overlapping voice per frame. (`options_menu.cpp:60-64`) | Play it when the drag ends, or limit how often it plays. |
-| `W-UI-09` | The menu is only placed in `update()`. If anything opens it after `update()`, such as a button action, the first frame draws it at (0, 0) with size 0. (`options_menu.cpp:108`) | Arrange it in `open()` as well. |
 | `W-UI-10` | A label wider than its control draws outside it: a negative `space` moves centred and right-aligned text left of the control. (`label.cpp:20`) | Clamp `space` to at least 0. |
-| `W-UI-11` | The text renderer uploads twice per frame while the menu is open: two `draw()` calls alternate the contents, so "same as last frame" always fails. Both go to offset 0 of one buffer, which stays correct but can stall. (`main.cpp:933`, `:946`, `text_renderer.cpp:72-77`) | Draw all text once per frame, or upload the second batch at an offset. |
-| `W-UI-12` | `SpriteRenderer::draw` re-uploads its projection for every batch, once or twice a frame, although it only changes on resize. (`sprite_renderer.cpp:142`) | Upload it in `set_viewport_size`. |
-| `W-UI-13` | The UI blends in linear space. With the sRGB framebuffer, the menu's 59% black shade over white comes out at about 172 (sRGB) instead of the 105 an art tool shows, so translucent sprites look lighter than drawn and light text on dark looks thinner. (`main.cpp:106`, `pipeline.cpp:40-44`) | Document it, or correct the alpha for UI. |
-| `W-UI-14` | Suspected: The nine-slice middle may bleed at its edges: linear filtering samples right on the border between corner and middle texels. (`sprite_renderer.cpp:111-112`) | Inset the middle's UVs by half a texel. |
+| `W-UI-11` | The text renderer uploads twice per frame while the menu is open: two `draw()` calls alternate the contents, so "same as last frame" always fails. Both go to offset 0 of one buffer, which stays correct but can stall. (`code/game/demo.cpp:244`, `:258`, `quad_batch.hpp:88-93`) | Draw all text once per frame, or upload the second batch at an offset. |
 
-## 4. Audio
+## 2. Audio
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-AUD-05` | Voices pile up once the output is lost. `play()` only checks `m_device != nullptr`; after the device thread stops (headphones unplugged), `render` never runs again, and each click adds a voice that is never removed. (`audio.cpp:41`, `:81`, `platforms/audio_device.cpp:187-191`) | Check `m_device->running()`. |
-| `W-AUD-06` | `client` and `render_client` are declared before `com` and `event`, so they are released after `CoUninitialize`, and the event is closed while the client using it is alive. (`platforms/audio_device.cpp:110-115`) | Declare `ComScope`, then `Event`, then the `ComPtr`s, or `Reset()` them before returning. |
-| `W-AUD-07` | Multichannel Vorbis loses the right channel. The downmix takes channels 0 and 1 as left and right, which holds for WAV, but Vorbis orders 3 channels L, C, R and 5.1 FL, FC, FR, RL, RR, LFE. (`sound.cpp:12-25`, `audio.cpp:261`) | Use the Vorbis channel order, or mix down properly. |
-| `W-AUD-08` | The start of a stream isn't trimmed: the first audio page's granule is never compared with the frames decoded. A stream that says to skip leading samples plays them, and its end is over-trimmed. (`vorbis_decoder.cpp:234`, `:267`, `:294`) | Handle the first granule as libvorbisfile does. |
-| `W-AUD-09` | Heavy work runs inside the shared mutex on the high-priority thread. The audio thread decodes Vorbis (about 15 allocations a packet) under the lock, so `play()` and the volume setters wait. In the other direction, `play_music` can free a whole OGG file under the lock, and `stop()` a sound's samples; Windows locks don't pass on priority. (`audio.cpp:156-189`, `:96`) | Decode ahead on a worker thread into a ring buffer, keep scratch buffers in the decoder, and send commands through a queue. |
-| `W-AUD-10` | No recovery when the output changes. On `AUDCLNT_E_DEVICE_INVALIDATED` the thread ends and the game is silent until restarted; a new default device isn't followed. The `ReleaseBuffer` result is ignored. (`platforms/audio_device.cpp:187-191`, `:209`) | Register an `IMMNotificationClient`, and reopen on either event. |
-| `W-AUD-11` | The promise is captured by reference, so `get()` can return and destroy `opened` while the thread is still inside `set_value()`. Formally undefined behaviour. (`platforms/audio_device.cpp:84-87`) | Move the promise into the thread. |
-| `W-AUD-13` | The `fmt ` chunk size isn't checked: a chunk shorter than 16 bytes reads its bit depth from whatever follows. In bounds, but wrong. (`wav_file.cpp:68-73`) | Require at least 16 bytes. |
-| `W-AUD-15` | The equal-power pan is 1 in the centre but √2 (+3 dB) hard left or right, so a full-volume sound panned all the way clips. (`audio.cpp:310`) | Scale it so the maximum is 1, or document it. |
+| `W-AUD-08` | The start of a stream isn't trimmed: the first audio page's granule is never compared with the frames decoded. A stream that says to skip leading samples plays them, and its end is over-trimmed. (`vorbis_decoder.cpp:264`, `:282`, `:292-294`) | Handle the first granule as libvorbisfile does. |
+| `W-AUD-10` | No recovery when the output changes. On `AUDCLNT_E_DEVICE_INVALIDATED` the thread ends and the game is silent until restarted; a new default device isn't followed. The `ReleaseBuffer` result is ignored. (`platforms/audio_device.cpp:180-184`, `:224`) | Register an `IMMNotificationClient`, and reopen on either event. |
+| `W-AUD-15` | The equal-power pan is 1 in the centre but √2 (+3 dB) hard left or right, so a full-volume sound panned all the way clips. (`audio.cpp:432`) | Scale it so the maximum is 1, or document it. |
 | `W-AUD-16` | `stop`, `stop_sounds`, `stop_music` and replacing the music cut instantly, which clicks. (`audio.cpp`) | Fade out over about 5 ms. |
 | `W-AUD-17` | A track's own volume can't change after it starts; only the music group volume can. (`audio.cpp`) | Let it change. |
-| `W-AUD-18` | The comment says a damaged packet adds silence. A rejected packet adds nothing, and a truncated one decodes partly. (`vorbis_decoder.hpp:22`) | Fix the comment. |
-| `W-AUD-20` | Locals share their type's name (`floor floor`, `residue residue`, `mode mode`); `VorbisDecoder::floor` hides `std::floor` in the class; `mode mode;` and `packet result;` aren't brace-initialised. (`vorbis_decoder.cpp`, `ogg_reader.cpp:44`) | Rename, and brace-initialise. |
 
-## 5. Decoders, maths, timeline and behaviour tree
+## 3. Decoders, maths, timeline and behaviour tree
 
-These are new findings. Every `M-FMT` and `M-CORE` item still stands.
+These are new findings.
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `W-CORE-02` | Smooth timelines overshoot at a jump. Same-time keys make a jump, but the tangent is taken across it: with keys 0, 0, 10, 10 at times 0, 1, 1, 2, the camera dips to −1.25 between the first two keys, which are both 0. (`timeline.hpp:180-187`) | Use a one-sided tangent when a neighbour has the same time. |
 | `W-CORE-07` | `mtllib a.mtl b.mtl` is read as one file name. (`obj_file.cpp:236`) | Split on whitespace. |
 | `W-CORE-08` | Smoothing groups (`s`) are ignored, so a hard-edged OBJ without `vn` looks blobby, and a vertex whose triangles are all degenerate gets a zero normal and renders black. (`obj_file.cpp`) | Honour smoothing groups, and fall back to a face normal. |
 | `W-CORE-15` | A duplicate `newmtl` fails the whole MTL, and a second `PLTE` chunk appends to the palette. (`mtl_file.cpp:39-42`, `png_file.cpp:313`) | Warn and keep the first, or reject the second. |

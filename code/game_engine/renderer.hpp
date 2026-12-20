@@ -6,22 +6,40 @@
 #include "mesh.hpp"
 #include "scene.hpp"
 #include "shadow_map.hpp"
+#include "storage_ring.hpp"
 #include "uniform_buffer.hpp"
+#include "uniform_ring.hpp"
 #include "core/rgb.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
-// Camera, Model, Light and Material binding points in ShaderBindings.
+// Camera, Model, Light and Material binding points in ShaderBindings. Each draw's Model and Material blocks get a
+// place of their own in one buffer, so the many small draws, such as snowflakes, don't wait on each other.
 class Renderer
 {
 public:
-    Renderer();
+    // One placing of a mesh drawn many times in one call, as blinn_phong_instanced.vert reads it in std430.
+    struct instance
+    {
+        math::mat4 model;
+        math::mat4 normal_matrix;
+
+        // Multiplies the material's opacity, such as for a piece fading out.
+        float opacity   { };
+        float unused[3] { };
+    };
+
+    explicit Renderer(const OpenGLFunctions& opengl);
 
     // It owns its uniform buffers, which can't be copied.
     Renderer(const Renderer&)            = delete;
     Renderer& operator=(const Renderer&) = delete;
+
+    // Call once at the start of each frame, before drawing, so the frame's draws go to a part of the per-draw
+    // buffer the GPU is done with.
+    void begin_frame();
 
     // Uploads the camera's matrices and position, used by every draw until the camera is set again.
     void set_camera(const Camera& camera);
@@ -32,6 +50,11 @@ public:
     // Draws the mesh with the bound shader program and the given material, placed in the world by model. A
     // see-through material only shows through when the pipeline blends, and is best drawn after everything solid.
     void draw(const Mesh& mesh, const material& material, const math::mat4& model);
+
+    // Draws the mesh once for each instance, in one call, with the given material, its opacity times each
+    // instance's. The bound shader program reads the instances, as blinn_phong_instanced.vert does. Later
+    // instances draw over earlier ones, so see-through ones go farthest first.
+    void draw_instanced(const Mesh& mesh, const material& material, std::span<const instance> instances);
 
     // Draws the solid parts of every object. In the shadow map these are all that is drawn, so see-through parts
     // cast no shadow.
@@ -47,14 +70,15 @@ public:
     void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model);
 
 private:
-    // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
-    // follows it, so each vec3 is followed by a float, used or not.
+    // These match the std140 uniform blocks in shaders/camera.glsl, model.glsl, light.glsl and material.glsl,
+    // which the shaders include. In std140 a vec3 takes 16 bytes unless a float follows it, so each vec3 is
+    // followed by a float, used or not.
     struct camera_block
     {
         math::mat4 view;
         math::mat4 projection;
-        math::vec3 position;
-        float      unused { };
+        math::vec3 position { };
+        float      unused   { };
     };
 
     // normal_matrix turns the normals. It is worked out once per object here, rather than for every vertex in
@@ -68,9 +92,9 @@ private:
     struct light_block
     {
         math::mat4 view_projection;
-        math::vec3 direction;
+        math::vec3 direction            { };
         float      intensity            { };
-        core::rgb  color;
+        core::rgb  color                { };
         float      ambient              { };
         float      shadow_normal_offset { };
         float      shadow_bias          { };
@@ -79,9 +103,9 @@ private:
 
     struct material_block
     {
-        core::rgb diffuse;
+        core::rgb diffuse   { };
         float     shininess { };
-        core::rgb specular;
+        core::rgb specular  { };
         float     opacity   { };
     };
 
@@ -89,6 +113,7 @@ private:
     static_assert(sizeof(model_block)    == 32 * sizeof(float));
     static_assert(sizeof(light_block)    == 28 * sizeof(float));
     static_assert(sizeof(material_block) ==  8 * sizeof(float));
+    static_assert(sizeof(instance)       == 36 * sizeof(float));
 
     // Each field's std140 offset in bytes, so swapping two fields of the same size doesn't compile either.
     static_assert(offsetof(camera_block, view)       ==   0);
@@ -111,14 +136,24 @@ private:
     static_assert(offsetof(material_block, specular)  == 16);
     static_assert(offsetof(material_block, opacity)   == 28);
 
+    static_assert(offsetof(instance, model)         ==   0);
+    static_assert(offsetof(instance, normal_matrix) ==  64);
+    static_assert(offsetof(instance, opacity)       == 128);
+
     // Draws the mesh with the given material and placement, which the parts of one object share.
     void draw(const Mesh& mesh, const material& material, const model_block& placement);
 
     // Draws the parts of the object that are see-through, or the ones that are solid.
     void draw(const SceneObject& object, bool see_through);
 
-    UniformBuffer<camera_block>   m_camera_buffer;
-    UniformBuffer<model_block>    m_model_buffer;
-    UniformBuffer<light_block>    m_light_buffer;
-    UniformBuffer<material_block> m_material_buffer;
+    // The material block for a draw, as the shaders read it.
+    [[nodiscard]] static material_block block_of(const material& material);
+
+    const OpenGLFunctions& m_opengl;
+
+    UniformBuffer<camera_block> m_camera_buffer;
+    UniformBuffer<light_block>  m_light_buffer;
+
+    UniformRing<model_block, material_block> m_draw_blocks;
+    StorageRing<instance>                    m_instances;
 };

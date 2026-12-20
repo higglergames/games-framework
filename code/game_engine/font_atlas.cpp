@@ -5,6 +5,7 @@
 #include "line_parser.hpp"
 #include "png_file.hpp"
 #include "rectangle_packer.hpp"
+#include "utf8.hpp"
 
 namespace
 {
@@ -268,7 +269,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        std::println("Failed to save the font atlas to '{}': {}", cache_path.string(), error.what());
+        std::println("Failed to save the font atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
     }
 
     return filled;
@@ -287,7 +288,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 
     if (!text)
     {
-        throw std::runtime_error(std::format("'{}' has no font atlas text", cache_path.string()));
+        throw std::runtime_error(std::format("'{}' has no font atlas text", Utf8::from_path(cache_path)));
     }
 
     CacheReader::result cache = CacheReader { cache_path, *text }.take_result();
@@ -301,7 +302,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 
     const auto fail = [&cache_path](const std::string_view message)
     {
-        throw std::runtime_error(std::format("'{}' is damaged: {}", cache_path.string(), message));
+        throw std::runtime_error(std::format("'{}' is damaged: {}", Utf8::from_path(cache_path), message));
     };
 
     if (!std::has_single_bit(static_cast<unsigned int>(image.width())) || !std::has_single_bit(static_cast<unsigned int>(image.height())) || image.width() > MAXIMUM_SIZE || image.height() > MAXIMUM_SIZE)

@@ -5,10 +5,10 @@
 
 struct vertex
 {
-    math::vec3 position;
+    math::vec3 position { };
 
     // Points away from the surface, length 1. Used for lighting.
-    math::vec3 normal;
+    math::vec3 normal { };
 };
 
 // The vertex buffer is read as tightly packed floats: 3 for the position, then 3 for the normal.

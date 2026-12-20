@@ -46,12 +46,19 @@ bool OpenGLDebugOutput::enabled() const
 }
 
 void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLsize length,
-                                            const graphics::opengl::GLchar* message, const void*)
+                                            const graphics::opengl::GLchar* message, const void*) noexcept
 {
-    // The driver calls this from inside a C API, so nothing may be thrown out of it.
     const std::string_view text = length > 0 ? std::string_view { message, static_cast<std::size_t>(length) } : std::string_view { message };
 
-    std::println(stderr, "OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
+    // Printing can throw, such as when stderr is a pipe that was closed. Then this message is lost, and the app goes
+    // on: the driver's C code, which called this, can't let an exception through.
+    try
+    {
+        std::println(stderr, "OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
+    }
+    catch (...)
+    {
+    }
 
     // Stop at the call that caused an error, while it is still on the call stack.
     if ((type == graphics::opengl::GL_DEBUG_TYPE_ERROR || severity == graphics::opengl::GL_DEBUG_SEVERITY_HIGH) && IsDebuggerPresent())

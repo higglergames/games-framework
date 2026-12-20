@@ -1,35 +1,25 @@
 #include "sprite_renderer.hpp"
 
-#include "screen_quads.hpp"
-#include "graphics/opengl/commands.hpp"
-
 constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
 constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
 constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
 
-SpriteRenderer::SpriteRenderer(const OpenGLFunctions& opengl, const settings& settings)
-    : m_opengl(opengl)
+SpriteRenderer::SpriteRenderer(const settings& settings)
+    : m_sprites(std::array
+        {
+            graphics::opengl::vertex_array_attribute { .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) },
+            graphics::opengl::vertex_array_attribute { .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) },
+            graphics::opengl::vertex_array_attribute { .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) }
+        },
+        ShaderBindings::SPRITE_ATLAS_UNIT, settings.sprite_capacity, QuadUpload::EveryDraw)
     , m_sprite_buffer(ShaderBindings::SPRITE_BLOCK)
 {
-    m_vertex_array.create();
-
-    m_vertex_array.attribute({ .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) });
-    m_vertex_array.attribute({ .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) });
-    m_vertex_array.attribute({ .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) });
-
-    reserve(std::max(settings.sprite_capacity, std::size_t { 1 }));
-}
-
-SpriteRenderer::~SpriteRenderer()
-{
-    m_vertex_array.destroy();
-    m_vertex_buffer.destroy();
-    m_index_buffer.destroy();
 }
 
 void SpriteRenderer::set_viewport_size(const int width, const int height, const float display_scale)
 {
-    m_projection = ScreenQuads::projection(static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale);
+    // Only here, as it changes only with the size or scale, rather than with every draw.
+    m_sprite_buffer.set({ .projection = ScreenQuads::projection(static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale) });
 }
 
 void SpriteRenderer::add(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const sprite_placement& placement)
@@ -92,7 +82,7 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
     const auto border_across = std::min(sprite_border, size.x / 2.0f);
     const auto border_down   = std::min(sprite_border, size.y / 2.0f);
 
-    // Where the three columns and rows start and end, on the screen and in the texture.
+    // Where the three columns and rows start and end on the screen.
     const std::array screen_x { position.x, position.x + border_across, position.x + size.x - border_across, position.x + size.x };
     const std::array screen_y { position.y, position.y + border_down, position.y + size.y - border_down, position.y + size.y };
 
@@ -102,8 +92,24 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
         (sprite.texture_maximum.y - sprite.texture_minimum.y) / static_cast<float>(sprite.height)
     };
 
-    const std::array texture_x { sprite.texture_minimum.x, sprite.texture_minimum.x + sprite_border * texel_size.x, sprite.texture_maximum.x - sprite_border * texel_size.x, sprite.texture_maximum.x };
-    const std::array texture_y { sprite.texture_minimum.y, sprite.texture_minimum.y + sprite_border * texel_size.y, sprite.texture_maximum.y - sprite_border * texel_size.y, sprite.texture_maximum.y };
+    // The middle column and row, which are stretched, start and end half a texel in, at the centres of their outer
+    // texels. On the line between two texels, smooth filtering mixes them evenly, and stretching would spread that
+    // mix of the border's colour into the middle over many pixels. A middle narrower than a texel is its centre. The
+    // corners and edges, drawn at their size, keep to the lines.
+    const float middle_left   = sprite.texture_minimum.x + sprite_border * texel_size.x;
+    const float middle_right  = sprite.texture_maximum.x - sprite_border * texel_size.x;
+    const float middle_top    = sprite.texture_minimum.y + sprite_border * texel_size.y;
+    const float middle_bottom = sprite.texture_maximum.y - sprite_border * texel_size.y;
+
+    // A texel and the middle go the same way, from minimum to maximum, so the signs agree.
+    const float inset_x = (std::abs(texel_size.x) <= std::abs(middle_right - middle_left) ? texel_size.x : middle_right - middle_left) / 2.0f;
+    const float inset_y = (std::abs(texel_size.y) <= std::abs(middle_bottom - middle_top) ? texel_size.y : middle_bottom - middle_top) / 2.0f;
+
+    // Where each column and row starts and ends in the texture.
+    const std::array texture_x_start { sprite.texture_minimum.x, middle_left + inset_x, middle_right };
+    const std::array texture_x_end   { middle_left, middle_right - inset_x, sprite.texture_maximum.x };
+    const std::array texture_y_start { sprite.texture_minimum.y, middle_top + inset_y, middle_bottom };
+    const std::array texture_y_end   { middle_top, middle_bottom - inset_y, sprite.texture_maximum.y };
 
     for (std::size_t row = 0; row < 3; ++row)
     {
@@ -123,10 +129,10 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
                     core::vec2 { screen_x[column], screen_y[row + 1] }
                 },
                 {
-                    core::vec2 { texture_x[column], texture_y[row] },
-                    core::vec2 { texture_x[column + 1], texture_y[row] },
-                    core::vec2 { texture_x[column + 1], texture_y[row + 1] },
-                    core::vec2 { texture_x[column], texture_y[row + 1] }
+                    core::vec2 { texture_x_start[column], texture_y_start[row] },
+                    core::vec2 { texture_x_end[column], texture_y_start[row] },
+                    core::vec2 { texture_x_end[column], texture_y_end[row] },
+                    core::vec2 { texture_x_start[column], texture_y_end[row] }
                 },
                 1.0f);
         }
@@ -135,80 +141,16 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
 
 void SpriteRenderer::draw()
 {
-    if (!m_vertices.empty())
-    {
-        reserve(m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD);
-
-        // Sprites that didn't change since the last draw are already in the buffer.
-        const bool same = m_vertices.size() == m_uploaded.size() && std::memcmp(m_vertices.data(), m_uploaded.data(), m_vertices.size() * sizeof(sprite_vertex)) == 0;
-
-        if (!same)
-        {
-            m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), 0);
-            m_uploaded = m_vertices;
-        }
-
-        m_sprite_buffer.set({ .projection = m_projection });
-        m_vertex_array.bind();
-
-        for (const atlas_run& run : m_runs)
-        {
-            run.atlas->bind(ShaderBindings::SPRITE_ATLAS_UNIT);
-
-            graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_sprite * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.sprites * ScreenQuads::INDICES_PER_QUAD));
-        }
-    }
-
-    m_vertices.clear();
-    m_runs.clear();
+    m_sprites.draw();
 }
 
 void SpriteRenderer::add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates, const float opacity)
 {
-    // A new run when the atlas changes.
-    if (m_runs.empty() || m_runs.back().atlas != &atlas)
+    m_sprites.add(atlas,
     {
-        m_runs.push_back({ .atlas = &atlas, .first_sprite = m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD });
-    }
-
-    ++m_runs.back().sprites;
-
-    for (std::size_t corner = 0; corner < ScreenQuads::VERTICES_PER_QUAD; ++corner)
-    {
-        m_vertices.push_back({ .position = positions[corner], .texture_coordinate = texture_coordinates[corner], .opacity = opacity });
-    }
-}
-
-void SpriteRenderer::reserve(const std::size_t sprites)
-{
-    if (sprites <= m_capacity)
-    {
-        return;
-    }
-
-    std::size_t capacity = std::max(m_capacity, std::size_t { 1 });
-
-    while (capacity < sprites)
-    {
-        capacity *= 2;
-    }
-
-    // A buffer's storage can't grow, so the old buffers are deleted and bigger ones made. Deleting a buffer that
-    // was never made does nothing.
-    m_vertex_buffer.destroy();
-    m_index_buffer.destroy();
-
-    m_vertex_buffer.create();
-    m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(sprite_vertex)), graphics::opengl::buffer_storage::dynamic);
-
-    m_index_buffer.create();
-    m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
-
-    m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(sprite_vertex));
-    m_vertex_array.elements_buffer(m_index_buffer);
-
-    m_capacity = capacity;
-
-    // The new buffer holds nothing yet.
-    m_uploaded.clear();
+        sprite_vertex { .position = positions[0], .texture_coordinate = texture_coordinates[0], .opacity = opacity },
+        sprite_vertex { .position = positions[1], .texture_coordinate = texture_coordinates[1], .opacity = opacity },
+        sprite_vertex { .position = positions[2], .texture_coordinate = texture_coordinates[2], .opacity = opacity },
+        sprite_vertex { .position = positions[3], .texture_coordinate = texture_coordinates[3], .opacity = opacity }
+    });
 }

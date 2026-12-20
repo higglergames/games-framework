@@ -37,8 +37,10 @@ namespace platform
         [[nodiscard]] bool running() const;
 
     private:
-        // The audio thread: opens the output, says how that went through opened, then renders until stopped.
-        void run(std::stop_token stop, std::promise<int>& opened);
+        // The audio thread: opens the output, says how that went through opened, then renders until stopped. It owns
+        // the promise, so the constructor, which returns as soon as the future is ready, can't destroy it while
+        // set_value is still running.
+        void run(std::stop_token stop, std::promise<int> opened);
 
         render_function m_render;
         settings        m_settings;

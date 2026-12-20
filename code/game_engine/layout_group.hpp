@@ -56,13 +56,21 @@ public:
 
         // How many pixels in from each side the background's corners reach.
         float border { 8.0f };
+
+        // Whether the keyboard moves a focus through its focusable controls, those in groups inside it too, so
+        // they can be used without the mouse, such as in a menu. Tab and Shift + Tab, Down and Up, and Right and
+        // Left move it to the next and the previous one, going round. The focused control uses the keys it
+        // knows first, such as Enter on a button or Right on a slider. Nothing has the focus until one of those
+        // is pressed. Only for the outermost group, and not while a control takes the keyboard, such as a text
+        // field.
+        bool keyboard_focus { };
     };
 
     explicit LayoutGroup(const settings& settings);
 
     // Makes a control of type T from the arguments at the end of the group and returns it, so its owner can use
     // it, such as checking whether a button was clicked. The group owns it, and it stays where it is until the
-    // group goes.
+    // group goes. A control's action may add one while the group updates: it updates from the next update.
     template <typename T, typename... Arguments>
     T& add(Arguments&&... arguments)
     {
@@ -85,7 +93,10 @@ public:
     // controls don't fall through to the scene.
     [[nodiscard]] bool has_mouse() const override;
 
+    // Also takes the keyboard focus away.
     void cancel_input() override;
+
+    void collect_focusable(std::vector<Control*>& controls) override;
 
     // Whether any of its controls takes the keyboard.
     [[nodiscard]] bool has_keyboard() const override;
@@ -101,6 +112,12 @@ private:
     // A size or position from how far it reaches along the direction and across it.
     [[nodiscard]] core::vec2 from_along_and_across(float along, float across) const;
 
+    // Moves the focus by the keys pressed or repeating at the last update, or lets the focused control use them.
+    void move_focus(const platform::WindowInput& input);
+
+    // Gives the focus to the control, or to none.
+    void focus(Control* control);
+
     // Whether it has a background to draw, which needs both the atlas and the sprite. Only then does the mouse
     // on it count, so a panel that isn't drawn doesn't catch clicks either.
     [[nodiscard]] bool has_background() const;
@@ -111,4 +128,10 @@ private:
 
     // On the background at the last update.
     bool m_hovered { };
+
+    // The control with the keyboard focus, if keyboard_focus is on.
+    Control* m_focused { };
+
+    // Kept between frames, so finding the focusable controls doesn't allocate each time.
+    std::vector<Control*> m_focusable;
 };

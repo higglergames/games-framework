@@ -10,7 +10,7 @@ public:
     // The samples, shared with the voices playing them, so a sound playing goes on even if its Sound is gone.
     struct samples
     {
-        // 1 or 2: more channels are mixed down to 2.
+        // 1 or 2: more channels are mixed down to 2, by where their speakers are (see StereoDownmix).
         int channels    { };
         int sample_rate { };
 

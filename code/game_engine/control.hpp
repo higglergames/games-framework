@@ -54,6 +54,24 @@ public:
     // elsewhere, such as W and E for the gizmo or Escape to quit, should be left alone.
     [[nodiscard]] virtual bool has_keyboard() const;
 
+    // Whether the keyboard focus can be moved to it, in a layout group with keyboard_focus on, such as a button
+    // or a slider.
+    [[nodiscard]] virtual bool focusable() const;
+
+    // Adds it to the list if it is focusable, or a layout group's focusable controls inside it, in order.
+    virtual void collect_focusable(std::vector<Control*>& controls);
+
+    // Uses a key pressed, or repeating, while it has the keyboard focus, such as Enter clicking a button, during
+    // its layout group's update after its own. Returns whether it used the key: one it doesn't use, such as Right
+    // on a button, moves the focus instead.
+    virtual bool use_key(platform::Key key);
+
+    // Whether it has the keyboard focus. It looks as it does with the mouse over it.
+    [[nodiscard]] bool focused() const;
+
+    // Given or taken by its layout group.
+    void set_focused(bool focused);
+
     // Adds its sprites to the renderer, which draws all of them at once in SpriteRenderer::draw().
     virtual void draw_sprites(SpriteRenderer& renderer) const;
 
@@ -80,4 +98,6 @@ protected:
 private:
     core::vec2 m_position { };
     core::vec2 m_size { };
+
+    bool m_focused { };
 };

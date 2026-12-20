@@ -43,6 +43,6 @@ public:
 private:
     const Model::object& m_object;
 
-    math::vec3 m_position;
+    math::vec3 m_position { };
     math::mat4 m_rotation;
 };

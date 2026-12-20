@@ -21,18 +21,79 @@ namespace
         }
     }
 
-    // A build without a console, opened from Explorer, has no standard output or error, and std::println to them
-    // then throws. Those go to NUL instead, so their messages are simply lost.
-    void discard_output_without_console()
+    // Where the game writes its settings, caches and log: its own folder in the user's %LOCALAPPDATA%, made if it
+    // isn't there, as Windows expects. The folder beside the executable can't be written under Program Files,
+    // and a 64-bit program gets no file virtualisation there. If the user's folder can't be found or made, it
+    // is the app's folder after all, with a warning.
+    std::filesystem::path user_directory(const std::filesystem::path& app_directory)
     {
+        PWSTR local_app_data = nullptr;
+
+        const HRESULT found = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &local_app_data);
+
+        std::filesystem::path directory;
+
+        if (SUCCEEDED(found))
+        {
+            directory = std::filesystem::path { local_app_data } / L"Games Framework";
+        }
+
+        // Freed even when it failed, as the function asks.
+        CoTaskMemFree(local_app_data);
+
+        std::error_code error;
+
+        if (!directory.empty() && (std::filesystem::create_directories(directory, error), !error))
+        {
+            return directory;
+        }
+
+        std::println(stderr, "Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", SUCCEEDED(found) ? error.message() : std::format("error {:#010x}", static_cast<std::uint32_t>(found)));
+
+        return app_directory;
+    }
+
+    // A build without a console, such as Release opened from Explorer, has no standard output or error, and
+    // std::println to them then throws. Those go to log.txt in the user's folder instead, so its warnings, such as
+    // a sound that couldn't be loaded or settings that couldn't be saved, can still be read after a run. Each run
+    // starts a new log. If it can't be written, they go to NUL, and their messages are lost.
+    void log_output_without_console(const std::filesystem::path& user_directory)
+    {
+        // INFO _fileno is -2 for a stream with nothing behind it.
+        std::vector<FILE*> streams;
+
         for (FILE* stream : { stdout, stderr })
         {
-            // INFO _fileno is -2 for a stream with nothing behind it.
             if (_fileno(stream) < 0)
             {
-                FILE* reopened = nullptr;
+                streams.push_back(stream);
+            }
+        }
+
+        if (streams.empty())
+        {
+            return;
+        }
+
+        FILE*      reopened = nullptr;
+        const bool logging  = _wfreopen_s(&reopened, (user_directory / "log.txt").c_str(), L"w", streams.front()) == 0;
+
+        for (FILE* stream : streams)
+        {
+            if (!logging)
+            {
                 freopen_s(&reopened, "NUL", "w", stream);
             }
+            else if (stream != streams.front())
+            {
+                // INFO the C runtime won't open a file twice for writing, so the other stream gets a descriptor of
+                // its own from NUL, which is then made to write to the log's, sharing its place in the file.
+                freopen_s(&reopened, "NUL", "w", stream);
+                _dup2(_fileno(streams.front()), _fileno(stream));
+            }
+
+            // Written as it happens, so the log holds everything up to a crash, in the order it happened.
+            setvbuf(stream, nullptr, _IONBF, 0);
         }
     }
 
@@ -51,7 +112,11 @@ namespace
 
 int main(const int argc, char* argv[])
 {
-    discard_output_without_console();
+    // The folder the app runs from, which the build copies its data next to, and the one it writes to.
+    const std::filesystem::path app_directory  = executable_directory();
+    const std::filesystem::path user_directory = ::user_directory(app_directory);
+
+    log_output_without_console(user_directory);
 
     try
     {
@@ -59,8 +124,7 @@ int main(const int argc, char* argv[])
         // reel of the framework.
         const std::vector<std::string_view> arguments(argv + 1, argv + argc);
 
-        // The folder the app runs from, which the build copies its data next to.
-        Game game { executable_directory(), std::ranges::contains(arguments, std::string_view { "--showcase" }) };
+        Game game { app_directory, user_directory, std::ranges::contains(arguments, std::string_view { "--showcase" }) };
 
         game.run();
     }

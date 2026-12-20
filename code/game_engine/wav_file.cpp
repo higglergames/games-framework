@@ -1,15 +1,20 @@
 #include "wav_file.hpp"
 
+#include "utf8.hpp"
+
 namespace
 {
-    // The format codes this reads: plain PCM, float, and the extensible format whose sub-format gives one of them.
     // The highest sample rate accepted, as audio files go up to. A damaged header can claim billions, which
     // would have the mixer step through a sound faster than it can be heard.
     constexpr int MAXIMUM_SAMPLE_RATE = 192000;
 
+    // The format codes this reads: plain PCM, float, and the extensible format whose sub-format gives one of them.
     constexpr std::uint16_t PCM_FORMAT        = 1;
     constexpr std::uint16_t FLOAT_FORMAT      = 3;
     constexpr std::uint16_t EXTENSIBLE_FORMAT = 0xFFFE;
+
+    // The size of the format chunk without the extensible format's part.
+    constexpr std::uint32_t FORMAT_CHUNK_SIZE = 16;
 
     std::uint32_t read_little_endian(const std::span<const std::byte> data, const std::size_t offset, const std::size_t bytes)
     {
@@ -45,7 +50,7 @@ WavFile::WavFile(const BinaryFile& file)
 
     const auto fail = [&file](const std::string_view message)
     {
-        throw std::runtime_error(std::format("{}: {}", file.path().string(), message));
+        throw std::runtime_error(std::format("{}: {}", Utf8::from_path(file.path()), message));
     };
 
     if (!has_tag(data, 0, "RIFF") || !has_tag(data, 8, "WAVE"))
@@ -71,15 +76,24 @@ WavFile::WavFile(const BinaryFile& file)
 
         if (has_tag(data, offset, "fmt "))
         {
+            // Its first 16 bytes hold everything read below but the extensible format's. A shorter one would have
+            // them read from the next chunk.
+            if (size < FORMAT_CHUNK_SIZE)
+            {
+                fail(std::format("has a format chunk of {} bytes, shorter than the {} it needs", size, FORMAT_CHUNK_SIZE));
+            }
+
             format          = static_cast<std::uint16_t>(read_little_endian(data, body, 2));
             m_channels      = static_cast<int>(read_little_endian(data, body + 2, 2));
             m_sample_rate   = static_cast<int>(read_little_endian(data, body + 4, 4));
             bits_per_sample = static_cast<std::uint16_t>(read_little_endian(data, body + 14, 2));
 
-            // The extensible format keeps the real one at the start of its sub-format.
+            // The extensible format keeps its speakers after the valid bits, and the real format at the start of
+            // its sub-format.
             if (format == EXTENSIBLE_FORMAT && size >= 26)
             {
-                format = static_cast<std::uint16_t>(read_little_endian(data, body + 24, 2));
+                m_speaker_mask = read_little_endian(data, body + 20, 4);
+                format         = static_cast<std::uint16_t>(read_little_endian(data, body + 24, 2));
             }
         }
         else if (has_tag(data, offset, "data"))
@@ -144,6 +158,11 @@ WavFile::WavFile(const BinaryFile& file)
 int WavFile::channels() const
 {
     return m_channels;
+}
+
+std::uint32_t WavFile::speaker_mask() const
+{
+    return m_speaker_mask;
 }
 
 int WavFile::sample_rate() const

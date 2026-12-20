@@ -194,6 +194,11 @@ namespace platform
     {
         m_mouse_buttons_down.fill(false);
 
+        // A press earlier in the frame is let go with them, so a control doesn't take it for a press and the
+        // button being up for its release, which would click it. A press after this, in the same frame, still
+        // counts.
+        m_mouse_buttons_pressed.fill(false);
+
         m_mouse_buttons_cancelled = true;
     }
 

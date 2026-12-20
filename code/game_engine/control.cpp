@@ -29,6 +29,34 @@ bool Control::has_keyboard() const
     return false;
 }
 
+bool Control::focusable() const
+{
+    return false;
+}
+
+void Control::collect_focusable(std::vector<Control*>& controls)
+{
+    if (focusable())
+    {
+        controls.push_back(this);
+    }
+}
+
+bool Control::use_key(platform::Key)
+{
+    return false;
+}
+
+bool Control::focused() const
+{
+    return m_focused;
+}
+
+void Control::set_focused(const bool focused)
+{
+    m_focused = focused;
+}
+
 void Control::draw_sprites(SpriteRenderer&) const
 {
 }

@@ -9,6 +9,11 @@ std::string ShaderBindings::glsl_definitions()
         definitions += std::format("#define {} {}\n", binding.name, binding.index);
     }
 
+    for (const binding& binding : STORAGE)
+    {
+        definitions += std::format("#define {} {}\n", binding.name, binding.index);
+    }
+
     for (const binding& binding : UNITS)
     {
         definitions += std::format("#define {} {}\n", binding.name, binding.index);

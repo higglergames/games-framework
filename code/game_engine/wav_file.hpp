@@ -12,6 +12,10 @@ public:
 
     [[nodiscard]] int channels() const;
 
+    // Which speakers the channels are for, one bit each from front left up, as WAVE_FORMAT_EXTENSIBLE gives
+    // them, or 0 when the file doesn't say.
+    [[nodiscard]] std::uint32_t speaker_mask() const;
+
     // Frames per second.
     [[nodiscard]] int sample_rate() const;
 
@@ -22,8 +26,9 @@ public:
     [[nodiscard]] std::vector<float> take_samples();
 
 private:
-    int m_channels    { };
-    int m_sample_rate { };
+    int           m_channels     { };
+    int           m_sample_rate  { };
+    std::uint32_t m_speaker_mask { };
 
     std::vector<float> m_samples;
 };

@@ -3,6 +3,7 @@
 Checkbox::Checkbox(const settings& settings, const style& style)
     : m_settings(settings)
     , m_style(style)
+    , m_checked_before(settings.checked)
 {
     if (style.atlas == nullptr || style.unchecked == nullptr || style.unchecked_hovered == nullptr || style.checked == nullptr || style.checked_hovered == nullptr)
     {
@@ -37,6 +38,20 @@ core::vec2 Checkbox::preferred_size() const
     const auto& label_size = m_label->size();
 
     return { box.x + m_style.spacing + std::ceil(label_size.x), std::max(box.y, std::ceil(label_size.y)) };
+}
+
+void Checkbox::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
+{
+    m_checked_before = m_settings.checked;
+
+    Clickable::update(input, elapsed);
+}
+
+void Checkbox::cancel_input()
+{
+    Clickable::cancel_input();
+
+    m_checked_before = m_settings.checked;
 }
 
 void Checkbox::on_clicked()
@@ -84,12 +99,13 @@ bool Checkbox::checked() const
 
 bool Checkbox::toggled() const
 {
-    return clicked();
+    return m_settings.checked != m_checked_before;
 }
 
 void Checkbox::set_checked(const bool checked)
 {
     m_settings.checked = checked;
+    m_checked_before   = checked;
 }
 
 void Checkbox::set_label(const std::string_view label)

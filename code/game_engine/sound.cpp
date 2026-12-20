@@ -1,33 +1,12 @@
 #include "sound.hpp"
 
 #include "binary_file.hpp"
+#include "stereo_downmix.hpp"
+#include "utf8.hpp"
 #include "wav_file.hpp"
 
 namespace
 {
-    // Mixes the frames down to 2 channels when there are more, keeping the first two, which are the left and
-    // right ones in both WAV and Vorbis.
-    std::vector<float> at_most_stereo(std::vector<float> values, const int channels)
-    {
-        if (channels <= 2)
-        {
-            return values;
-        }
-
-        const auto        from   = static_cast<std::size_t>(channels);
-        const std::size_t frames = values.size() / from;
-
-        std::vector<float> stereo(frames * 2);
-
-        for (std::size_t frame = 0; frame < frames; ++frame)
-        {
-            stereo[frame * 2]     = values[frame * from];
-            stereo[frame * 2 + 1] = values[frame * from + 1];
-        }
-
-        return stereo;
-    }
-
     // The file's bytes, which a VorbisDecoder shares.
     std::shared_ptr<const std::vector<std::byte>> shared_content(const BinaryFile& file)
     {
@@ -56,6 +35,9 @@ Sound::Sound(const std::filesystem::path& path)
 
     const BinaryFile file { path };
 
+    // Made from the file's channel order, once the channels are known.
+    std::optional<StereoDownmix> downmix;
+
     // By what the file holds rather than its name, so Click.OGG, or an Ogg file named .wav, plays too.
     if (starts_with(file, OGG_MAGIC))
     {
@@ -63,6 +45,8 @@ Sound::Sound(const std::filesystem::path& path)
 
         sound.channels    = decoder.channels();
         sound.sample_rate = decoder.sample_rate();
+
+        downmix = StereoDownmix::vorbis(sound.channels);
 
         while (decoder.decode(sound.values))
         {
@@ -75,14 +59,16 @@ Sound::Sound(const std::filesystem::path& path)
         sound.channels    = wav.channels();
         sound.sample_rate = wav.sample_rate();
         sound.values      = wav.take_samples();
+
+        downmix = StereoDownmix::wav(sound.channels, wav.speaker_mask());
     }
     else
     {
-        throw std::runtime_error(std::format("{}: isn't a WAV or Ogg file", path.string()));
+        throw std::runtime_error(std::format("{}: isn't a WAV or Ogg file", Utf8::from_path(path)));
     }
 
-    sound.values   = at_most_stereo(std::move(sound.values), sound.channels);
-    sound.channels = std::min(sound.channels, 2);
+    sound.values   = downmix->applied(std::move(sound.values));
+    sound.channels = downmix->output_channels();
 
     m_samples = std::make_shared<const samples>(std::move(sound));
 }

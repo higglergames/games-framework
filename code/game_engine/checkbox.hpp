@@ -45,12 +45,19 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
+    void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
+
+    // Letting go of the input also forgets a switch, so toggled() is false until it is switched again.
+    void cancel_input() override;
+
     void draw_sprites(SpriteRenderer& renderer) const override;
     void draw_text(TextRenderer& renderer) const override;
 
     [[nodiscard]] bool checked() const;
 
-    // Whether it was switched by a click at the last update.
+    // Whether it was switched by a click or a key since the last update started: whether it is on or off
+    // differs from then, so two switches in one update cancel out. It stays so until it updates again, or
+    // cancel_input lets go of it.
     [[nodiscard]] bool toggled() const;
 
     // Switches it without a click, which toggled() doesn't report.
@@ -71,4 +78,7 @@ private:
 
     // The label laid out in the style's font, if there is one.
     std::optional<TextLayout> m_label;
+
+    // Whether it was checked when the last update started, for toggled().
+    bool m_checked_before { };
 };

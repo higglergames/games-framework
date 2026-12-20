@@ -9,7 +9,8 @@
 
 // The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
 // music and sound effect volumes, which change the Audio as they move, a fullscreen checkbox, and buttons to go
-// back to the game or quit.
+// back to the game or quit. Tab and the arrows move between them, Enter or Space clicks, and Left and Right move
+// a slider.
 //
 // It doesn't open itself: the game opens and closes it, such as with Escape, and while it is open the game leaves
 // the mouse and keyboard to it.
@@ -46,8 +47,9 @@ public:
     {
         std::string title { "Options" };
 
-        // Played when a button is clicked, and when the effects volume changes, to hear how loud effects are.
-        // It must outlive the menu, like the toggle sound, played when the checkbox is clicked.
+        // Played when a button is clicked, and when the effects volume changes, at most about 7 times a second,
+        // to hear how loud effects are. It must outlive the menu, like the toggle sound, played when the checkbox
+        // is clicked.
         const Sound* click_sound  { };
         const Sound* toggle_sound { };
 
@@ -77,8 +79,8 @@ public:
     // Whether the Quit button was clicked at the last update.
     [[nodiscard]] bool quit_requested() const;
 
-    // Whether the fullscreen checkbox was clicked at the last update, for the game to switch the window to
-    // fullscreen().
+    // Whether the fullscreen checkbox was switched at the last update, by a click or a key, for the game to
+    // switch the window to fullscreen(). Never while it is closed.
     [[nodiscard]] bool fullscreen_toggled() const;
 
     [[nodiscard]] bool fullscreen() const;
@@ -113,6 +115,9 @@ private:
 
     void play(const Sound* sound) const;
 
+    // Arranges the panel in the middle of the window.
+    void place_panel(const core::vec2& window_size);
+
     Audio&   m_audio;
     style    m_style;
     settings m_settings;
@@ -131,7 +136,16 @@ private:
     bool m_open           { };
     bool m_quit_requested { };
 
+    // Whether the effects volume changed since its click last played, and how long ago that was. Long enough at the
+    // start, so the first change clicks at once.
+    bool                         m_effects_click_wanted { };
+    std::chrono::duration<float> m_since_effects_click  { std::chrono::hours { 1 } };
+
     // The window size the panel was last arranged for, which it is arranged again only when this changes, or
-    // nothing while it needs arranging, such as after opening.
+    // nothing while it needs arranging, such as after opening before any update.
     std::optional<core::vec2> m_arranged_for;
+
+    // The window size at the last update, open or not, so open() can place the panel at once. Nothing before the
+    // first update.
+    std::optional<core::vec2> m_window_size;
 };

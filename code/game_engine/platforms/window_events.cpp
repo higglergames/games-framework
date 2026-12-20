@@ -3,29 +3,34 @@
 namespace platform
 {
     WindowEvents::WindowEvents(const Window& window, WindowInput& input)
-        : m_window(window.handle())
+        : m_window(window)
+        , m_handle(window.handle())
         , m_input(input)
     {
         RECT client_rect { };
-        GetClientRect(m_window, &client_rect);
+        GetClientRect(m_handle, &client_rect);
 
         m_width  = client_rect.right - client_rect.left;
         m_height = client_rect.bottom - client_rect.top;
 
-        m_input.set_display_scale(display_scale(GetDpiForWindow(m_window)));
+        // The window is already shown, and active unless another app's window came in front meanwhile. Later
+        // changes come with WM_ACTIVATEAPP.
+        m_active = GetForegroundWindow() == m_handle;
+
+        m_input.set_display_scale(display_scale(GetDpiForWindow(m_handle)));
 
         // Store this instance on the window so the static procedure can forward messages to it.
-        SetWindowLongPtrW(m_window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-        SetWindowLongPtrW(m_window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(window_procedure));
+        SetWindowLongPtrW(m_handle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+        SetWindowLongPtrW(m_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(window_procedure));
     }
 
     WindowEvents::~WindowEvents()
     {
-        SetWindowLongPtrW(m_window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(DefWindowProcW));
-        SetWindowLongPtrW(m_window, GWLP_USERDATA, 0);
+        SetWindowLongPtrW(m_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(DefWindowProcW));
+        SetWindowLongPtrW(m_handle, GWLP_USERDATA, 0);
     }
 
-    bool WindowEvents::process()
+    bool WindowEvents::process(const std::chrono::steady_clock::duration background_frame_time)
     {
         m_input.begin_frame();
 
@@ -33,11 +38,16 @@ namespace platform
 
         // Some drivers return from SwapBuffers at once while the window is minimized, so drawing on would keep a
         // core busy. Restoring it sends messages, as does closing it from the taskbar.
-        while (IsIconic(m_window) && !m_close_requested)
+        while (IsIconic(m_handle) && !m_close_requested)
         {
             WaitMessage();
             dispatch_messages();
         }
+
+        // After begin_frame, so the input that comes meanwhile counts for the coming frame.
+        wait_while_inactive(m_processed + background_frame_time);
+
+        m_processed = std::chrono::steady_clock::now();
 
         return !m_close_requested;
     }
@@ -53,9 +63,23 @@ namespace platform
         }
     }
 
+    void WindowEvents::wait_while_inactive(const std::chrono::steady_clock::time_point until)
+    {
+        while (!m_active && !m_close_requested && std::chrono::steady_clock::now() < until)
+        {
+            m_waiter.wait_until(until);
+            dispatch_messages();
+        }
+    }
+
     void WindowEvents::request_close()
     {
         m_close_requested = true;
+    }
+
+    bool WindowEvents::active() const
+    {
+        return m_active;
     }
 
     int WindowEvents::width() const
@@ -85,7 +109,7 @@ namespace platform
         m_input.set_mouse_button_down(button, true);
 
         // Keeps the mouse messages coming while a button is held, even when the mouse leaves the window.
-        SetCapture(m_window);
+        SetCapture(m_handle);
     }
 
     void WindowEvents::release_mouse_button(const MouseButton button)
@@ -129,16 +153,22 @@ namespace platform
                 // Before the window is resized for it, so the new size comes with the new scale. Both halves of
                 // w_param hold the new DPI.
                 m_input.set_display_scale(display_scale(LOWORD(w_param)));
-                if ((GetWindowLongPtrW(m_window, GWL_STYLE) & WS_CAPTION) != 0)
+                if ((GetWindowLongPtrW(m_handle, GWL_STYLE) & WS_CAPTION) != 0)
                 {
                     const RECT& suggested = *reinterpret_cast<const RECT*>(l_param);
 
-                    SetWindowPos(m_window, nullptr, suggested.left, suggested.top, suggested.right - suggested.left, suggested.bottom - suggested.top,
+                    SetWindowPos(m_handle, nullptr, suggested.left, suggested.top, suggested.right - suggested.left, suggested.bottom - suggested.top,
                                  SWP_NOZORDER | SWP_NOACTIVATE);
                 }
 
                 return 0;
             }
+
+            // The resolution changed, or a monitor was added or taken away. A fullscreen window would otherwise keep
+            // its old size and place, no longer covering its monitor.
+            case WM_DISPLAYCHANGE:
+                m_window.fit_fullscreen_to_monitor();
+                return 0;
 
             case WM_KEYDOWN:
                 m_input.set_key_down(w_param, true);
@@ -157,11 +187,11 @@ namespace platform
             // so shortcuts such as Alt+F4 keep working.
             case WM_SYSKEYDOWN:
                 m_input.set_key_down(w_param, true);
-                return DefWindowProcW(m_window, message, w_param, l_param);
+                return DefWindowProcW(m_handle, message, w_param, l_param);
 
             case WM_SYSKEYUP:
                 m_input.set_key_down(w_param, false);
-                return DefWindowProcW(m_window, message, w_param, l_param);
+                return DefWindowProcW(m_handle, message, w_param, l_param);
 
             // Alt on its own, F10 and Alt with a letter open the window's menu bar, which the game doesn't have:
             // DefWindowProcW would wait in its menu loop, stopping the game until the next key, and beep for a
@@ -172,17 +202,22 @@ namespace platform
                     return 0;
                 }
 
-                return DefWindowProcW(m_window, message, w_param, l_param);
+                return DefWindowProcW(m_handle, message, w_param, l_param);
 
             case WM_KILLFOCUS:
                 m_input.release_all();
-                return DefWindowProcW(m_window, message, w_param, l_param);
+                return DefWindowProcW(m_handle, message, w_param, l_param);
+
+            // Another app's window became active, or this one did again.
+            case WM_ACTIVATEAPP:
+                m_active = w_param != FALSE;
+                return 0;
 
             // Another window took the mouse capture without this one losing focus, so it gets the button-up messages
             // and a drag would stick. l_param is the window taking it: this one again when a second button goes
             // down, which changes nothing. After ReleaseCapture for the last button, the buttons are already up.
             case WM_CAPTURECHANGED:
-                if (reinterpret_cast<HWND>(l_param) != m_window && m_input.any_mouse_button_down())
+                if (reinterpret_cast<HWND>(l_param) != m_handle && m_input.any_mouse_button_down())
                 {
                     m_input.cancel_mouse_buttons();
                 }
@@ -224,7 +259,7 @@ namespace platform
                 return 0;
 
             default:
-                return DefWindowProcW(m_window, message, w_param, l_param);
+                return DefWindowProcW(m_handle, message, w_param, l_param);
         }
     }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sound.hpp"
+#include "stereo_downmix.hpp"
 
 #include "platforms/audio_device.hpp"
 
@@ -12,6 +13,9 @@ struct sound_handle
 
 // Plays sounds and music through the default audio output, mixing everything playing into it. Sounds can be played
 // from any thread. Without an audio output the game still runs, silently.
+//
+// Playing and stopping take effect at the start of the output's next buffer, a few milliseconds later: they only
+// leave a command for the audio thread, which then mixes without holding the lock the other threads take.
 //
 //     Audio audio { { } };
 //
@@ -75,9 +79,11 @@ public:
     // Whether sound is reaching an output.
     [[nodiscard]] bool available() const;
 
-    // Starts the sound. It can play many times over itself.
+    // Starts the sound. It can play many times over itself. Nothing starts while the sound isn't available(),
+    // and the handle is then an empty one.
     sound_handle play(const Sound& sound, const play_settings& settings);
 
+    // A sound that has already ended, or one stopped before, is left as it is.
     void stop(sound_handle sound);
     void stop_sounds();
 
@@ -85,6 +91,7 @@ public:
     void play_music(const Music& music, const music_settings& settings);
     void stop_music();
 
+    // Whether music was asked to play and hasn't ended or been stopped since, nor the output been lost.
     [[nodiscard]] bool music_playing() const;
 
     // Changes take a moment to fade in, so dragging a volume slider doesn't crackle.
@@ -95,6 +102,10 @@ public:
     [[nodiscard]] float volume() const;
     [[nodiscard]] float sound_volume() const;
     [[nodiscard]] float music_volume() const;
+
+    // Silences everything, fading out and back in as volume changes do, without changing the volumes above.
+    void set_muted(bool muted);
+    [[nodiscard]] bool muted() const;
 
 private:
     struct voice
@@ -118,8 +129,12 @@ private:
     {
         std::unique_ptr<VorbisDecoder> decoder;
 
-        // Decoded frames, from the oldest not yet dropped, where between them it is, and how far it moves for
-        // each output frame.
+        // From the track's channels to at most stereo, and each packet's frames as decoded, before that.
+        StereoDownmix      downmix;
+        std::vector<float> decoded;
+
+        // Decoded frames, mixed down, from the oldest not yet dropped, where between them it is, and how far it
+        // moves for each output frame.
         std::vector<float> frames;
         double             position { };
         double             step     { };
@@ -128,8 +143,32 @@ private:
         bool  loop   { };
     };
 
+    // What the other threads ask of the audio thread, carried out in the order asked.
+    struct stop_voice
+    {
+        std::uint64_t id { };
+    };
+
+    struct stop_all_voices
+    {
+    };
+
+    // Plays the music in place of any playing, or stops it when there is none.
+    struct change_music
+    {
+        std::optional<music_voice> music;
+    };
+
+    using command = std::variant<voice, stop_voice, stop_all_voices, change_music>;
+
+    // Leaves the command for the audio thread, under the lock. Its caller holds the lock.
+    void send(command&& command);
+
     // Fills the frames with everything playing, called on the audio thread.
     void render(std::span<float> output);
+
+    // Carries out the commands taken from the other threads, on the audio thread, and empties them.
+    void carry_out(std::vector<command>& commands);
 
     void mix_voice(voice& voice, std::span<float> output) const;
 
@@ -145,11 +184,28 @@ private:
     // Each of the levels as checked_volume gives it.
     [[nodiscard]] static volume_levels checked_volumes(const volume_levels& volumes);
 
+    // Guards what the audio thread shares with the others, below. Only quick work is done while it is held: the
+    // others leave commands and set the volumes, and the audio thread takes them. Windows locks don't pass a
+    // thread's priority on to the one holding them, so slow work under it would hold up the audio thread.
     mutable std::mutex m_mutex;
 
-    volume_levels m_volumes;
+    volume_levels        m_volumes;
+    bool                 m_muted { };
+    std::vector<command> m_commands;
+    std::uint64_t        m_next_id { 1 };
+    bool                 m_music_playing { };
 
-    // The volumes the audio thread last played at, which it fades from to m_volumes over each buffer.
+    // Counts play_music and stop_music calls, so the audio thread can tell whether the music it saw end is still
+    // the music last asked for.
+    std::uint64_t m_music_changes { };
+
+    // From here on, only the audio thread's, which it uses without the lock.
+
+    // The commands it took last, swapped with m_commands each buffer, so neither side allocates under the lock
+    // once both have grown.
+    std::vector<command> m_taken_commands;
+
+    // The volumes it last played at, which it fades from to the ones asked for over each buffer.
     volume_levels m_played_volumes;
 
     // The sounds and the music mixed apart, at full volume, before their volumes, kept to save making them again.
@@ -158,7 +214,6 @@ private:
 
     std::vector<voice>         m_voices;
     std::optional<music_voice> m_music;
-    std::uint64_t              m_next_id { 1 };
 
     int m_sample_rate { };
 
