@@ -70,11 +70,11 @@ public:
     [[nodiscard]] std::size_t count() const;
 
     // Draws the parts of pieces that are solid: in the shadow map, and in the window before anything see-through.
-    void draw_solid(const Renderer& renderer) const;
+    void draw_solid(Renderer& renderer) const;
 
     // Draws the parts of pieces that are see-through or fading out, farthest piece first. Draw them after
     // everything solid, with a pipeline that blends and doesn't write depth, as Renderer::draw_see_through.
-    void draw_see_through(const Renderer& renderer, const Camera& camera) const;
+    void draw_see_through(Renderer& renderer, const Camera& camera) const;
 
 private:
     struct particle
@@ -102,7 +102,7 @@ private:
     [[nodiscard]] float visibility(const particle& particle) const;
 
     // Draws the parts of the piece that are see-through once it fades, or the ones that are solid.
-    void draw(const Renderer& renderer, const particle& particle, bool see_through) const;
+    void draw(Renderer& renderer, const particle& particle, bool see_through) const;
 
     [[nodiscard]] float between(float minimum, float maximum);
 

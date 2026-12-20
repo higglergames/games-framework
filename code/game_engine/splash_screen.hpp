@@ -83,7 +83,7 @@ public:
     [[nodiscard]] bool finished() const;
 
     // Draws it over the window, with the splash shaders in use and a PipelineState with alpha blending and no depth test.
-    void draw() const;
+    void draw();
 
 private:
     // This matches the std140 uniform block in the splash shaders, as in Renderer.
@@ -109,7 +109,7 @@ private:
     static_assert(offsetof(splash_block, textured)  == 32);
 
     // Draws a quad over the rectangle, in pixels from the window's top left corner.
-    void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, float opacity, bool textured) const;
+    void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, float opacity, bool textured);
 
     settings m_settings;
 

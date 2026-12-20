@@ -18,12 +18,18 @@ void GlyphRasterizer::add_settings(Fingerprint& fingerprint)
 GlyphRasterizer::GlyphRasterizer(const int width, const int height)
     : m_width(width)
     , m_height(height)
-    , m_differences(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) + 1)
+    , m_differences(pixel_count(width, height) + 1)
+{
+}
+
+std::size_t GlyphRasterizer::pixel_count(const int width, const int height)
 {
     if (width <= 0 || height <= 0)
     {
         throw std::runtime_error(std::format("A glyph image can't be {} x {}", width, height));
     }
+
+    return static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
 }
 
 void GlyphRasterizer::add_line(const core::vec2& from, const core::vec2& to)

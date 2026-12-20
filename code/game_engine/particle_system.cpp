@@ -97,7 +97,7 @@ std::size_t ParticleSystem::count() const
     return m_particles.size();
 }
 
-void ParticleSystem::draw_solid(const Renderer& renderer) const
+void ParticleSystem::draw_solid(Renderer& renderer) const
 {
     for (const particle& particle : m_particles)
     {
@@ -105,7 +105,7 @@ void ParticleSystem::draw_solid(const Renderer& renderer) const
     }
 }
 
-void ParticleSystem::draw_see_through(const Renderer& renderer, const Camera& camera) const
+void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera) const
 {
     std::vector<const particle*> see_through;
 
@@ -181,7 +181,7 @@ float ParticleSystem::visibility(const particle& particle) const
     return std::clamp(left / m_settings.fade_time, 0.0f, 1.0f);
 }
 
-void ParticleSystem::draw(const Renderer& renderer, const particle& particle, const bool see_through) const
+void ParticleSystem::draw(Renderer& renderer, const particle& particle, const bool see_through) const
 {
     const float shown = visibility(particle);
 

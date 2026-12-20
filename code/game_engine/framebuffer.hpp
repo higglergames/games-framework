@@ -62,7 +62,7 @@ private:
     void prepare_size(graphics::opengl::GLsize width, graphics::opengl::GLsize height);
 
     // Points the fragment shader's outputs at the attached colors, and the blit source at the lowest one.
-    void update_draw_buffers() const;
+    void update_draw_buffers();
 
     void blit(graphics::opengl::GLuint target, graphics::opengl::GLsize target_width, graphics::opengl::GLsize target_height) const;
 

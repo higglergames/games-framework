@@ -14,6 +14,9 @@ public:
 
     [[nodiscard]] std::size_t position() const;
 
+    // How many bytes the block has.
+    [[nodiscard]] std::size_t size() const;
+
     [[nodiscard]] std::uint8_t  read_uint8();
     [[nodiscard]] std::int8_t   read_int8();
     [[nodiscard]] std::uint16_t read_uint16();

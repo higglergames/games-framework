@@ -12,7 +12,8 @@
 // baseline, and x goes right from the pen's position.
 //
 // It reads the cmap (format 4 or 12), head, hhea, hmtx, loca, glyf and maxp tables, including glyphs made of
-// other glyphs, such as letters with accents. Fonts with CFF outlines (most .otf files) and font collections
+// other glyphs, such as letters with accents. A glyph's outline is read when it is asked for, so a font with tens
+// of thousands of glyphs costs only the ones used, and a broken glyph is only warned about if it is used. Fonts with CFF outlines (most .otf files) and font collections
 // (.ttc) aren't supported. Kerning and the hinting instructions are skipped for now.
 class TtfFile
 {
@@ -38,15 +39,19 @@ public:
 
     explicit TtfFile(const BinaryFile& file);
 
-    // The glyph for the character, or the font's missing glyph (often an empty box) if it has none.
-    [[nodiscard]] const glyph& glyph_for(char32_t character) const;
+    // The glyph for the character, or the font's missing glyph (often an empty box) if it has none. Read from
+    // the font each time, as read_glyph does.
+    [[nodiscard]] glyph glyph_for(char32_t character) const;
 
-    // Where glyph_for's glyph is in glyphs(): 0, the missing glyph, for characters the font has no glyph for.
-    // Different characters can share a glyph.
+    // Which glyph the character uses: 0, the missing glyph, for characters the font has no glyph for. Different
+    // characters can share a glyph.
     [[nodiscard]] std::uint32_t glyph_index(char32_t character) const;
 
-    // Every glyph, in the font's order. The first one is the missing glyph.
-    [[nodiscard]] const std::vector<glyph>& glyphs() const;
+    // The glyph at index, in the font's order, read from the font each time, so keep it rather than ask again.
+    // Glyph 0 is the missing glyph. Throws std::out_of_range for an index from glyph_count() on.
+    [[nodiscard]] glyph read_glyph(std::uint32_t index) const;
+
+    [[nodiscard]] std::size_t glyph_count() const;
 
     // How far the font's letters reach above the baseline. Positive.
     [[nodiscard]] float ascent() const;
@@ -61,10 +66,23 @@ public:
     [[nodiscard]] float line_height() const;
 
 private:
-    std::vector<glyph>                          m_glyphs;
+    // For the warnings about broken glyphs.
+    std::filesystem::path m_path;
+
+    // The glyf table's bytes, where each glyph's outline starts in them, and one more for where the last one
+    // ends.
+    std::vector<std::byte>     m_glyph_table;
+    std::vector<std::uint32_t> m_glyph_locations;
+
+    std::vector<float>                          m_advances;
     std::unordered_map<char32_t, std::uint32_t> m_glyph_indices;
 
-    float m_ascent   { };
-    float m_descent  { };
-    float m_line_gap { };
+    float m_em_per_unit { };
+    float m_ascent      { };
+    float m_descent     { };
+    float m_line_gap    { };
+
+    // How many broken glyphs have been read, so only the first few are warned about. Reading a glyph doesn't
+    // change the font, only how much it has said about it.
+    mutable std::size_t m_broken_glyphs_shown { };
 };

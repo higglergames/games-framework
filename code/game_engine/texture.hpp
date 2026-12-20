@@ -62,7 +62,7 @@ public:
     // green, blue) for the Rgb formats and 4 (red, green, blue, alpha) for the Rgba ones, with no padding
     // between rows. Throws if it holds a different number of bytes, or if the format isn't one of those 8-bit
     // formats.
-    void update(std::span<const std::byte> pixels) const;
+    void update(std::span<const std::byte> pixels);
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
     // Bind a TextureSampler to the same unit to set how it is read.

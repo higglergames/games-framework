@@ -1,0 +1,111 @@
+#include "selection.hpp"
+
+#include "graphics/opengl/commands.hpp"
+
+namespace
+{
+    // Yellow and white, in linear color.
+    constexpr core::rgb HOVERED_COLOR  { 1.0f, 0.75f, 0.0f };
+    constexpr core::rgb SELECTED_COLOR { 1.0f, 1.0f, 1.0f };
+}
+
+Selection::Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory)
+    : m_unlit_program(opengl, shaders_directory / "unlit.vert", shaders_directory / "unlit.frag")
+    , m_outline_pipeline({ .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true })
+    , m_gizmo_pipeline({ .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true })
+    , m_box_edges(Geometry::box_edges())
+    , m_gizmo(Gizmo::settings { })
+{
+}
+
+void Selection::set_viewport_height(const int height)
+{
+    m_gizmo.set_viewport_height(height);
+}
+
+bool Selection::dragging() const
+{
+    return m_selected != nullptr && m_gizmo.dragging();
+}
+
+bool Selection::holds(const SceneObject& object) const
+{
+    return m_selected == &object && m_gizmo.dragging();
+}
+
+void Selection::update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, const bool interface_has_mouse, const bool interface_has_keyboard, const bool clicks)
+{
+    // Typing in a text field leaves the gizmo's keys alone too.
+    const bool gizmo_has_mouse = m_selected != nullptr && (dragging() || (!interface_has_mouse && !interface_has_keyboard)) && m_gizmo.update(input, mouse_ray, camera, *m_selected);
+
+    m_hovered.reset();
+
+    if (mouse_ray && !gizmo_has_mouse)
+    {
+        m_hovered = scene.raycast(*mouse_ray);
+    }
+
+    if (clicks && !gizmo_has_mouse && !interface_has_mouse && input.was_mouse_button_pressed(platform::MouseButton::Left))
+    {
+        m_selected = m_hovered ? m_hovered->object : nullptr;
+
+        if (m_selected != nullptr)
+        {
+            std::println("Selected {} at a distance of {:.2f}", m_selected->name(), m_hovered->distance);
+        }
+        else
+        {
+            std::println("Selected nothing");
+        }
+    }
+}
+
+std::string Selection::status() const
+{
+    return std::format("Gizmo: {}\nSelected: {}\nHovered: {}",
+        m_gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
+        m_selected != nullptr ? m_selected->name() : "nothing",
+        m_hovered ? m_hovered->object->name() : "nothing");
+}
+
+std::optional<Gizmo::drag_amount> Selection::dragged(const Camera& camera) const
+{
+    if (m_selected == nullptr)
+    {
+        return std::nullopt;
+    }
+
+    return m_gizmo.dragged(camera, *m_selected);
+}
+
+void Selection::draw(Renderer& renderer, const Camera& camera) const
+{
+    m_outline_pipeline.apply();
+    m_unlit_program.use();
+
+    if (m_selected != nullptr)
+    {
+        draw_box(renderer, *m_selected, SELECTED_COLOR);
+    }
+
+    if (m_hovered && m_hovered->object != m_selected)
+    {
+        draw_box(renderer, *m_hovered->object, HOVERED_COLOR);
+    }
+
+    if (m_selected != nullptr)
+    {
+        m_gizmo_pipeline.apply();
+        graphics::opengl::Commands::clear(graphics::opengl::command_clear_buffer::depth);
+
+        m_gizmo.draw(renderer, camera, *m_selected);
+    }
+}
+
+void Selection::draw_box(Renderer& renderer, const SceneObject& object, const core::rgb& color) const
+{
+    // The edges are stretched to the box's size and moved to its smallest corner, in the model's space.
+    const math::aabb& bounds = object.bounds();
+
+    renderer.draw_unlit(m_box_edges, graphics::opengl::command_primitive::lines, color, object.transform() * math::mat4::translation(bounds.minimum) * math::mat4::scaling(bounds.size()));
+}

@@ -1,0 +1,83 @@
+#pragma once
+
+#include "audio.hpp"
+#include "demo.hpp"
+#include "opengl_debug_output.hpp"
+#include "opengl_functions.hpp"
+#include "pipeline_state.hpp"
+#include "settings_file.hpp"
+#include "shader_program.hpp"
+#include "splash_screen.hpp"
+#include "platforms/window_manager.hpp"
+
+// The framework's demo as a whole: its window, the player's settings, the splash screen, which shows while the
+// demo loads behind it, and the loop that runs the demo a frame at a time until the window closes.
+//
+// The loop switches the window between fullscreen and a window with F11, Alt+Enter and the menu's checkbox, opens
+// and closes the menu with Escape, sets the demo up for the window's size and display scale when they change, and
+// saves the settings when the menu closes.
+class Game
+{
+public:
+    // Opens the window, hidden, and loads the splash screen. The data is in folders in app_directory. showcase
+    // flies the camera along cinematics/showcase.txt, with only the scene on the screen, as a demo reel. Throws if
+    // the window or a file the splash screen needs can't be made.
+    Game(const std::filesystem::path& app_directory, bool showcase);
+
+    // It owns the window and everything drawn into it.
+    Game(const Game&)            = delete;
+    Game& operator=(const Game&) = delete;
+
+    // Shows the window and the splash screen, loads the demo behind it, and runs it until the window closes.
+    void run();
+
+private:
+    // The OpenGL functions, once the window's context is current, with the graphics module's loaded too.
+    [[nodiscard]] static OpenGLFunctions load_opengl();
+
+    // Fades the logo in while nothing else can be drawn. False if the window was closed meanwhile.
+    [[nodiscard]] bool fade_in_splash();
+
+    // Runs the demo a frame at a time until the window closes.
+    void loop(Demo& demo, const Audio& audio);
+
+    // How long since the last frame, a frame starting at now. The clock is read once a frame, and everything that
+    // moves is moved on by the time since the last frame, from the splash screen on.
+    [[nodiscard]] std::chrono::duration<float> next_frame_time(std::chrono::steady_clock::time_point now);
+
+    // Into the window at its size now, since while the splash is alone on the screen nothing else sets the
+    // viewport, which would stay at the size the window had when the context was made, such as before a fullscreen
+    // start.
+    void draw_splash();
+
+    // Switches the window, keeps the menu's checkbox showing it, and saves it straight away.
+    void set_fullscreen(Demo& demo, const Audio& audio, bool fullscreen);
+
+    // The volumes and fullscreen, kept beside the app between runs.
+    void save_settings(const Audio& audio);
+
+    // A volume from the settings, from 0 to 1.
+    [[nodiscard]] float saved_volume(std::string_view name) const;
+
+    std::filesystem::path m_app_directory;
+    bool                  m_showcase { };
+
+    SettingsFile m_settings;
+
+    platform::WindowManager m_window_manager;
+
+    OpenGLFunctions m_opengl;
+
+    // In Debug builds, OpenGL mistakes are printed as they happen, and break into an attached debugger.
+    OpenGLDebugOutput m_debug_output;
+
+    // The splash screen goes up first, with only its own shaders and logo, so there is something to see while
+    // everything else loads.
+    ShaderProgram m_splash_program;
+    PipelineState m_overlay_pipeline;
+    SplashScreen  m_splash;
+
+    // The time loading takes lands in the first frame after it, which the splash screen counts towards its minimum
+    // time while it still hides the scene.
+    std::chrono::steady_clock::time_point m_last_frame { std::chrono::steady_clock::now() };
+};

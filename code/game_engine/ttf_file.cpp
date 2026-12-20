@@ -54,12 +54,14 @@ namespace
 
     using outline = std::vector<std::vector<outline_point>>;
 
-    // Reads a TrueType font's tables into glyphs and the character to glyph map.
+    // Reads a TrueType font's tables, except for the glyphs' outlines, which OutlineReader reads when they are
+    // needed: the line metrics, each glyph's advance and where its outline is, and the character to glyph map.
     class TtfParser
     {
     public:
         explicit TtfParser(const std::span<const std::byte> data)
-            : m_file(data)
+            : m_data(data)
+            , m_file(data)
         {
             read_table_directory();
             read_head();
@@ -67,16 +69,34 @@ namespace
             read_line_metrics();
             read_advances();
             read_glyph_locations();
-            read_glyphs();
             read_character_map();
         }
 
-        [[nodiscard]] std::vector<TtfFile::glyph> take_glyphs()
+        [[nodiscard]] std::vector<float> take_advances()
         {
-            return std::move(m_glyphs);
+            return std::move(m_advances);
         }
 
-        // What was skipped as broken, such as "glyph 12: ...", for a warning.
+        // Where each glyph's outline starts in the glyf table, and one more for where the last one ends.
+        [[nodiscard]] std::vector<std::uint32_t> take_glyph_locations()
+        {
+            return std::move(m_glyph_locations);
+        }
+
+        // The glyf table's bytes, which hold the glyphs' outlines, so they can be read after the file is gone.
+        [[nodiscard]] std::vector<std::byte> copy_glyph_table() const
+        {
+            const std::span<const std::byte> bytes = table_bytes("glyf");
+
+            return { bytes.begin(), bytes.end() };
+        }
+
+        [[nodiscard]] float em_per_unit() const
+        {
+            return m_em_per_unit;
+        }
+
+        // What was skipped as broken, such as a damaged character map, for a warning.
         [[nodiscard]] std::vector<std::string> take_skipped()
         {
             return std::move(m_skipped);
@@ -103,6 +123,13 @@ namespace
         }
 
     private:
+        // Where a table is in the file, from the table directory.
+        struct table_place
+        {
+            std::uint32_t offset { };
+            std::uint32_t length { };
+        };
+
         // Where each table is in the file.
         void read_table_directory()
         {
@@ -138,12 +165,19 @@ namespace
                 const std::uint32_t offset = m_file.read_uint32();
                 const std::uint32_t length = m_file.read_uint32();
 
-                m_tables.emplace(name, m_file.part(offset, length));
+                // Only where it is: it is checked against the file's size once it is read, so a damaged table
+                // that isn't needed, such as a cut-off signature, doesn't stop the font from loading.
+                m_tables.emplace(name, table_place { .offset = offset, .length = length });
             }
         }
 
-        // The table with this name. Throws if the font doesn't have it.
+        // The table with this name. Throws if the font doesn't have it, or it reaches past the end of the file.
         [[nodiscard]] BigEndianReader table(const char (&name)[5]) const
+        {
+            return BigEndianReader { table_bytes(name) };
+        }
+
+        [[nodiscard]] std::span<const std::byte> table_bytes(const char (&name)[5]) const
         {
             const auto found = m_tables.find(tag(name));
 
@@ -152,7 +186,14 @@ namespace
                 throw std::runtime_error(std::format("It has no {} table", name));
             }
 
-            return found->second;
+            const auto [offset, length] = found->second;
+
+            if (offset > m_file.size() || length > m_file.size() - offset)
+            {
+                throw std::runtime_error(std::format("Its {} table, bytes {} to {}, reaches past the end of the file's {} bytes", name, offset, std::uint64_t { offset } + length, m_file.size()));
+            }
+
+            return m_data.subspan(offset, length);
         }
 
         void read_head()
@@ -233,11 +274,11 @@ namespace
         {
             BigEndianReader hmtx = table("hmtx");
 
-            m_glyphs.resize(m_glyph_count);
+            m_advances.resize(m_glyph_count);
 
             for (std::uint16_t index = 0; index < m_advance_count; ++index)
             {
-                m_glyphs[index].advance = to_ems(hmtx.read_uint16());
+                m_advances[index] = to_ems(hmtx.read_uint16());
 
                 // The left side bearing, which the outline's own position already gives.
                 hmtx.skip(2);
@@ -245,7 +286,7 @@ namespace
 
             for (std::size_t index = m_advance_count; index < m_glyph_count; ++index)
             {
-                m_glyphs[index].advance = m_glyphs[m_advance_count - 1].advance;
+                m_advances[index] = m_advances[m_advance_count - 1];
             }
         }
 
@@ -262,45 +303,316 @@ namespace
             }
         }
 
-        void read_glyphs()
+        // Which glyph each character uses, from the cmap table's Unicode subtable.
+        void read_character_map()
         {
-            for (std::uint16_t index = 0; index < m_glyph_count; ++index)
-            {
-                TtfFile::glyph& glyph = m_glyphs[index];
+            const BigEndianReader cmap = table("cmap");
+            BigEndianReader       header = cmap;
 
-                // A broken glyph is left without an outline, keeping its advance, so the rest of the font still
-                // works. It may be one that is never drawn.
+            // The version.
+            header.skip(2);
+
+            const std::uint16_t subtable_count = header.read_uint16();
+
+            // Format 12 covers every Unicode character, format 4 only the first 65536. Unicode subtables have
+            // platform 0, or platform 3 (Windows) with encoding 1 (format 4) or 10 (format 12).
+            std::optional<std::uint32_t> format_12_offset;
+            std::optional<std::uint32_t> format_4_offset;
+
+            for (std::uint16_t subtable = 0; subtable < subtable_count; ++subtable)
+            {
+                const std::uint16_t platform = header.read_uint16();
+                const std::uint16_t encoding = header.read_uint16();
+                const std::uint32_t offset   = header.read_uint32();
+
+                if (platform != 0 && !(platform == 3 && (encoding == 1 || encoding == 10)))
+                {
+                    continue;
+                }
+
+                // A subtable outside the table is skipped, since another may do.
+                std::uint16_t format { };
+
                 try
                 {
-                    outline_usage usage;
+                    BigEndianReader format_reader = cmap;
+                    format_reader.seek(offset);
 
-                    for (const std::vector<outline_point>& contour : read_outline(index, 0, usage))
-                    {
-                        if (!contour.empty())
-                        {
-                            glyph.contours.push_back(to_curves(contour));
-                        }
-                    }
+                    format = format_reader.read_uint16();
                 }
                 catch (const std::runtime_error& error)
                 {
-                    glyph.contours.clear();
+                    m_skipped.push_back(std::format("character map {}: {}", subtable, error.what()));
+                    continue;
+                }
 
-                    m_skipped.push_back(std::format("glyph {}: {}", index, error.what()));
+                if (format == 12 && !format_12_offset)
+                {
+                    format_12_offset = offset;
+                }
+                else if (format == 4 && !format_4_offset)
+                {
+                    format_4_offset = offset;
+                }
+            }
+
+            if (!format_12_offset && !format_4_offset)
+            {
+                throw std::runtime_error(m_skipped.empty()
+                    ? std::string { "It has no Unicode character map in format 4 or 12" }
+                    : std::format("It has no Unicode character map in format 4 or 12 it can read, the last skipped is {}", m_skipped.back()));
+            }
+
+            // Format 12 first, as it covers more. If it breaks part way, format 4 is tried instead. If every map
+            // breaks, the characters read from the one that got furthest are kept, so a font with only a damaged
+            // map still shows what it can.
+            std::unordered_map<char32_t, std::uint32_t> best_partial;
+            std::string                                 last_error;
+
+            for (const auto& [offset, format] : { std::pair { format_12_offset, 12 }, std::pair { format_4_offset, 4 } })
+            {
+                if (!offset)
+                {
+                    continue;
+                }
+
+                m_glyph_indices.clear();
+
+                try
+                {
+                    if (format == 12)
+                    {
+                        read_format_12(cmap, *offset);
+                    }
+                    else
+                    {
+                        read_format_4(cmap, *offset);
+                    }
+
+                    return;
+                }
+                catch (const std::runtime_error& error)
+                {
+                    last_error = error.what();
+                    m_skipped.push_back(std::format("the format {} character map: {}", format, last_error));
+
+                    if (m_glyph_indices.size() > best_partial.size())
+                    {
+                        best_partial = std::move(m_glyph_indices);
+                    }
+                }
+            }
+
+            if (best_partial.empty())
+            {
+                throw std::runtime_error(std::format("It has no Unicode character map it can read: {}", last_error));
+            }
+
+            m_glyph_indices = std::move(best_partial);
+        }
+
+        // Groups of characters that use glyphs in the same order. The groups must be in order and not overlap, as
+        // the format asks, so no character is visited twice and reading them takes at most one step for each
+        // character there is.
+        void read_format_12(BigEndianReader cmap, const std::uint32_t offset)
+        {
+            cmap.seek(offset);
+
+            // The format, a reserved field, the length and the language.
+            cmap.skip(2 + 2 + 4 + 4);
+
+            const std::uint32_t group_count = cmap.read_uint32();
+
+            // Past the last character of the group before, so the first group may start at 0.
+            std::uint32_t next_character = 0;
+
+            for (std::uint32_t group = 0; group < group_count; ++group)
+            {
+                const std::uint32_t first_character = cmap.read_uint32();
+                const std::uint32_t last_character  = cmap.read_uint32();
+                const std::uint32_t first_glyph     = cmap.read_uint32();
+
+                if (first_character > last_character || last_character > LAST_CHARACTER)
+                {
+                    throw std::runtime_error(std::format("Group {} runs from {:#x} to {:#x}, which isn't a range of characters", group, first_character, last_character));
+                }
+
+                if (first_character < next_character)
+                {
+                    throw std::runtime_error(std::format("Group {} starts at {:#x}, inside or before the group before it", group, first_character));
+                }
+
+                next_character = last_character + 1;
+
+                // Only the characters whose glyphs exist, which can be none.
+                if (first_glyph >= m_glyph_count)
+                {
+                    continue;
+                }
+
+                const std::uint32_t last_with_glyph = first_character + std::min(last_character - first_character, m_glyph_count - 1u - first_glyph);
+
+                for (std::uint32_t character = first_character; character <= last_with_glyph; ++character)
+                {
+                    add_character(character, first_glyph + (character - first_character));
                 }
             }
         }
 
+        // Segments of characters, each with a step added to the character to find its glyph, or a place in an
+        // array of glyphs. The segments must be in order and not overlap, as the format asks, so reading them
+        // takes at most one step for each character there is.
+        void read_format_4(BigEndianReader cmap, const std::uint32_t offset)
+        {
+            cmap.seek(offset);
+
+            // The format, the length and the language.
+            cmap.skip(2 + 2 + 2);
+
+            const std::size_t segment_count = cmap.read_uint16() / 2;
+
+            // The search range, entry selector and range shift, which help binary searches.
+            cmap.skip(6);
+
+            const std::size_t last_characters_at  = cmap.position();
+            const std::size_t first_characters_at = last_characters_at + segment_count * 2 + 2;
+            const std::size_t steps_at            = first_characters_at + segment_count * 2;
+            const std::size_t range_offsets_at    = steps_at + segment_count * 2;
+
+            const auto read_uint16_at = [&cmap](const std::size_t at)
+            {
+                cmap.seek(at);
+                return cmap.read_uint16();
+            };
+
+            // Past the last character of the segment before, so the first segment may start at 0.
+            std::uint32_t next_character = 0;
+
+            for (std::size_t segment = 0; segment < segment_count; ++segment)
+            {
+                const std::uint32_t last_character  = read_uint16_at(last_characters_at  + segment * 2);
+                const std::uint32_t first_character = read_uint16_at(first_characters_at + segment * 2);
+                const std::uint16_t step            = read_uint16_at(steps_at            + segment * 2);
+                const std::size_t   range_offset_at = range_offsets_at + segment * 2;
+                const std::uint16_t range_offset    = read_uint16_at(range_offset_at);
+
+                if (first_character > last_character)
+                {
+                    throw std::runtime_error(std::format("Segment {} runs from {:#x} down to {:#x}", segment, first_character, last_character));
+                }
+
+                if (first_character < next_character)
+                {
+                    throw std::runtime_error(std::format("Segment {} starts at {:#x}, inside or before the segment before it", segment, first_character));
+                }
+
+                next_character = last_character + 1;
+
+                for (std::uint32_t character = first_character; character <= last_character; ++character)
+                {
+                    // The last segment ends with 0xFFFF, which isn't a character.
+                    if (character == 0xFFFF)
+                    {
+                        break;
+                    }
+
+                    std::uint16_t glyph { };
+
+                    if (range_offset == 0)
+                    {
+                        glyph = static_cast<std::uint16_t>(character + step);
+                    }
+                    else
+                    {
+                        // The offset counts in bytes from where it is stored itself.
+                        glyph = read_uint16_at(range_offset_at + range_offset + (character - first_character) * 2);
+
+                        if (glyph != 0)
+                        {
+                            glyph = static_cast<std::uint16_t>(glyph + step);
+                        }
+                    }
+
+                    add_character(character, glyph);
+                }
+            }
+        }
+
+        // Glyph 0 is the missing glyph, which characters without a glyph get anyway, and broken fonts can name
+        // glyphs that don't exist.
+        void add_character(const std::uint32_t character, const std::uint32_t glyph)
+        {
+            if (glyph != 0 && glyph < m_glyph_count)
+            {
+                m_glyph_indices.emplace(static_cast<char32_t>(character), glyph);
+            }
+        }
+
+        [[nodiscard]] float to_ems(const int units) const
+        {
+            return static_cast<float>(units) * m_em_per_unit;
+        }
+
+        std::span<const std::byte>                     m_data;
+        BigEndianReader                                m_file;
+        std::unordered_map<std::uint32_t, table_place> m_tables;
+
+        float         m_em_per_unit    { };
+        bool          m_long_locations { };
+        std::uint16_t m_glyph_count    { };
+        std::uint16_t m_advance_count  { };
+
+        float m_ascent   { };
+        float m_descent  { };
+        float m_line_gap { };
+
+        std::vector<float>                          m_advances;
+        std::vector<std::uint32_t>                  m_glyph_locations;
+        std::unordered_map<char32_t, std::uint32_t> m_glyph_indices;
+
+        std::vector<std::string> m_skipped;
+    };
+
+    // Reads glyphs' outlines from a glyf table, one glyph at a time, as they are asked for.
+    class OutlineReader
+    {
+    public:
+        // locations are where each glyph starts in the table, and one more for where the last one ends.
+        OutlineReader(const std::span<const std::byte> table, const std::span<const std::uint32_t> locations, const float em_per_unit)
+            : m_table(table)
+            , m_locations(locations)
+            , m_em_per_unit(em_per_unit)
+        {
+        }
+
+        // The glyph's outline as closed loops of curves, in ems. Throws if the glyph is broken.
+        [[nodiscard]] std::vector<std::vector<TtfFile::curve>> contours(const std::uint32_t index) const
+        {
+            std::vector<std::vector<TtfFile::curve>> contours;
+            outline_usage                            usage;
+
+            for (const std::vector<outline_point>& contour : read_outline(index, 0, usage))
+            {
+                if (!contour.empty())
+                {
+                    contours.push_back(to_curves(contour));
+                }
+            }
+
+            return contours;
+        }
+
+    private:
         // The glyph's bytes in the glyf table, or nothing for a glyph without an outline, such as the space.
         [[nodiscard]] std::optional<BigEndianReader> glyph_data(const std::uint32_t index) const
         {
-            if (index >= m_glyph_count)
+            if (index + std::size_t { 1 } >= m_locations.size())
             {
-                throw std::runtime_error(std::format("Glyph {} is out of range, there are {}", index, m_glyph_count));
+                throw std::runtime_error(std::format("Glyph {} is out of range, there are {}", index, m_locations.size() - 1));
             }
 
-            const std::uint32_t start = m_glyph_locations[index];
-            const std::uint32_t end   = m_glyph_locations[index + 1];
+            const std::uint32_t start = m_locations[index];
+            const std::uint32_t end   = m_locations[index + 1];
 
             if (end < start)
             {
@@ -312,7 +624,7 @@ namespace
                 return std::nullopt;
             }
 
-            return table("glyf").part(start, end - start);
+            return m_table.part(start, end - start);
         }
 
         // The glyph's contours in font units. depth counts how many glyphs this one is a part of, and usage what the
@@ -601,246 +913,27 @@ namespace
             return curves;
         }
 
-        // Which glyph each character uses, from the cmap table's Unicode subtable.
-        void read_character_map()
-        {
-            const BigEndianReader cmap = table("cmap");
-            BigEndianReader       header = cmap;
-
-            // The version.
-            header.skip(2);
-
-            const std::uint16_t subtable_count = header.read_uint16();
-
-            // Format 12 covers every Unicode character, format 4 only the first 65536. Unicode subtables have
-            // platform 0, or platform 3 (Windows) with encoding 1 (format 4) or 10 (format 12).
-            std::optional<std::uint32_t> format_12_offset;
-            std::optional<std::uint32_t> format_4_offset;
-
-            for (std::uint16_t subtable = 0; subtable < subtable_count; ++subtable)
-            {
-                const std::uint16_t platform = header.read_uint16();
-                const std::uint16_t encoding = header.read_uint16();
-                const std::uint32_t offset   = header.read_uint32();
-
-                if (platform != 0 && !(platform == 3 && (encoding == 1 || encoding == 10)))
-                {
-                    continue;
-                }
-
-                // A subtable outside the table is skipped, since another may do.
-                std::uint16_t format { };
-
-                try
-                {
-                    BigEndianReader format_reader = cmap;
-                    format_reader.seek(offset);
-
-                    format = format_reader.read_uint16();
-                }
-                catch (const std::runtime_error& error)
-                {
-                    m_skipped.push_back(std::format("character map {}: {}", subtable, error.what()));
-                    continue;
-                }
-
-                if (format == 12 && !format_12_offset)
-                {
-                    format_12_offset = offset;
-                }
-                else if (format == 4 && !format_4_offset)
-                {
-                    format_4_offset = offset;
-                }
-            }
-
-            if (!format_12_offset && !format_4_offset)
-            {
-                throw std::runtime_error(m_skipped.empty()
-                    ? std::string { "It has no Unicode character map in format 4 or 12" }
-                    : std::format("It has no Unicode character map in format 4 or 12 it can read, the last skipped is {}", m_skipped.back()));
-            }
-
-            // Format 12 first, as it covers more. If it breaks part way, format 4 is tried instead. If every map
-            // breaks, the characters read from the one that got furthest are kept, so a font with only a damaged
-            // map still shows what it can.
-            std::unordered_map<char32_t, std::uint32_t> best_partial;
-            std::string                                 last_error;
-
-            for (const auto& [offset, format] : { std::pair { format_12_offset, 12 }, std::pair { format_4_offset, 4 } })
-            {
-                if (!offset)
-                {
-                    continue;
-                }
-
-                m_glyph_indices.clear();
-
-                try
-                {
-                    if (format == 12)
-                    {
-                        read_format_12(cmap, *offset);
-                    }
-                    else
-                    {
-                        read_format_4(cmap, *offset);
-                    }
-
-                    return;
-                }
-                catch (const std::runtime_error& error)
-                {
-                    last_error = error.what();
-                    m_skipped.push_back(std::format("the format {} character map: {}", format, last_error));
-
-                    if (m_glyph_indices.size() > best_partial.size())
-                    {
-                        best_partial = std::move(m_glyph_indices);
-                    }
-                }
-            }
-
-            if (best_partial.empty())
-            {
-                throw std::runtime_error(std::format("It has no Unicode character map it can read: {}", last_error));
-            }
-
-            m_glyph_indices = std::move(best_partial);
-        }
-
-        // Groups of characters that use glyphs in the same order.
-        void read_format_12(BigEndianReader cmap, const std::uint32_t offset)
-        {
-            cmap.seek(offset);
-
-            // The format, a reserved field, the length and the language.
-            cmap.skip(2 + 2 + 4 + 4);
-
-            const std::uint32_t group_count = cmap.read_uint32();
-
-            for (std::uint32_t group = 0; group < group_count; ++group)
-            {
-                const std::uint32_t first_character = cmap.read_uint32();
-                const std::uint32_t last_character  = std::min(cmap.read_uint32(), LAST_CHARACTER);
-                const std::uint32_t first_glyph     = cmap.read_uint32();
-
-                for (std::uint32_t character = first_character; character <= last_character; ++character)
-                {
-                    add_character(character, first_glyph + (character - first_character));
-                }
-            }
-        }
-
-        // Segments of characters, each with a step added to the character to find its glyph, or a place in an
-        // array of glyphs.
-        void read_format_4(BigEndianReader cmap, const std::uint32_t offset)
-        {
-            cmap.seek(offset);
-
-            // The format, the length and the language.
-            cmap.skip(2 + 2 + 2);
-
-            const std::size_t segment_count = cmap.read_uint16() / 2;
-
-            // The search range, entry selector and range shift, which help binary searches.
-            cmap.skip(6);
-
-            const std::size_t last_characters_at  = cmap.position();
-            const std::size_t first_characters_at = last_characters_at + segment_count * 2 + 2;
-            const std::size_t steps_at            = first_characters_at + segment_count * 2;
-            const std::size_t range_offsets_at    = steps_at + segment_count * 2;
-
-            const auto read_uint16_at = [&cmap](const std::size_t at)
-            {
-                cmap.seek(at);
-                return cmap.read_uint16();
-            };
-
-            for (std::size_t segment = 0; segment < segment_count; ++segment)
-            {
-                const std::uint32_t last_character  = read_uint16_at(last_characters_at  + segment * 2);
-                const std::uint32_t first_character = read_uint16_at(first_characters_at + segment * 2);
-                const std::uint16_t step            = read_uint16_at(steps_at            + segment * 2);
-                const std::size_t   range_offset_at = range_offsets_at + segment * 2;
-                const std::uint16_t range_offset    = read_uint16_at(range_offset_at);
-
-                for (std::uint32_t character = first_character; character <= last_character; ++character)
-                {
-                    // The last segment ends with 0xFFFF, which isn't a character.
-                    if (character == 0xFFFF)
-                    {
-                        break;
-                    }
-
-                    std::uint16_t glyph { };
-
-                    if (range_offset == 0)
-                    {
-                        glyph = static_cast<std::uint16_t>(character + step);
-                    }
-                    else
-                    {
-                        // The offset counts in bytes from where it is stored itself.
-                        glyph = read_uint16_at(range_offset_at + range_offset + (character - first_character) * 2);
-
-                        if (glyph != 0)
-                        {
-                            glyph = static_cast<std::uint16_t>(glyph + step);
-                        }
-                    }
-
-                    add_character(character, glyph);
-                }
-            }
-        }
-
-        // Glyph 0 is the missing glyph, which characters without a glyph get anyway, and broken fonts can name
-        // glyphs that don't exist.
-        void add_character(const std::uint32_t character, const std::uint32_t glyph)
-        {
-            if (glyph != 0 && glyph < m_glyph_count)
-            {
-                m_glyph_indices.emplace(static_cast<char32_t>(character), glyph);
-            }
-        }
-
-        [[nodiscard]] float to_ems(const int units) const
-        {
-            return static_cast<float>(units) * m_em_per_unit;
-        }
-
-        BigEndianReader                                    m_file;
-        std::unordered_map<std::uint32_t, BigEndianReader> m_tables;
-
-        float         m_em_per_unit    { };
-        bool          m_long_locations { };
-        std::uint16_t m_glyph_count    { };
-        std::uint16_t m_advance_count  { };
-
-        float m_ascent   { };
-        float m_descent  { };
-        float m_line_gap { };
-
-        std::vector<std::uint32_t>                  m_glyph_locations;
-        std::vector<TtfFile::glyph>                 m_glyphs;
-        std::unordered_map<char32_t, std::uint32_t> m_glyph_indices;
-
-        std::vector<std::string> m_skipped;
+        BigEndianReader                m_table;
+        std::span<const std::uint32_t> m_locations;
+        float                          m_em_per_unit { };
     };
 }
 
 TtfFile::TtfFile(const BinaryFile& file)
+    : m_path(file.path())
 {
     try
     {
         TtfParser parser { file.content() };
 
-        m_glyphs        = parser.take_glyphs();
-        m_glyph_indices = parser.take_glyph_indices();
-        m_ascent        = parser.ascent();
-        m_descent       = parser.descent();
-        m_line_gap      = parser.line_gap();
+        m_glyph_table     = parser.copy_glyph_table();
+        m_glyph_locations = parser.take_glyph_locations();
+        m_advances        = parser.take_advances();
+        m_glyph_indices   = parser.take_glyph_indices();
+        m_em_per_unit     = parser.em_per_unit();
+        m_ascent          = parser.ascent();
+        m_descent         = parser.descent();
+        m_line_gap        = parser.line_gap();
 
         // A few, so a badly broken font doesn't fill the console.
         constexpr std::size_t SHOWN_SKIPPED = 3;
@@ -863,9 +956,48 @@ TtfFile::TtfFile(const BinaryFile& file)
     }
 }
 
-const TtfFile::glyph& TtfFile::glyph_for(const char32_t character) const
+TtfFile::glyph TtfFile::glyph_for(const char32_t character) const
 {
-    return m_glyphs[glyph_index(character)];
+    return read_glyph(glyph_index(character));
+}
+
+TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
+{
+    if (index >= m_advances.size())
+    {
+        throw std::out_of_range(std::format("Glyph {} is out of range, the font '{}' has {}", index, m_path.string(), m_advances.size()));
+    }
+
+    glyph read { .contours = { }, .advance = m_advances[index] };
+
+    // A broken glyph is left without an outline, keeping its advance, so the rest of the font still works.
+    try
+    {
+        read.contours = OutlineReader { m_glyph_table, m_glyph_locations, m_em_per_unit }.contours(index);
+    }
+    catch (const std::runtime_error& error)
+    {
+        // A few, so a badly broken font doesn't fill the console.
+        constexpr std::size_t SHOWN_BROKEN_GLYPHS = 3;
+
+        if (m_broken_glyphs_shown < SHOWN_BROKEN_GLYPHS)
+        {
+            std::println(stderr, "{}: skipped glyph {}: {}", m_path.string(), index, error.what());
+        }
+        else if (m_broken_glyphs_shown == SHOWN_BROKEN_GLYPHS)
+        {
+            std::println(stderr, "{}: more broken glyphs are skipped without a warning", m_path.string());
+        }
+
+        ++m_broken_glyphs_shown;
+    }
+
+    return read;
+}
+
+std::size_t TtfFile::glyph_count() const
+{
+    return m_advances.size();
 }
 
 std::uint32_t TtfFile::glyph_index(const char32_t character) const
@@ -873,11 +1005,6 @@ std::uint32_t TtfFile::glyph_index(const char32_t character) const
     const auto found = m_glyph_indices.find(character);
 
     return found != m_glyph_indices.end() ? found->second : 0;
-}
-
-const std::vector<TtfFile::glyph>& TtfFile::glyphs() const
-{
-    return m_glyphs;
 }
 
 float TtfFile::ascent() const

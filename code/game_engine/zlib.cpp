@@ -45,6 +45,10 @@ namespace
     constexpr std::uint8_t DEFLATE_METHOD     = 8;
     constexpr std::uint8_t LARGEST_WINDOW_LOG = 7;
 
+    // The most bytes one byte of DEFLATE data can decompress to. A run of 258 bytes, the longest, takes at least
+    // two bits: one for its length's code and one for its distance's.
+    constexpr std::size_t LARGEST_EXPANSION = 258 * 4;
+
     // The header the compressor writes: DEFLATE with a 32 KB window (0x78), marked as the default level (0x9C).
     constexpr std::uint8_t HEADER_METHOD = 0x78;
     constexpr std::uint8_t HEADER_FLAGS  = 0x9C;
@@ -290,11 +294,13 @@ namespace
     class Inflater
     {
     public:
-        Inflater(BitReader& reader, const std::size_t expected_size, const std::size_t maximum_size)
+        // Room for reserved_size bytes is made at the start. More is made as the data needs it, up to
+        // maximum_size.
+        Inflater(BitReader& reader, const std::size_t reserved_size, const std::size_t maximum_size)
             : m_reader(reader)
             , m_maximum_size(maximum_size)
         {
-            m_output.reserve(std::min(expected_size, maximum_size));
+            m_output.reserve(reserved_size);
         }
 
         [[nodiscard]] std::vector<std::byte> inflate()
@@ -766,7 +772,11 @@ std::vector<std::byte> Zlib::decompress(const std::span<const std::byte> data, c
         throw std::runtime_error("The zlib data needs a preset dictionary");
     }
 
-    std::vector<std::byte> output = Inflater { reader, expected_size, maximum_size }.inflate();
+    // Room for what the data should decompress to, but no more than its bytes can give, so a small file that
+    // claims to hold a huge image doesn't take the memory for it before its data is read.
+    const std::size_t longest_output = data.size() > maximum_size / LARGEST_EXPANSION ? maximum_size : data.size() * LARGEST_EXPANSION;
+
+    std::vector<std::byte> output = Inflater { reader, std::min({ expected_size, maximum_size, longest_output }), maximum_size }.inflate();
 
     reader.align_to_byte();
 

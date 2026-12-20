@@ -9,8 +9,8 @@
 //
 // It reads positions (v), normals (vn) and faces (f) in any of the forms v, v/vt, v//vn and v/vt/vn, with
 // positive or negative (counted back from the end) indices. Faces with more than 3 corners are split into
-// triangles, which works for convex faces. If corners have no normal, smooth normals are made from the faces
-// around them. o starts a new object. usemtl picks the material for the faces that follow, also in the objects
+// triangles, which works for convex faces. If corners have no normal, smooth normals are made from the object's
+// faces around them, whatever their material. o starts a new object. usemtl picks the material for the faces that follow, also in the objects
 // after it, and mtllib names the MTL files that hold the materials. Texture coordinates and groups are skipped
 // for now.
 class ObjFile

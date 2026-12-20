@@ -1,6 +1,6 @@
 add_executable(${PROJECT_NAME})
 
-# The game itself: its loop here, and its options menu and the wanderer in the yard in the game folder.
+# The game itself: main() here, and the game's classes, from its loop to the wanderer in the yard, in the game folder.
 target_sources(${PROJECT_NAME} PRIVATE main.cpp)
 
 # The engine it runs on, and the game's own classes, each folder adding its sources.

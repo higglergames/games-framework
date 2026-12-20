@@ -26,6 +26,11 @@ std::size_t BigEndianReader::position() const
     return m_position;
 }
 
+std::size_t BigEndianReader::size() const
+{
+    return m_data.size();
+}
+
 std::uint8_t BigEndianReader::read_uint8()
 {
     require(1);

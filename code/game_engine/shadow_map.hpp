@@ -32,7 +32,7 @@ public:
 
     // Draws into the shadow map from now on, and clears it. Draw the scene with a shader that only writes depth,
     // placed by view_projection().
-    void begin() const;
+    void begin();
 
     // Makes the shadow map available to the shaders' sampler2DShadow with layout(binding = unit).
     void bind(graphics::opengl::GLuint unit) const;

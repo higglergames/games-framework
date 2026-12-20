@@ -56,7 +56,7 @@ public:
 
     // Draws the handles of the current mode on the object, with the unlit shader. The handle under the mouse or
     // being dragged is yellow. Draw it last, over a cleared depth buffer, so it shows in front of everything.
-    void draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const;
+    void draw(Renderer& renderer, const Camera& camera, const SceneObject& object) const;
 
     [[nodiscard]] GizmoMode mode() const;
 

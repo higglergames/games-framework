@@ -1,0 +1,36 @@
+#pragma once
+
+#include "font_atlas.hpp"
+
+// The font the interface's text is drawn with, fonts/default.ttf beside the app, filled at the text's size on the
+// screen. The app still runs without one, so a fresh checkout works before a font is added.
+//
+// Its atlas is kept beside the app so later starts don't read the font again, one file for each size. It is made
+// again in the same place when the display scale changes, so pointers to it stay good, and the controls and text
+// layouts lay their text out again from it.
+class InterfaceFont
+{
+public:
+    // Makes the atlas for the display scale, if there is a font. The OpenGL functions must outlive it.
+    InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, float display_scale);
+
+    // Pointers to its atlas are kept, so it stays where it is made.
+    InterfaceFont(const InterfaceFont&)            = delete;
+    InterfaceFont& operator=(const InterfaceFont&) = delete;
+
+    // The atlas, or nothing without a font.
+    [[nodiscard]] const FontAtlas* atlas() const;
+
+    // Makes the atlas again for another display scale. Nothing changes for the scale it has, or without a font.
+    void set_display_scale(float display_scale);
+
+private:
+    void make(float display_scale);
+
+    const OpenGLFunctions& m_opengl;
+
+    std::filesystem::path m_font_path;
+    std::filesystem::path m_cache_directory;
+
+    std::optional<FontAtlas> m_atlas;
+};

@@ -30,7 +30,7 @@ graphics::opengl::GLsize Renderbuffer::height() const
     return m_settings.height;
 }
 
-RenderbufferFormat Renderbuffer::format() const
+TextureFormat Renderbuffer::format() const
 {
     return m_settings.format;
 }

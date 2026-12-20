@@ -59,7 +59,7 @@ Texture::Texture(const OpenGLFunctions& opengl, const settings& settings, const 
     update(pixels);
 }
 
-void Texture::update(const std::span<const std::byte> pixels) const
+void Texture::update(const std::span<const std::byte> pixels)
 {
     const std::optional<pixel_layout> layout = pixel_layout_of(m_settings.format);
 

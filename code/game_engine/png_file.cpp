@@ -192,7 +192,16 @@ namespace
             // Exactly this many bytes: any more and the image is damaged, so they aren't decompressed.
             const std::size_t size = pixel_data_size();
 
-            decode_pixels(Zlib::decompress(m_compressed, size, size));
+            const std::vector<std::byte> pixel_data = Zlib::decompress(m_compressed, size, size);
+
+            // Checked before the pixels are made, which can take far more memory than the file, so a small file
+            // that claims to hold a huge image takes none of it.
+            if (pixel_data.size() < size)
+            {
+                throw std::runtime_error("Its pixel data ends early");
+            }
+
+            decode_pixels(pixel_data);
         }
 
         [[nodiscard]] Image take_image()

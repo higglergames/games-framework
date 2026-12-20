@@ -454,7 +454,7 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
     for (const std::uint32_t glyph_index : glyph_indices)
     {
-        const TtfFile::glyph& glyph = font.glyphs()[glyph_index];
+        const TtfFile::glyph glyph = font.read_glyph(glyph_index);
 
         filled_glyph& result = filled.emplace_back();
 

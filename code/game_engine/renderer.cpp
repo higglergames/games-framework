@@ -8,12 +8,12 @@ Renderer::Renderer()
 {
 }
 
-void Renderer::set_camera(const Camera& camera) const
+void Renderer::set_camera(const Camera& camera)
 {
     m_camera_buffer.set({ .view = camera.view(), .projection = camera.projection(), .position = camera.position() });
 }
 
-void Renderer::set_light(const directional_light& light, const ShadowMap& shadow_map) const
+void Renderer::set_light(const directional_light& light, const ShadowMap& shadow_map)
 {
     m_light_buffer.set(
     {
@@ -27,12 +27,12 @@ void Renderer::set_light(const directional_light& light, const ShadowMap& shadow
     });
 }
 
-void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model) const
+void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model)
 {
     draw(mesh, material, { .model = model, .normal_matrix = model.normal_matrix() });
 }
 
-void Renderer::draw(const Mesh& mesh, const material& material, const model_block& placement) const
+void Renderer::draw(const Mesh& mesh, const material& material, const model_block& placement)
 {
     m_model_buffer.set(placement);
     m_material_buffer.set({ .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular, .opacity = material.opacity });
@@ -42,7 +42,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const model_bloc
     graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, 0, mesh.index_count());
 }
 
-void Renderer::draw(const SceneObject& object, const bool see_through) const
+void Renderer::draw(const SceneObject& object, const bool see_through)
 {
     const math::mat4 transform = object.transform();
     const model_block placement { .model = transform, .normal_matrix = transform.normal_matrix() };
@@ -56,7 +56,7 @@ void Renderer::draw(const SceneObject& object, const bool see_through) const
     }
 }
 
-void Renderer::draw_solid(const Scene& scene) const
+void Renderer::draw_solid(const Scene& scene)
 {
     for (const SceneObject& object : scene.objects())
     {
@@ -64,7 +64,7 @@ void Renderer::draw_solid(const Scene& scene) const
     }
 }
 
-void Renderer::draw_see_through(const Scene& scene, const Camera& camera) const
+void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
 {
     std::vector<const SceneObject*> see_through;
 
@@ -92,7 +92,7 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera) const
     }
 }
 
-void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model) const
+void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model)
 {
     m_model_buffer.set({ .model = model });
     m_material_buffer.set({ .diffuse = color, .opacity = 1.0f });

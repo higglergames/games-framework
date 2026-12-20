@@ -2,16 +2,14 @@
 
 This review covers the `0.0.1` branch at `fc43f94` ("Add a showcase mode that flies the camera along a timeline") and its five submodules. It lists **improvements to the existing code only**. It proposes no new features.
 
-Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow, since fixed, and the UTF-8 decoding (`M-FMT-03`).
+Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow and the UTF-8 decoding, both since fixed.
 
 Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-04` is a finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
 
 | Area | Code |
 | --- | --- |
 | Project, build and submodules | `BLD` |
-| Application loop | `LOOP` |
 | Platform and OpenGL layer | `GL` |
-| File formats, decoders and rasterizer | `FMT` |
 
 ## Overall
 
@@ -44,13 +42,7 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:15`, `main.cpp:377`) | Guard it, for example Debug only or a CMake option. |
 | `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
-## 2. Application loop (`main.cpp`)
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `M-LOOP-07` | `main()` is one 700-line function. (`main.cpp:61-761`) | Cut out `load_program` (`:94-150`), `build_star_panel` (`:224-315`), `handle_star_panel_events` (`:550-584`), `update_selection_and_gizmo` (`:586-620`), `render_scene` (`:622-665`) and `render_overlay` (`:667-743`). Gather the loose demo state (`:214-222`) into one struct. |
-
-## 3. Platform and OpenGL layer
+## 2. Platform and OpenGL layer
 
 | ID | Problem | Fix |
 | --- | --- | --- |
@@ -63,16 +55,3 @@ The main structural debt is the 700-line `main()`, plus code copied between the 
 | `M-GL-13` | `create()` and `destroy()` are written out nine times. (9 wrapper classes) | A small policy (two function-pointer template parameters) would remove about 100 lines. |
 | `M-GL-16` | The blocks are duplicated per shader (`Camera` ×3, `Model` ×3, `Light` ×2, `Material` ×2), and each copy must also match `renderer.hpp`. (GLSL) | `ShaderStage` already passes a count to `glShaderSource`, so prepend a shared `common.glsl`. |
 | `M-GL-17` | Each owns a `Texture` plus a `TextureSampler` with an identical `bind(unit)`, and several create identical samplers. (`ShadowMap`, `FontAtlas`, `SpriteAtlas`, `SplashScreen`) | Add a `SampledTexture` type, or share samplers. |
-| `M-GL-18` | `RenderbufferFormat` duplicates part of `TextureFormat`, so there are two `kind_of` functions. (`framebuffer.cpp:15-45`) | Use one enum. |
-| `M-GL-19` | Methods that change GPU state are marked `const` (`update`, `set`, the setters, `draw`, `begin`), so `const Renderer renderer` (`main.cpp:338`) is mutated every frame. (`Buffer`, `Texture`, `UniformBuffer`, `Renderer`, `ShadowMap`, `SpriteRenderer`) | Drop `const` from them. |
-
-## 4. File formats, decoders and rasterizer
-
-| ID | Problem | Fix |
-| --- | --- | --- |
-| `M-FMT-02` | `m_differences` is sized in the member initialiser, before the `width <= 0` check, so a negative size throws `length_error` or `bad_alloc` instead of `runtime_error`, which `font_atlas` doesn't catch. (`glyph_rasterizer.cpp:10-18`) | Validate before allocating. |
-| `M-FMT-03` | `utf8::decode` accepts overlong forms, surrogates and values above U+10FFFF, although the header promises U+FFFD. `"\xC0\xAF"` decodes to `/`. `encode` rejects the same values, so a round trip changes text silently. (`utf8.cpp:24-63`) | Reject values below the minimum for their length, D800–DFFF, and above 0x10FFFF. |
-| `M-FMT-04` | OBJ smooth normals are averaged per `PartBuilder` (object plus material), so a model without `vn` and with two materials gets a hard seam along the material border. (`obj_file.cpp:58-96`, `257`) | Average across the whole object, or document it. |
-| `M-FMT-05` | The RGBA buffer is sized from IHDR before the decompressed size is checked. A 100-byte PNG claiming 16384×16384 allocates 1 GiB, then throws. (`png_file.cpp:410-412`) | Compare the expected size first. |
-| `M-FMT-07` | Format 12 cmap groups expand one character at a time with no range or overlap check, so a few thousand groups spanning 0..0x10FFFF effectively hang the loader. Format 4 is similar. (`ttf_file.cpp:628-637`, `666-700`) | Reject bad groups, or cap the number of mapped characters. |
-| `M-FMT-09` | Every table in the directory is bounds-checked up front, so a truncated table the parser never reads, such as `DSIG`, fails the font. (`ttf_file.cpp:116`) | Bounds-check only the tables that are read. |

@@ -15,55 +15,83 @@ std::u32string Utf8::decode(const std::string_view text)
 
     for (std::size_t index = 0; index < text.size(); )
     {
-        const auto lead = static_cast<unsigned char>(text[index]);
+        const std::optional<sequence> start = sequence_from(static_cast<unsigned char>(text[index]));
 
-        // The lead byte says how many bytes the character has, and holds its highest bits.
-        std::size_t length    { };
-        char32_t    character { };
-
-        if (lead < 0x80)
-        {
-            length    = 1;
-            character = lead;
-        }
-        else if ((lead & 0xE0) == 0xC0)
-        {
-            length    = 2;
-            character = lead & 0x1F;
-        }
-        else if ((lead & 0xF0) == 0xE0)
-        {
-            length    = 3;
-            character = lead & 0x0F;
-        }
-        else if ((lead & 0xF8) == 0xF0)
-        {
-            length    = 4;
-            character = lead & 0x07;
-        }
-        else
+        // A byte that can't start a character.
+        if (!start)
         {
             characters.push_back(REPLACEMENT_CHARACTER);
             index += 1;
             continue;
         }
 
-        // Each following byte starts with the bits 10 and holds 6 more bits.
-        bool valid = index + length <= text.size();
+        // Each following byte holds 6 more bits. Each is from 80 to BF, except the second, whose range is
+        // narrower after some lead bytes.
+        char32_t    character = start->character;
+        std::size_t offset    = 1;
 
-        for (std::size_t offset = 1; valid && offset < length; ++offset)
+        for (; offset < start->length && index + offset < text.size(); ++offset)
         {
             const auto next = static_cast<unsigned char>(text[index + offset]);
 
-            valid     = (next & 0xC0) == 0x80;
+            const unsigned char lowest  = offset == 1 ? start->second_lowest  : 0x80;
+            const unsigned char highest = offset == 1 ? start->second_highest : 0xBF;
+
+            if (next < lowest || next > highest)
+            {
+                break;
+            }
+
             character = character << 6 | (next & 0x3F);
         }
 
-        characters.push_back(valid ? character : REPLACEMENT_CHARACTER);
-        index += valid ? length : 1;
+        // A broken sequence, cut short by a byte that can't follow or by the end of the text, becomes one
+        // replacement for the bytes it has so far, and the next character starts at the byte that broke it.
+        characters.push_back(offset == start->length ? character : REPLACEMENT_CHARACTER);
+        index += offset;
     }
 
     return characters;
+}
+
+std::optional<Utf8::sequence> Utf8::sequence_from(const unsigned char lead)
+{
+    // The lead byte says how many bytes the character has, and holds its highest bits. C0 and C1 could only start
+    // a character that fits in one byte, and F5 to FF one above U+10FFFF.
+    if (lead < 0x80)
+    {
+        return sequence { .length = 1, .character = lead, .second_lowest = 0x80, .second_highest = 0xBF };
+    }
+
+    if (lead < 0xC2)
+    {
+        return std::nullopt;
+    }
+
+    if (lead < 0xE0)
+    {
+        return sequence { .length = 2, .character = lead & 0x1Fu, .second_lowest = 0x80, .second_highest = 0xBF };
+    }
+
+    if (lead < 0xF0)
+    {
+        // After E0, below A0 would fit in two bytes. After ED, above 9F would be a surrogate.
+        const unsigned char second_lowest  = lead == 0xE0 ? 0xA0 : 0x80;
+        const unsigned char second_highest = lead == 0xED ? 0x9F : 0xBF;
+
+        return sequence { .length = 3, .character = lead & 0x0Fu, .second_lowest = second_lowest, .second_highest = second_highest };
+    }
+
+    if (lead < 0xF5)
+    {
+        // After F0, below 90 would fit in three bytes. After F4, above 8F would be past U+10FFFF.
+        const unsigned char second_lowest  = lead == 0xF0 ? 0x90 : 0x80;
+        const unsigned char second_highest = lead == 0xF4 ? 0x8F : 0xBF;
+
+        return sequence { .length = 4, .character = lead & 0x07u, .second_lowest = second_lowest, .second_highest = second_highest };
+    }
+
+    return std::nullopt;
 }
 
 std::string Utf8::encode(const std::u32string_view characters)

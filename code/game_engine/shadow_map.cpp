@@ -35,7 +35,7 @@ void ShadowMap::fit(const directional_light& light, const math::aabb& bounds)
     m_depth_bias = m_texel_size / (2.0f * radius);
 }
 
-void ShadowMap::begin() const
+void ShadowMap::begin()
 {
     m_framebuffer.bind();
 

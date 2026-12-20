@@ -28,6 +28,7 @@ namespace
             const auto index = static_cast<std::uint32_t>(m_vertices.size());
 
             m_vertices.push_back({ .position = position, .normal = normal_index ? normal : math::vec3 { } });
+            m_position_indices.push_back(position_index);
             m_needs_normal.push_back(!normal_index);
             m_vertex_lookup.emplace(key, index);
 
@@ -44,18 +45,11 @@ namespace
             return m_indices.empty();
         }
 
-        [[nodiscard]] ObjFile::part build()
-        {
-            compute_missing_normals();
-
-            return { .material_name = std::move(m_material_name), .geometry = Geometry { std::move(m_vertices), std::move(m_indices) } };
-        }
-
-    private:
-        // Gives each vertex without a normal the average of the normals of the triangles around it, each
-        // weighted by the triangle's angle at that vertex. Weighting by angle keeps the result the same however
-        // the faces were split into triangles.
-        void compute_missing_normals()
+        // Adds the normal of each triangle to the sums of the positions at its corners that have no normal, each
+        // weighted by the triangle's angle at that corner. Weighting by angle keeps the result the same however
+        // the faces were split into triangles. The sums are kept by the position's index in the file, so the
+        // object's parts add to the same sums.
+        void add_missing_normals(std::unordered_map<std::size_t, math::vec3>& sums) const
         {
             for (std::size_t index = 0; index + 2 < m_indices.size(); index += 3)
             {
@@ -82,24 +76,37 @@ namespace
 
                     const float angle = std::acos(std::clamp(math::vec3::dot(to_next, to_other), -1.0f, 1.0f));
 
-                    m_vertices[vertex_index].normal = m_vertices[vertex_index].normal + face_normal * angle;
-                }
-            }
+                    math::vec3& sum = sums.try_emplace(m_position_indices[vertex_index], math::vec3 { }).first->second;
 
-            for (std::size_t index = 0; index < m_vertices.size(); ++index)
-            {
-                if (m_needs_normal[index])
-                {
-                    m_vertices[index].normal = m_vertices[index].normal.normalized();
+                    sum = sum + face_normal * angle;
                 }
             }
         }
 
+        // Gives each vertex without a normal the average of the normals around its position, from the sums
+        // add_missing_normals made for every part of the object.
+        [[nodiscard]] ObjFile::part build(const std::unordered_map<std::size_t, math::vec3>& sums)
+        {
+            for (std::size_t index = 0; index < m_vertices.size(); ++index)
+            {
+                if (m_needs_normal[index])
+                {
+                    m_vertices[index].normal = sums.at(m_position_indices[index]).normalized();
+                }
+            }
+
+            return { .material_name = std::move(m_material_name), .geometry = Geometry { std::move(m_vertices), std::move(m_indices) } };
+        }
+
+    private:
         std::string m_material_name;
 
         std::vector<vertex>        m_vertices;
         std::vector<std::uint32_t> m_indices;
         std::vector<bool>          m_needs_normal;
+
+        // Each vertex's position's index in the file, which its parts share.
+        std::vector<std::size_t> m_position_indices;
 
         // Each position and normal pair already made into a vertex, and that vertex's index.
         std::unordered_map<std::uint64_t, std::uint32_t> m_vertex_lookup;
@@ -157,11 +164,20 @@ namespace
         {
             ObjFile::object object { .name = std::move(m_name), .bounds = m_bounds };
 
+            // Normals that the file doesn't give are averaged over the whole object, so a smooth surface stays
+            // smooth where it changes material.
+            std::unordered_map<std::size_t, math::vec3> sums;
+
+            for (const PartBuilder& builder : m_parts)
+            {
+                builder.add_missing_normals(sums);
+            }
+
             for (PartBuilder& builder : m_parts)
             {
                 if (!builder.empty())
                 {
-                    object.parts.push_back(builder.build());
+                    object.parts.push_back(builder.build(sums));
                 }
             }
 

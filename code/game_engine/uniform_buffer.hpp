@@ -31,7 +31,7 @@ public:
     UniformBuffer(const UniformBuffer&)            = delete;
     UniformBuffer& operator=(const UniformBuffer&) = delete;
 
-    void set(const Block& block) const
+    void set(const Block& block)
     {
         m_buffer.update(as_bytes(block), 0);
     }

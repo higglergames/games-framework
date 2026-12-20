@@ -15,6 +15,7 @@ class Fingerprint;
 class GlyphRasterizer
 {
 public:
+    // Throws if the image has no pixels, or a negative size.
     GlyphRasterizer(int width, int height);
 
     void add_line(const core::vec2& from, const core::vec2& to);
@@ -30,6 +31,10 @@ public:
     static void add_settings(Fingerprint& fingerprint);
 
 private:
+    // The image's pixels, checked before the differences are sized from them, so a negative size throws a
+    // runtime_error rather than a length_error or bad_alloc.
+    [[nodiscard]] static std::size_t pixel_count(int width, int height);
+
     // A point moved inside the image, if it was outside.
     [[nodiscard]] core::vec2 inside(const core::vec2& point) const;
 

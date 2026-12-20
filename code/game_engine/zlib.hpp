@@ -13,7 +13,8 @@ public:
 
     // Decompresses any zlib data: stored, fixed Huffman and dynamic Huffman blocks. Throws if the data is
     // damaged, including when its checksum doesn't match. expected_size is how many bytes the data should
-    // decompress to, so room for them is made once: 0 when it isn't known. A wrong guess only costs time. It
+    // decompress to, so room for them is made once, as long as the data is long enough to hold them: 0 when it
+    // isn't known. A wrong guess only costs time. It
     // throws as soon as the data decompresses to more than maximum_size bytes, so a small file can't fill the
     // memory with a run repeated millions of times.
     [[nodiscard]] static std::vector<std::byte> decompress(std::span<const std::byte> data, std::size_t expected_size, std::size_t maximum_size);

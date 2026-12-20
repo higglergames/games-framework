@@ -1,0 +1,165 @@
+#include "yard.hpp"
+
+#include "framebuffer.hpp"
+#include "shader_bindings.hpp"
+#include "graphics/opengl/commands.hpp"
+
+namespace
+{
+    // The snowflakes' shape and surface.
+    [[nodiscard]] Model make_snowflake()
+    {
+        const std::array<Model::made_part, 1> parts
+        {
+            {
+                {
+                    Geometry::sphere(6, 3).transformed(math::mat4::scaling({ 0.06f, 0.02f, 0.06f })),
+                    { .diffuse = { 0.9f, 0.92f, 0.95f }, .specular = { 0.02f, 0.02f, 0.02f }, .shininess = 8.0f }
+                }
+            }
+        };
+
+        return Model { "Snowflake", parts };
+    }
+
+    // A fixed seed, so the snow falls the same way each run.
+    constexpr std::uint32_t SNOW_SEED = 2025;
+
+    // How long the snow has been falling when the scene first shows, so it is already lying.
+    constexpr std::chrono::seconds SNOW_WARM_UP { 12 };
+}
+
+Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory, const std::filesystem::path& models_directory)
+    : m_opengl(opengl)
+    , m_lit_program(opengl, shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag")
+    , m_shadow_program(opengl, shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag")
+    , m_house(models_directory / "house.obj")
+    , m_wanderer_model(Wanderer::model())
+    , m_scene(place(m_house, m_wanderer_model))
+    , m_wanderer(m_scene.objects().back())
+    , m_snowflake(make_snowflake())
+    , m_snow(m_snowflake, snow_settings(m_house, m_scene.bounds()), SNOW_SEED)
+    , m_sun
+    {
+        .direction = { -0.4f, -1.0f, -0.6f },
+        .color     = { 1.0f, 0.95f, 0.9f },
+        .intensity = 1.0f,
+        .ambient   = 0.35f
+    }
+    , m_shadow_map(opengl, { })
+    , m_solid_pipeline({ .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true })
+    , m_see_through_pipeline({ .depth_test = true, .depth_write = false, .cull_back_faces = true, .srgb_framebuffer = true, .alpha_blending = true })
+{
+    std::println("Loaded models from {}", models_directory.string());
+
+    const math::aabb scene_bounds = m_scene.bounds();
+
+    m_snow.set_position({ scene_bounds.centre().x, scene_bounds.maximum.y + 1.0f, scene_bounds.centre().z });
+    m_snow.warm_up(SNOW_WARM_UP);
+}
+
+Scene& Yard::scene()
+{
+    return m_scene;
+}
+
+const Wanderer& Yard::wanderer() const
+{
+    return m_wanderer;
+}
+
+void Yard::update(const std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, const bool wanderer_held)
+{
+    std::optional<math::vec3> threat;
+
+    if (mouse_ray)
+    {
+        if (const std::optional<float> distance = mouse_ray->intersect_plane({ 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }))
+        {
+            threat = mouse_ray->point_at(*distance);
+        }
+    }
+
+    m_wanderer.set_threat(threat);
+    m_wanderer.update(elapsed, wanderer_held);
+
+    m_snow.update(elapsed);
+}
+
+void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const int height)
+{
+    // The window is cleared of both color and depth, in one clear.
+    constexpr auto color_and_depth = static_cast<graphics::opengl::command_clear_buffer>(std::to_underlying(graphics::opengl::command_clear_buffer::color) | std::to_underlying(graphics::opengl::command_clear_buffer::depth));
+
+    m_shadow_map.fit(m_sun, m_scene.bounds());
+
+    // Applied before clearing, since the sRGB conversion also applies to the clear color.
+    m_solid_pipeline.apply();
+
+    renderer.set_camera(camera);
+    renderer.set_light(m_sun, m_shadow_map);
+
+    // First the scene's depth as the sun sees it. See-through surfaces cast no shadow, and neither does the snow,
+    // whose flakes are too small for their shadows to show.
+    m_shadow_map.begin();
+    m_shadow_program.use();
+    renderer.draw_solid(m_scene);
+
+    // Then the scene from the camera, into the window, lit where the shadow map shows nothing in the way.
+    Framebuffer::bind_window(m_opengl, width, height);
+
+    // A light sky blue, in linear color: (0.69, 0.77, 0.87) on screen once converted to sRGB.
+    graphics::opengl::Commands::clear_color(0.434f, 0.554f, 0.729f, 1.0f);
+    graphics::opengl::Commands::clear(color_and_depth);
+
+    m_lit_program.use();
+    m_shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
+    renderer.draw_solid(m_scene);
+    m_snow.draw_solid(renderer);
+
+    m_see_through_pipeline.apply();
+    renderer.draw_see_through(m_scene, camera);
+    m_snow.draw_see_through(renderer, camera);
+}
+
+Scene Yard::place(const Model& house, const Model& wanderer)
+{
+    Scene scene;
+
+    scene.add(house);
+    scene.add(wanderer);
+
+    return scene;
+}
+
+ParticleSystem::settings Yard::snow_settings(const Model& house, const math::aabb& scene_bounds)
+{
+    const auto walls = std::ranges::find(house.objects(), std::string_view { "House_Walls" }, &Model::object::name);
+
+    if (walls == house.objects().end())
+    {
+        throw std::runtime_error("The house model has no House_Walls object, which the snow lands on");
+    }
+
+    const math::aabb walls_bounds = walls->bounds;
+
+    return
+    {
+        .spread           = { scene_bounds.size().x, 0.0f, scene_bounds.size().z },
+        .velocity_minimum = { -0.25f, -0.6f, -0.25f },
+        .velocity_maximum = {  0.25f, -0.3f,  0.25f },
+        .spin_minimum     = 1.0f,
+        .spin_maximum     = 3.0f,
+        .gravity          = 1.5f,
+        .drag             = 1.5f,
+        .rate             = 120.0f,
+        .rest_time        = 2.5f,
+        .fade_time        = 1.0f,
+        .floor            = [walls_bounds](const float x, const float z)
+        {
+            const bool over_house = x >= walls_bounds.minimum.x && x <= walls_bounds.maximum.x && z >= walls_bounds.minimum.z && z <= walls_bounds.maximum.z;
+
+            return over_house ? walls_bounds.maximum.y : 0.0f;
+        }
+    };
+}

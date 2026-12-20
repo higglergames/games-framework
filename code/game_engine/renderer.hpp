@@ -24,27 +24,27 @@ public:
     Renderer& operator=(const Renderer&) = delete;
 
     // Uploads the camera's matrices and position, used by every draw until the camera is set again.
-    void set_camera(const Camera& camera) const;
+    void set_camera(const Camera& camera);
 
     // Uploads the light and the shadow map's view of it, used by every draw until the light is set again.
-    void set_light(const directional_light& light, const ShadowMap& shadow_map) const;
+    void set_light(const directional_light& light, const ShadowMap& shadow_map);
 
     // Draws the mesh with the bound shader program and the given material, placed in the world by model. A
     // see-through material only shows through when the pipeline blends, and is best drawn after everything solid.
-    void draw(const Mesh& mesh, const material& material, const math::mat4& model) const;
+    void draw(const Mesh& mesh, const material& material, const math::mat4& model);
 
     // Draws the solid parts of every object. In the shadow map these are all that is drawn, so see-through parts
     // cast no shadow.
-    void draw_solid(const Scene& scene) const;
+    void draw_solid(const Scene& scene);
 
     // Draws the see-through parts of every object, farthest object from the camera first, so nearer ones blend over
     // farther ones. Draw them after the solid parts, with a pipeline that blends and doesn't write depth, so they
     // don't hide each other.
-    void draw_see_through(const Scene& scene, const Camera& camera) const;
+    void draw_see_through(const Scene& scene, const Camera& camera);
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model) const;
+    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model);
 
 private:
     // These match the std140 uniform blocks in the shaders. In std140 a vec3 takes 16 bytes unless a float
@@ -112,10 +112,10 @@ private:
     static_assert(offsetof(material_block, opacity)   == 28);
 
     // Draws the mesh with the given material and placement, which the parts of one object share.
-    void draw(const Mesh& mesh, const material& material, const model_block& placement) const;
+    void draw(const Mesh& mesh, const material& material, const model_block& placement);
 
     // Draws the parts of the object that are see-through, or the ones that are solid.
-    void draw(const SceneObject& object, bool see_through) const;
+    void draw(const SceneObject& object, bool see_through);
 
     UniformBuffer<camera_block>   m_camera_buffer;
     UniformBuffer<model_block>    m_model_buffer;

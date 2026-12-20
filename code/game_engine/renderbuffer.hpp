@@ -2,17 +2,7 @@
 
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
-
-// How the renderbuffer stores each sample. The same formats as TextureFormat, for those a Framebuffer draws into.
-enum class RenderbufferFormat : graphics::opengl::GLenum
-{
-    Rgba8           = graphics::opengl::GL_RGBA8,
-    Srgb8Alpha8     = graphics::opengl::GL_SRGB8_ALPHA8,
-    Rgba16F         = graphics::opengl::GL_RGBA16F,
-    Depth24         = graphics::opengl::GL_DEPTH_COMPONENT24,
-    Depth32F        = graphics::opengl::GL_DEPTH_COMPONENT32F,
-    Depth24Stencil8 = graphics::opengl::GL_DEPTH24_STENCIL8
-};
+#include "texture.hpp"
 
 // An image a Framebuffer draws into, which shaders can't read, unlike a Texture. It can be multisampled, for
 // anti-aliasing: its samples are then averaged into one color per pixel by blitting it into a framebuffer that
@@ -25,7 +15,9 @@ public:
         graphics::opengl::GLsize width  { 1 };
         graphics::opengl::GLsize height { 1 };
 
-        RenderbufferFormat format { RenderbufferFormat::Rgba8 };
+        // How it stores each sample, in the formats a texture has. Every OpenGL driver draws into R8, Rgba8,
+        // Srgb8Alpha8, Rgba16F and the depth formats. Rgb8 and Srgb8 are left to the driver.
+        TextureFormat format { TextureFormat::Rgba8 };
 
         // Samples per pixel for multisample anti-aliasing. 1 turns it off. Every attachment of a framebuffer
         // needs the same number.
@@ -36,7 +28,7 @@ public:
 
     [[nodiscard]] graphics::opengl::GLsize            width() const;
     [[nodiscard]] graphics::opengl::GLsize            height() const;
-    [[nodiscard]] RenderbufferFormat format() const;
+    [[nodiscard]] TextureFormat            format() const;
 
 private:
     friend class OpenGLObject<Renderbuffer>;

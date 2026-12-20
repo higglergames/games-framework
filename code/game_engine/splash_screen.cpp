@@ -101,7 +101,7 @@ bool SplashScreen::finished() const
     return m_phase == SplashPhase::Finished;
 }
 
-void SplashScreen::draw() const
+void SplashScreen::draw()
 {
     if (m_phase == SplashPhase::Finished)
     {
@@ -130,7 +130,7 @@ void SplashScreen::draw() const
     draw_quad(corner, corner + size, { 1.0f, 1.0f, 1.0f }, opacity * logo_opacity, true);
 }
 
-void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured) const
+void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured)
 {
     // From pixels down from the top left corner to -1 to 1 with y going up.
     const auto x = [this](const float pixels) { return pixels / static_cast<float>(m_viewport_width) * 2.0f - 1.0f; };

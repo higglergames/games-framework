@@ -48,7 +48,6 @@ Of the Mac review, one item is fixed (the splash viewport), one is partly fixed,
 
 | ID | Problem | Fix |
 | --- | --- | --- |
-| `M-LOOP-07` | **Worse.** `main()` is about 900 lines. (`main.cpp:64-972`) | As in the Mac review. |
 | `M-BLD-13` | **Worse.** The new files also rely on the PCH, for example `ifstream`, `map`, `from_chars` and `println` in `settings_file.cpp`. (`settings_file.cpp` and the other new files) | As in the Mac review. |
 
 ## 2. Window, fullscreen and settings
@@ -107,7 +106,6 @@ These are new findings. Every `M-FMT` and `M-CORE` item still stands.
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `W-CORE-02` | Smooth timelines overshoot at a jump. Same-time keys make a jump, but the tangent is taken across it: with keys 0, 0, 10, 10 at times 0, 1, 1, 2, the camera dips to −1.25 between the first two keys, which are both 0. (`timeline.hpp:180-187`) | Use a one-sided tangent when a neighbour has the same time. |
-| `W-CORE-04` | Every glyph is parsed up front, although the atlas uses 224 characters. A large CJK font pays for tens of thousands of outlines. (`ttf_file.cpp:235-262`) | Parse lazily by glyph index. |
 | `W-CORE-07` | `mtllib a.mtl b.mtl` is read as one file name. (`obj_file.cpp:236`) | Split on whitespace. |
 | `W-CORE-08` | Smoothing groups (`s`) are ignored, so a hard-edged OBJ without `vn` looks blobby, and a vertex whose triangles are all degenerate gets a zero normal and renders black. (`obj_file.cpp`) | Honour smoothing groups, and fall back to a face normal. |
 | `W-CORE-15` | A duplicate `newmtl` fails the whole MTL, and a second `PLTE` chunk appends to the palette. (`mtl_file.cpp:39-42`, `png_file.cpp:313`) | Warn and keep the first, or reject the second. |

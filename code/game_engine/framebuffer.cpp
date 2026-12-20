@@ -28,22 +28,6 @@ namespace
         }
     }
 
-    [[nodiscard]] AttachmentKind kind_of(const RenderbufferFormat format)
-    {
-        switch (format)
-        {
-            case RenderbufferFormat::Depth24:
-            case RenderbufferFormat::Depth32F:
-                return AttachmentKind::Depth;
-
-            case RenderbufferFormat::Depth24Stencil8:
-                return AttachmentKind::DepthStencil;
-
-            default:
-                return AttachmentKind::Color;
-        }
-    }
-
     // The attachment point for a depth image, which throws for a color image.
     [[nodiscard]] graphics::opengl::GLenum depth_attachment(const AttachmentKind kind)
     {
@@ -210,7 +194,7 @@ void Framebuffer::prepare_size(const graphics::opengl::GLsize width, const graph
     m_height = height;
 }
 
-void Framebuffer::update_draw_buffers() const
+void Framebuffer::update_draw_buffers()
 {
     // Output n of the fragment shader goes to draw buffer n, so the list runs up to the highest attachment,
     // with GL_NONE for the gaps.

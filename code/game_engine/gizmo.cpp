@@ -113,7 +113,7 @@ bool Gizmo::dragging() const
     return m_drag.has_value();
 }
 
-void Gizmo::draw(const Renderer& renderer, const Camera& camera, const SceneObject& object) const
+void Gizmo::draw(Renderer& renderer, const Camera& camera, const SceneObject& object) const
 {
     const float      handle_size = size(camera, object);
     const math::mat4 placement   = math::mat4::translation(object.position()) * math::mat4::scaling({ handle_size, handle_size, handle_size });
