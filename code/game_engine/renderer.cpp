@@ -62,7 +62,7 @@ void Renderer::draw_instanced(const Mesh& mesh, const material& material, const 
 
     mesh.vertex_array().bind();
 
-    m_opengl.draw_elements_instanced_base_instance(std::to_underlying(graphics::opengl::command_primitive::triangles), mesh.index_count(), graphics::opengl::GL_UNSIGNED_INT, nullptr, static_cast<graphics::opengl::GLsize>(instances.size()), static_cast<graphics::opengl::GLuint>(first));
+    graphics::opengl::Commands::draw_elements_instanced(graphics::opengl::command_primitive::triangles, 0, mesh.index_count(), static_cast<graphics::opengl::GLuint>(first), static_cast<graphics::opengl::GLsize>(instances.size()));
 }
 
 Renderer::material_block Renderer::block_of(const material& material)
