@@ -3,13 +3,15 @@
 namespace platform
 {
     // TODO extend from a base class that lives in the platforms module core folder
-    // A Win32 window that owns its window class registration. Messages are handled by WindowEvents.
+    // A Win32 window. Messages are handled by WindowEvents. Any number can be open at once, made from one window
+    // class.
     class Window
     {
     public:
         // width and height are the client area in interface pixels (see WindowInput::display_scale), without the
         // title bar and borders, so the window takes the same part of a monitor at any display scale. The window
-        // is centred on its monitor, and the client area shrinks, keeping its shape, if it doesn't fit there.
+        // is centred on its monitor, and the client area shrinks, keeping its shape, if it doesn't fit there. Both
+        // must be above 0.
         Window(const std::wstring& title, int width, int height);
         ~Window();
 

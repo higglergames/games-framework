@@ -1,5 +1,6 @@
 #include "demo.hpp"
 
+#include "logger.hpp"
 #include "utf8.hpp"
 
 Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, const float display_scale, const bool fullscreen, const bool showcase)
@@ -68,15 +69,15 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     }
     , m_camera_controller(m_camera, { })
 {
-    std::println("Loaded shaders from {}", Utf8::from_path(app_directory / "shaders"));
+    Logger::info("Loaded shaders from {}", Utf8::from_path(app_directory / "shaders"));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
-        std::println("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(user_directory / "cache" / "sprites.png"));
+        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(user_directory / "cache" / "sprites.png"));
     }
     else
     {
-        std::println("Packed {} sprites into a {} x {} atlas", m_sprite_atlas.sprites().size(), m_sprite_atlas.width(), m_sprite_atlas.height());
+        Logger::info("Packed {} sprites into a {} x {} atlas", m_sprite_atlas.sprites().size(), m_sprite_atlas.width(), m_sprite_atlas.height());
     }
 }
 
@@ -86,7 +87,7 @@ void Demo::start_music()
     {
         m_audio.play_music(*m_music, { .volume = 0.5f });
 
-        std::println("Playing the music {}", Utf8::from_path(m_music->path()));
+        Logger::info("Playing the music {}", Utf8::from_path(m_music->path()));
     }
 }
 
@@ -163,6 +164,12 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 
     // The interface gets the mouse first, so clicking it doesn't also select what is behind it. It is hidden in
     // the showcase, so it takes no input there. The menu covers everything else while it is open.
+    //
+    // Whether it has the input is read before it updates, and kept for the whole frame: a click on Back whose
+    // press and release come in the same frame, such as a touchpad tap, closes it during its update, and the
+    // press would then also reach what is behind the button.
+    const bool menu_has_input = m_options_menu.has_input();
+
     if (!m_showcase.playing())
     {
         m_options_menu.update(input, elapsed, m_interface_size);
@@ -178,7 +185,7 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
         }
     }
 
-    m_star_demo.update(input, elapsed, m_interface_size, !m_showcase.playing() && !m_options_menu.has_input());
+    m_star_demo.update(input, elapsed, m_interface_size, !m_showcase.playing() && !menu_has_input);
 
     // Escape or Back closed the menu.
     asked.menu_closed = m_menu_was_open && !m_options_menu.is_open();
@@ -186,8 +193,8 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 
     // Whether the interface has the mouse or the keyboard, which the scene, the gizmo and shortcuts then leave
     // alone.
-    const bool interface_has_mouse    = m_options_menu.has_input() || m_star_demo.has_mouse();
-    const bool interface_has_keyboard = m_options_menu.has_input() || m_star_demo.has_keyboard();
+    const bool interface_has_mouse    = menu_has_input || m_star_demo.has_mouse();
+    const bool interface_has_keyboard = menu_has_input || m_star_demo.has_keyboard();
 
     if (!m_showcase.playing())
     {
@@ -215,6 +222,8 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 void Demo::draw()
 {
     m_renderer.begin_frame();
+    m_sprite_renderer.begin_frame();
+    m_text_renderer.begin_frame();
 
     m_yard.draw(m_renderer, m_camera, m_width, m_height);
     m_selection.draw(m_renderer, m_camera);
@@ -298,7 +307,7 @@ std::optional<Sound> Demo::load_sound(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "No sound {}: {}", Utf8::from_path(path.filename()), exception.what());
+        Logger::error("No sound {}: {}", Utf8::from_path(path.filename()), exception.what());
         return std::nullopt;
     }
 }
@@ -311,7 +320,7 @@ std::optional<Music> Demo::load_music(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "No music: {}", exception.what());
+        Logger::error("No music: {}", exception.what());
         return std::nullopt;
     }
 }

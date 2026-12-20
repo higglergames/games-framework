@@ -16,6 +16,11 @@ if(MSVC)
     target_link_options(${PROJECT_NAME} PRIVATE $<$<NOT:$<CONFIG:Debug>>:/ENTRY:mainCRTStartup>)
 endif()
 
+# The C++ runtime is linked into the executable, so it runs on a PC without the Visual C++ redistributable rather
+# than failing before main() with a box about a missing DLL. Debug's runtime, which checks more, is never on
+# players' PCs anyway.
+set_target_properties(${PROJECT_NAME} PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Warnings, so slips such as an unused parameter don't compile quietly. Keep the build at 0 of them.
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /W4 /permissive-)

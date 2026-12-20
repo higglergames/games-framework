@@ -1,49 +1,96 @@
 #include "window.hpp"
 
+#include "logger.hpp"
+
 namespace platform
 {
-    constexpr auto  WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
-    constexpr DWORD WINDOW_STYLE      = WS_OVERLAPPEDWINDOW;
+    namespace
+    {
+        constexpr auto  WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
+        constexpr DWORD WINDOW_STYLE      = WS_OVERLAPPEDWINDOW;
+
+        // The window class every Window is made from, registered when the first one is made and unregistered when
+        // the program ends, after the last one is gone, so any number of windows can share it.
+        class WindowClass
+        {
+        public:
+            explicit WindowClass(const HINSTANCE instance)
+                : m_instance(instance)
+            {
+                const WNDCLASSEXW window_class
+                {
+                    .cbSize        = sizeof(WNDCLASSEXW),
+                    .style         = CS_HREDRAW | CS_VREDRAW | CS_OWNDC,
+                    .lpfnWndProc   = DefWindowProcW,
+                    .hInstance     = m_instance,
+                    .hIcon         = LoadIconW(nullptr, IDI_APPLICATION),
+                    .hCursor       = LoadCursorW(nullptr, IDC_ARROW),
+                    .lpszClassName = WINDOW_CLASS_NAME,
+                    .hIconSm       = LoadIconW(nullptr, IDI_APPLICATION)
+                };
+
+                if (RegisterClassExW(&window_class) == 0)
+                {
+                    throw std::runtime_error(std::format("Failed to register window class (error {})", GetLastError()));
+                }
+            }
+
+            ~WindowClass()
+            {
+                UnregisterClassW(WINDOW_CLASS_NAME, m_instance);
+            }
+
+            WindowClass(const WindowClass&)            = delete;
+            WindowClass& operator=(const WindowClass&) = delete;
+
+            // Registers the class the first time it is asked for. If registering throws, the next window tries
+            // again.
+            static void ensure_registered(const HINSTANCE instance)
+            {
+                static const WindowClass window_class { instance };
+            }
+
+        private:
+            HINSTANCE m_instance { };
+        };
+    }
 
     Window::Window(const std::wstring& title, int width, int height)
         : m_instance(GetModuleHandleW(nullptr))
     {
+        // Before anything is made, since a size of 0 or less would divide by 0 when fitting it to the monitor.
+        if (width <= 0 || height <= 0)
+        {
+            throw std::invalid_argument(std::format("A window needs a width and a height above 0, not {} x {}", width, height));
+        }
+
         make_process_dpi_aware();
 
-        const WNDCLASSEXW window_class
-        {
-            .cbSize        = sizeof(WNDCLASSEXW),
-            .style         = CS_HREDRAW | CS_VREDRAW | CS_OWNDC,
-            .lpfnWndProc   = DefWindowProcW,
-            .hInstance     = m_instance,
-            .hIcon         = LoadIconW(nullptr, IDI_APPLICATION),
-            .hCursor       = LoadCursorW(nullptr, IDC_ARROW),
-            .lpszClassName = WINDOW_CLASS_NAME,
-            .hIconSm       = LoadIconW(nullptr, IDI_APPLICATION)
-        };
-
-        if (RegisterClassExW(&window_class) == 0)
-        {
-            throw std::runtime_error(std::format("Failed to register window class (error {})", GetLastError()));
-        }
+        WindowClass::ensure_registered(m_instance);
 
         // The size comes after, once the window knows which monitor, and so which DPI, it is on.
         m_handle = CreateWindowExW(0, WINDOW_CLASS_NAME, title.c_str(), WINDOW_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, m_instance, nullptr);
 
         if (m_handle == nullptr)
         {
-            const DWORD error = GetLastError();
-            UnregisterClassW(WINDOW_CLASS_NAME, m_instance);
-            throw std::runtime_error(std::format("Failed to create window (error {})", error));
+            throw std::runtime_error(std::format("Failed to create window (error {})", GetLastError()));
         }
 
-        fit_to_monitor(width, height);
+        // The destructor doesn't run when the constructor throws, so the window is destroyed here.
+        try
+        {
+            fit_to_monitor(width, height);
+        }
+        catch (...)
+        {
+            DestroyWindow(m_handle);
+            throw;
+        }
     }
 
     Window::~Window()
     {
         DestroyWindow(m_handle);
-        UnregisterClassW(WINDOW_CLASS_NAME, m_instance);
     }
 
     void Window::show() const
@@ -66,7 +113,7 @@ namespace platform
 
             if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !(area = monitor_area()))
             {
-                std::println(stderr, "Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
+                Logger::error("Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
                 return;
             }
 
@@ -116,7 +163,7 @@ namespace platform
 
         if (!area)
         {
-            std::println(stderr, "Couldn't find the monitor to fit the fullscreen window to (error {})", GetLastError());
+            Logger::error("Couldn't find the monitor to fit the fullscreen window to (error {})", GetLastError());
             return;
         }
 
@@ -153,7 +200,7 @@ namespace platform
         // ERROR_ACCESS_DENIED means it was already set, by an earlier window or a manifest.
         if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) == FALSE && GetLastError() != ERROR_ACCESS_DENIED)
         {
-            std::println(stderr, "Couldn't make the window DPI aware (error {}), so it may be blurry when the display is scaled", GetLastError());
+            Logger::error("Couldn't make the window DPI aware (error {}), so it may be blurry when the display is scaled", GetLastError());
         }
     }
 

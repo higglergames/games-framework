@@ -1,6 +1,5 @@
 #pragma once
 
-#include "binary_file.hpp"
 #include "image.hpp"
 #include "opengl_functions.hpp"
 #include "texture.hpp"
@@ -15,11 +14,16 @@
 //
 //     version 1
 //     sources 9ad0c4b3e5f16a72
+//     files 51e07f2c9b8d43a0
 //     size 256 128
 //     sprite 1 1 32 32 ui/heart
 //
 // with each sprite's x, y, width and height in pixels from the atlas's top left corner, then its name. Later
-// starts load them instead of packing again, unless an image was added, removed, renamed or changed.
+// starts load them instead of packing again, unless an image was added, removed, renamed or changed. sources is
+// made from the images' contents, and files from their names, sizes and modification times, which are known
+// without opening them. While files matches, the images aren't read at all. When it doesn't, such as after a
+// checkout gives the files new times, the images are read and compared by sources, and if they are the same
+// the cache is used, and its text file is given the new files.
 class SpriteAtlas
 {
 public:
@@ -69,11 +73,20 @@ public:
     void bind(graphics::opengl::GLuint unit) const;
 
 private:
-    // A PNG file in the folder.
+    // A PNG file in the folder, not read yet.
     struct source
     {
-        std::string name;
-        BinaryFile  file;
+        std::string           name;
+        std::filesystem::path path;
+        std::uintmax_t        size     { };
+        std::int64_t          modified { };
+    };
+
+    // What the cache files are compared by. sources is empty until it is needed, as making it reads every image.
+    struct fingerprints
+    {
+        std::string files;
+        std::string sources;
     };
 
     // Everything the atlas is made of, before the texture is made from it.
@@ -90,18 +103,28 @@ private:
 
     SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const settings& settings);
 
-    // Every PNG file in the folder and its subfolders, by name.
+    // Every PNG file in the folder and its subfolders, by name, without reading them.
     [[nodiscard]] static std::vector<source> find_sources(const std::filesystem::path& images_directory);
+
+    // From the sources' names, sizes and modification times, and the padding, without reading them.
+    [[nodiscard]] static std::string files_fingerprint(std::span<const source> sources);
+
+    // From the sources' names and contents, and the padding, reading them one at a time.
+    [[nodiscard]] static std::string sources_fingerprint(std::span<const source> sources);
 
     // The cache files' contents if they were made from the sources, with the padding this class has now, or packs
     // the sources and saves them.
     [[nodiscard]] static contents load_or_pack(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path);
 
     // The cache files' contents, or nothing if there are none, or they were made from other images or by an
-    // older version of this class. Throws if they are damaged.
-    [[nodiscard]] static std::optional<contents> load(const std::filesystem::path& cache_path, std::string_view sources_fingerprint);
+    // older version of this class. Fills in fingerprints.sources if it has to compare by it. Throws if they are
+    // damaged.
+    [[nodiscard]] static std::optional<contents> load(const std::filesystem::path& cache_path, std::span<const source> sources, fingerprints& fingerprints);
 
-    static void save(const contents& contents, const std::filesystem::path& cache_path, std::string_view sources_fingerprint);
+    static void save(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints);
+
+    // Writes the cache's text file alone, for the PNG that is already there.
+    static void save_text(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints);
 
     // Places the images in the smallest power of two texture they fit in, largest first.
     [[nodiscard]] static contents pack(std::span<const source> sources);

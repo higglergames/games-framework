@@ -37,7 +37,9 @@ public:
     [[nodiscard]] std::optional<std::string_view> find_text(std::string_view keyword) const;
 
     // Saves the image as an 8-bit RGBA PNG, choosing for each row the filter that should compress best, with the
-    // texts compressed (as zTXt chunks) before the pixels. Throws if a keyword or content isn't valid.
+    // texts compressed (as zTXt chunks) before the pixels. The file is replaced in one step, through a file beside
+    // it, so it is never left half written. Throws if a keyword or content isn't valid, or the file can't be
+    // written.
     static void write(const Image& image, const std::filesystem::path& path, std::span<const text> texts);
 
 private:

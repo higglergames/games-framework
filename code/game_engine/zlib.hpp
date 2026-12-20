@@ -8,7 +8,8 @@ public:
     Zlib() = delete;
 
     // Compresses data by finding repeated runs of bytes (LZ77) and coding them with DEFLATE's fixed Huffman
-    // codes.
+    // codes, or stores it as it is when that would be smaller, so the result is never more than a few bytes
+    // larger than the data.
     [[nodiscard]] static std::vector<std::byte> compress(std::span<const std::byte> data);
 
     // Decompresses any zlib data: stored, fixed Huffman and dynamic Huffman blocks. Throws if the data is

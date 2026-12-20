@@ -1,5 +1,7 @@
 #include "selection.hpp"
 
+#include "logger.hpp"
+
 #include "graphics/opengl/commands.hpp"
 
 namespace
@@ -35,8 +37,28 @@ bool Selection::holds(const SceneObject& object) const
 
 void Selection::update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, const bool interface_has_mouse, const bool interface_has_keyboard, const bool clicks)
 {
-    // Typing in a text field leaves the gizmo's keys alone too.
-    const bool gizmo_has_mouse = m_selected != nullptr && (dragging() || (!interface_has_mouse && !interface_has_keyboard)) && m_gizmo.update(input, mouse_ray, camera, *m_selected);
+    // The mode keys work wherever the mouse is, and with nothing selected, as the status line shows the mode. Not
+    // while typing in a text field, nor with the menu open.
+    if (!interface_has_keyboard)
+    {
+        if (input.is_key_down(platform::Key::W))
+        {
+            m_gizmo.set_mode(GizmoMode::Translate);
+        }
+        else if (input.is_key_down(platform::Key::E))
+        {
+            m_gizmo.set_mode(GizmoMode::Rotate);
+        }
+    }
+
+    // Typing in a text field leaves the gizmo alone too.
+    const bool gizmo_updated   = m_selected != nullptr && (dragging() || (!interface_has_mouse && !interface_has_keyboard));
+    const bool gizmo_has_mouse = gizmo_updated && m_gizmo.update(input, mouse_ray, camera, *m_selected);
+
+    if (!gizmo_updated)
+    {
+        m_gizmo.forget_hover();
+    }
 
     m_hovered.reset();
 
@@ -51,11 +73,11 @@ void Selection::update(const platform::WindowInput& input, const std::optional<m
 
         if (m_selected != nullptr)
         {
-            std::println("Selected {} at a distance of {:.2f}", m_selected->name(), m_hovered->distance);
+            Logger::info("Selected {} at a distance of {:.2f}", m_selected->name(), m_hovered->distance);
         }
         else
         {
-            std::println("Selected nothing");
+            Logger::info("Selected nothing");
         }
     }
 }

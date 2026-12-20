@@ -1,5 +1,7 @@
 #include "opengl_debug_output.hpp"
 
+#include "logger.hpp"
+
 #include "graphics/opengl/context.hpp"
 #include "graphics/opengl/pipeline.hpp"
 
@@ -23,7 +25,7 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
 
     m_opengl.debug_message_control(graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, graphics::opengl::GL_FALSE);
 
-    std::println("OpenGL debug output is on");
+    Logger::info("OpenGL debug output is on");
 }
 
 OpenGLDebugOutput::~OpenGLDebugOutput()
@@ -49,15 +51,9 @@ void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum sourc
 {
     const std::string_view text = length > 0 ? std::string_view { message, static_cast<std::size_t>(length) } : std::string_view { message };
 
-    // Printing can throw, such as when stderr is a pipe that was closed. Then this message is lost, and the app goes
-    // on: the driver's C code, which called this, can't let an exception through.
-    try
-    {
-        std::println(stderr, "OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
-    }
-    catch (...)
-    {
-    }
+    // Logger throws nothing, which matters here: the driver's C code, which called this, can't let an exception
+    // through.
+    Logger::error("OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
 
     // Stop at the call that caused an error, while it is still on the call stack.
     if ((type == graphics::opengl::GL_DEBUG_TYPE_ERROR || severity == graphics::opengl::GL_DEBUG_SEVERITY_HIGH) && IsDebuggerPresent())

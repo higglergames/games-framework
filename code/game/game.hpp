@@ -40,8 +40,15 @@ private:
     // Fades the logo in while nothing else can be drawn. False if the window was closed meanwhile.
     [[nodiscard]] bool fade_in_splash();
 
-    // Runs the demo a frame at a time until the window closes.
+    // One frame of the logo fading in.
+    void fade_in_frame();
+
+    // Runs the demo a frame at a time until the window closes. Frames go on while the window is dragged or
+    // resized.
     void loop(Demo& demo, Audio& audio);
+
+    // One frame of the demo, with the input since the frame before.
+    void frame(Demo& demo, Audio& audio);
 
     // How long since the last frame, a frame starting at now. The clock is read once a frame, and everything that
     // moves is moved on by the time since the last frame, from the splash screen on.
@@ -85,4 +92,12 @@ private:
     // The time loading takes lands in the first frame after it, which the splash screen counts towards its minimum
     // time while it still hides the scene.
     std::chrono::steady_clock::time_point m_last_frame { std::chrono::steady_clock::now() };
+
+    // The window size and display scale the demo was last set up for. None yet, so the first frame sets them up.
+    int   m_applied_width  { };
+    int   m_applied_height { };
+    float m_applied_scale  { };
+
+    // The fullscreen the menu's checkbox asked for, which the window switches to at the start of the next frame.
+    std::optional<bool> m_requested_fullscreen;
 };

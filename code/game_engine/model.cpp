@@ -1,5 +1,6 @@
 #include "model.hpp"
 
+#include "logger.hpp"
 #include "mtl_file.hpp"
 #include "obj_file.hpp"
 #include "text_file.hpp"
@@ -53,7 +54,7 @@ Model::Model(const std::filesystem::path& path)
         }
         catch (const std::runtime_error& error)
         {
-            std::println(stderr, "{}: its parts use the default material instead of those in {}: {}", Utf8::from_path(path), Utf8::from_path(library.filename()), error.what());
+            Logger::error("{}: its parts use the default material instead of those in {}: {}", Utf8::from_path(path), Utf8::from_path(library.filename()), error.what());
         }
     }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "logger.hpp"
+
 #include "graphics/opengl/buffer.hpp"
 
 // A shader storage buffer of Elements written anew each frame, such as the placements of everything drawn
@@ -47,7 +49,7 @@ public:
             m_buffer.destroy();
             make_buffer();
 
-            std::println("The instance buffer grew to {} instances a frame", m_per_frame);
+            Logger::info("The instance buffer grew to {} instances a frame", m_per_frame);
         }
 
         const std::size_t first = m_frame * m_per_frame + m_used;

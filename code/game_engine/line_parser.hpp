@@ -51,6 +51,9 @@ protected:
 
     [[noreturn]] void fail(std::string_view message) const;
 
+    // Logs a problem that the file is still read past, with the file name and line number as fail gives them.
+    void warn(std::string_view message) const;
+
     [[nodiscard]] const std::filesystem::path& path() const;
 
 private:

@@ -4,7 +4,7 @@ This review covers the `0.0.1` branch at `fc43f94` ("Add a showcase mode that fl
 
 Line numbers refer to that commit. The code is Win32-only, so it was read rather than built on Windows. The platform-independent parts, such as the decoders and the rasterizer, were compiled with `clang++ -std=c++2b -Wall -Wextra -Wpedantic`. Two findings were confirmed by running them: the rasterizer underflow and the UTF-8 decoding, both since fixed.
 
-Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-04` is a finding in "Platform and OpenGL layer". `REVIEW_WIN.md` refers to these IDs when it reports what has changed.
+Every finding has an ID: `M` for this Mac review, then the area, then a number. For example, `M-GL-04` is a finding in "Platform and OpenGL layer". `REVIEW_FABLE.md` refers to these IDs when it reports what has changed.
 
 | Area | Code |
 | --- | --- |
@@ -38,7 +38,7 @@ The main structural debt was the 700-line `main()`, since split into classes in 
 | `M-BLD-09` | Empty scaffolding: `graphics/core`, `graphics/opengl`, `graphics/vulkan`, `platforms/core` and `platforms/{windows,macos,linux}` are empty, while the real platform and graphics code lives in `code/`. The layout suggests a structure the code doesn't have. (`modules/`) | Move the code into its modules, or drop the empty folders until they hold something. |
 | `M-BLD-10` | The maths is split in two: the module holds only `core::rgb`, while `vec2`, `vec3`, `mat4`, `aabb` and `ray` live under `math::` in `code/`. (`mathematics-module`, `code/mathematics`) | Put them together under one namespace. |
 | `M-BLD-12` | Namespaces are inconsistent: `behaviour::`, `math::` and `platform::` exist, but every other class sits in the global namespace. (everywhere) | Pick one framework namespace. |
-| `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:28`, `code/game/showcase.cpp:13`) | Guard it, for example Debug only or a CMake option. |
+| `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:33`, `code/game/showcase.cpp:14`) | Guard it, for example Debug only or a CMake option. |
 | `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
 ## 2. Platform and OpenGL layer

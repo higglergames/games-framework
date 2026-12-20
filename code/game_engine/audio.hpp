@@ -48,7 +48,8 @@ public:
     {
         float volume { 1.0f };
 
-        // From -1, the left only, through 0, both evenly, to 1, the right only. NaN is 0.
+        // From -1, the left only, through 0, both evenly, to 1, the right only. NaN is 0. The pan keeps the sound
+        // as loud as it moves: each side is at the full volume at its end, and at 0.71 of it, -3 dB, in the middle.
         float pan { };
 
         // How much faster to play it, which also raises its pitch: 2 is an octave up. At least 0.01, and 1 if it
@@ -76,22 +77,29 @@ public:
     Audio(const Audio&)            = delete;
     Audio& operator=(const Audio&) = delete;
 
-    // Whether sound is reaching an output.
+    // Whether sound is being made: there was an output at the start, and making the sound hasn't failed since. It
+    // stays true while the output changes, or there is none for a while, when the sound goes on unheard.
     [[nodiscard]] bool available() const;
 
     // Starts the sound. It can play many times over itself. Nothing starts while the sound isn't available(),
     // and the handle is then an empty one.
     sound_handle play(const Sound& sound, const play_settings& settings);
 
-    // A sound that has already ended, or one stopped before, is left as it is.
+    // A sound that has already ended, or one stopped before, is left as it is. Stopped sounds fade out over a few
+    // milliseconds rather than cut off, which would click.
     void stop(sound_handle sound);
     void stop_sounds();
 
-    // Starts the music, in place of any already playing.
+    // Starts the music, in place of any already playing, which fades out as stopped music does.
     void play_music(const Music& music, const music_settings& settings);
     void stop_music();
 
-    // Whether music was asked to play and hasn't ended or been stopped since, nor the output been lost.
+    // Changes the playing music's own volume, which music_settings gave it, and fades to it as the volumes below
+    // do. Music started later plays at its own settings' volume. Music fading out after being stopped or replaced
+    // keeps the volume it had.
+    void set_music_track_volume(float volume);
+
+    // Whether music was asked to play and hasn't ended or been stopped since, nor the sound stopped for good.
     [[nodiscard]] bool music_playing() const;
 
     // Changes take a moment to fade in, so dragging a volume slider doesn't crackle.
@@ -108,6 +116,15 @@ public:
     [[nodiscard]] bool muted() const;
 
 private:
+    // A voice's fade out once it is stopped, so it ends at silence rather than mid-wave with a click.
+    struct stop_fade
+    {
+        bool stopping { };
+
+        // How many more output frames it plays, fading, once stopping.
+        std::size_t frames_left { };
+    };
+
     struct voice
     {
         std::uint64_t id { };
@@ -123,6 +140,8 @@ private:
         float right { };
 
         bool loop { };
+
+        stop_fade fade;
     };
 
     struct music_voice
@@ -139,8 +158,13 @@ private:
         double             position { };
         double             step     { };
 
-        float volume { };
-        bool  loop   { };
+        // The volume asked for, and the one its last buffer ended at, which the next fades from.
+        float volume        { };
+        float played_volume { };
+
+        bool loop { };
+
+        stop_fade fade;
     };
 
     // What the other threads ask of the audio thread, carried out in the order asked.
@@ -159,7 +183,13 @@ private:
         std::optional<music_voice> music;
     };
 
-    using command = std::variant<voice, stop_voice, stop_all_voices, change_music>;
+    // The playing music's own volume.
+    struct change_music_volume
+    {
+        float volume { };
+    };
+
+    using command = std::variant<voice, stop_voice, stop_all_voices, change_music, change_music_volume>;
 
     // Leaves the command for the audio thread, under the lock. Its caller holds the lock.
     void send(command&& command);
@@ -174,6 +204,16 @@ private:
 
     // Returns false when the music has ended.
     bool mix_music(music_voice& music, std::span<float> output) const;
+
+    // Starts the fade out, unless it has already started.
+    void start_fade(stop_fade& fade) const;
+
+    // The volume for a voice's next frame: 1 until it is stopping, then less each frame. Nothing once it has
+    // faded out, when the voice ends.
+    [[nodiscard]] std::optional<float> next_fade_volume(stop_fade& fade) const;
+
+    // How many output frames a fade out takes.
+    [[nodiscard]] std::size_t fade_frames() const;
 
     // Each side's volume for a pan, keeping the sound as loud across the middle.
     [[nodiscard]] static std::pair<float, float> pan_volumes(float volume, float pan);
@@ -214,6 +254,9 @@ private:
 
     std::vector<voice>         m_voices;
     std::optional<music_voice> m_music;
+
+    // Music stopped or replaced, playing on until it has faded out.
+    std::vector<music_voice> m_fading_music;
 
     int m_sample_rate { };
 

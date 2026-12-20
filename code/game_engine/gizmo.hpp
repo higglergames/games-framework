@@ -45,9 +45,9 @@ public:
     // The height of the area the camera draws into, in pixels, so the handles can keep their size in pixels.
     void set_viewport_height(int height);
 
-    // Switches the mode with the keys, and moves or turns the object while a handle is dragged. mouse_ray goes
-    // through the mouse, and is nothing while the mouse hasn't been over the window. Returns true while the
-    // mouse is on a handle or dragging one, so the caller can leave the mouse alone.
+    // Moves or turns the object while a handle is dragged. mouse_ray goes through the mouse, and is nothing while
+    // the mouse hasn't been over the window. Returns true while the mouse is on a handle or dragging one, so the
+    // caller can leave the mouse alone.
     bool update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, SceneObject& object);
 
     // Whether a handle is being dragged. Keep updating it until the drag ends, even with the mouse over the
@@ -59,6 +59,14 @@ public:
     void draw(Renderer& renderer, const Camera& camera, const SceneObject& object) const;
 
     [[nodiscard]] GizmoMode mode() const;
+
+    // Switches between moving and turning. Ignored while a handle is dragged, so a drag keeps doing what it
+    // started doing.
+    void set_mode(GizmoMode mode);
+
+    // Forgets the handle under the mouse, for while it isn't updated, such as with the mouse over the interface,
+    // so no handle stays drawn as hovered.
+    void forget_hover();
 
     // What the handle being dragged has done to the object so far.
     struct drag_amount

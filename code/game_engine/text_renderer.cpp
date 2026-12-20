@@ -48,6 +48,11 @@ void TextRenderer::add(const TextLayout& layout, const core::vec2& position, con
     }
 }
 
+void TextRenderer::begin_frame()
+{
+    m_glyphs.begin_frame();
+}
+
 void TextRenderer::draw()
 {
     m_glyphs.draw();

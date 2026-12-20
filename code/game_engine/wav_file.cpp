@@ -66,12 +66,21 @@ WavFile::WavFile(const BinaryFile& file)
     // Chunks follow the header, each with its tag and size, padded to an even size.
     for (std::size_t offset = 12; offset + 8 <= data.size();)
     {
-        const std::uint32_t size = read_little_endian(data, offset + 4, 4);
-        const std::size_t   body = offset + 8;
+        const std::size_t body = offset + 8;
+
+        std::size_t size = read_little_endian(data, offset + 4, 4);
 
         if (body + size > data.size())
         {
-            fail("is cut off");
+            // A WAV written to a pipe can't have its data size filled in afterwards, and is left with a size such as
+            // 0xFFFFFFFF; a download cut short has its data end early too. Like most players, this keeps the
+            // samples up to the end of the file. Any other chunk cut off is an error.
+            if (!has_tag(data, offset, "data"))
+            {
+                fail("is cut off");
+            }
+
+            size = data.size() - body;
         }
 
         if (has_tag(data, offset, "fmt "))

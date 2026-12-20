@@ -144,7 +144,9 @@ namespace platform
         // release isn't a click.
         [[nodiscard]] bool were_mouse_buttons_cancelled() const;
 
-        // False until the mouse first moves over the window.
+        // False until the mouse moves over the window, and again once it leaves the window or the window loses
+        // focus, until it moves over it again. While a button is held, as for a drag, the mouse is followed
+        // outside the window too, until the button is let go.
         [[nodiscard]] bool has_mouse_position() const;
 
         // The mouse's position inside the window's drawing area, in pixels from the top left corner.
@@ -175,6 +177,9 @@ namespace platform
         // The mouse's position inside the window's drawing area, in pixels from the top left corner.
         void move_mouse_to(int x, int y);
 
+        // Forgets where the mouse is, for when it leaves the window, so nothing stays hovered.
+        void forget_mouse_position();
+
         void turn_wheel(float notches);
 
         void set_display_scale(float scale);
@@ -183,8 +188,9 @@ namespace platform
         // WindowEvents::process().
         void begin_frame();
 
-        // Releases every key and mouse button, for when the window loses focus and stops receiving the messages
-        // that release them. was_focus_lost() and were_mouse_buttons_cancelled() then say so until the next frame.
+        // Releases every key and mouse button, and forgets where the mouse is, for when the window loses focus and
+        // stops receiving the messages that release them. was_focus_lost() and were_mouse_buttons_cancelled() then
+        // say so until the next frame.
         void release_all();
 
         // Releases the mouse buttons, and forgets the presses so far this frame, for when another window takes

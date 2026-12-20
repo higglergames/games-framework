@@ -1,5 +1,16 @@
 #include "game/game.hpp"
 
+#include "logger.hpp"
+
+// INFO on laptops with two GPUs, NVIDIA Optimus and AMD switchable graphics start an app on the power-saving
+// integrated one unless its exe exports these, which their drivers look up by name when it starts. Their names
+// and types are the drivers', so they keep them, and C linkage, which keeps the names as they are in the exe.
+extern "C"
+{
+    __declspec(dllexport) DWORD NvOptimusEnablement                  = 1;
+    __declspec(dllexport) int   AmdPowerXpressRequestHighPerformance = 1;
+}
+
 namespace
 {
     // The folder of the running executable. The build copies the shaders next to it.
@@ -48,13 +59,13 @@ namespace
             return directory;
         }
 
-        std::println(stderr, "Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", SUCCEEDED(found) ? error.message() : std::format("error {:#010x}", static_cast<std::uint32_t>(found)));
+        Logger::error("Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", SUCCEEDED(found) ? error.message() : std::format("error {:#010x}", static_cast<std::uint32_t>(found)));
 
         return app_directory;
     }
 
     // A build without a console, such as Release opened from Explorer, has no standard output or error, and
-    // std::println to them then throws. Those go to log.txt in the user's folder instead, so its warnings, such as
+    // what is written to them is lost. Those go to log.txt in the user's folder instead, so its warnings, such as
     // a sound that couldn't be loaded or settings that couldn't be saved, can still be read after a run. Each run
     // starts a new log. If it can't be written, they go to NUL, and their messages are lost.
     void log_output_without_console(const std::filesystem::path& user_directory)
@@ -130,8 +141,9 @@ int main(const int argc, char* argv[])
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "{}", exception.what());
+        // The box first, so the player is told even if the log line can't be written.
         show_fatal_error(exception.what());
+        Logger::error("{}", exception.what());
 
         return 1;
     }

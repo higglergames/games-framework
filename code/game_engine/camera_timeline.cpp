@@ -229,7 +229,11 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
     }
     else
     {
-        std::filesystem::create_directories(path.parent_path());
+        // A bare file name is in the current folder, which is there already: create_directories("") throws.
+        if (path.has_parent_path())
+        {
+            std::filesystem::create_directories(path.parent_path());
+        }
 
         text = std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
     }

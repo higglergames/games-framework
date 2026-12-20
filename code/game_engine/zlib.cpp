@@ -62,6 +62,12 @@ namespace
     // How many earlier places with the same 3 bytes are tried for each match. More finds longer matches, slower.
     constexpr int MAXIMUM_CHAIN = 128;
 
+    // The most bytes one stored block holds, as its length has 16 bits.
+    constexpr std::size_t LARGEST_STORED_BLOCK = 65535;
+
+    // A stored block's header, once aligned to a byte: its length and the length's complement, 2 bytes each.
+    constexpr std::size_t STORED_BLOCK_HEADER = 4;
+
     constexpr int         HASH_BITS = 15;
     constexpr std::size_t HASH_SIZE = std::size_t { 1 } << HASH_BITS;
 
@@ -527,6 +533,12 @@ namespace
             write_bits(value, 8);
         }
 
+        // Whole bytes. Only once aligned to a byte, as they go straight after the bytes written so far.
+        void write_bytes(const std::span<const std::byte> bytes)
+        {
+            m_bytes.insert(m_bytes.end(), bytes.begin(), bytes.end());
+        }
+
         [[nodiscard]] std::vector<std::byte> take_bytes()
         {
             return std::move(m_bytes);
@@ -724,6 +736,53 @@ namespace
         std::vector<std::size_t> m_heads;
         std::vector<std::size_t> m_previous;
     };
+
+    // Writes data as it is, in DEFLATE's stored blocks, the last one marked as such.
+    class StoredBlocks
+    {
+    public:
+        StoredBlocks(const std::span<const std::byte> data, BitWriter& writer)
+            : m_data(data)
+            , m_writer(writer)
+        {
+        }
+
+        // How many bytes stored blocks take for this many bytes of data, starting on a byte. Empty data still
+        // takes one block.
+        [[nodiscard]] static std::size_t size(const std::size_t data_size)
+        {
+            const std::size_t blocks = std::max<std::size_t>(1, (data_size + LARGEST_STORED_BLOCK - 1) / LARGEST_STORED_BLOCK);
+
+            // Each block's 3 header bits take a byte of their own, as the length starts on the next byte.
+            return data_size + blocks * (1 + STORED_BLOCK_HEADER);
+        }
+
+        void write()
+        {
+            std::size_t position = 0;
+
+            do
+            {
+                const std::size_t length = std::min(LARGEST_STORED_BLOCK, m_data.size() - position);
+                const bool        last   = position + length == m_data.size();
+
+                m_writer.write_bits(last ? 1 : 0, 1);
+                m_writer.write_bits(0, 2);
+                m_writer.align_to_byte();
+
+                m_writer.write_bits(static_cast<std::uint32_t>(length), 16);
+                m_writer.write_bits(static_cast<std::uint32_t>(length ^ 0xFFFF), 16);
+                m_writer.write_bytes(m_data.subspan(position, length));
+
+                position += length;
+            }
+            while (position < m_data.size());
+        }
+
+    private:
+        std::span<const std::byte> m_data;
+        BitWriter&                 m_writer;
+    };
 }
 
 std::vector<std::byte> Zlib::compress(const std::span<const std::byte> data)
@@ -733,9 +792,23 @@ std::vector<std::byte> Zlib::compress(const std::span<const std::byte> data)
     writer.write_byte(HEADER_METHOD);
     writer.write_byte(HEADER_FLAGS);
 
-    Deflater { data, writer }.deflate();
+    // DEFLATE starts on a byte, after the header, so it can be written apart and then added whole.
+    BitWriter fixed;
+    Deflater { data, fixed }.deflate();
+    fixed.align_to_byte();
 
-    writer.align_to_byte();
+    const std::vector<std::byte> deflated = fixed.take_bytes();
+
+    // Data with few repeats, such as noise, comes out larger with the fixed codes, up to 9 bits a byte, so it is
+    // stored as it is instead when that is smaller.
+    if (deflated.size() <= StoredBlocks::size(data.size()))
+    {
+        writer.write_bytes(deflated);
+    }
+    else
+    {
+        StoredBlocks { data, writer }.write();
+    }
 
     // The checksum, highest byte first.
     const std::uint32_t checksum = adler32(data);

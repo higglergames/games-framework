@@ -2,6 +2,13 @@
 
 namespace platform
 {
+    namespace
+    {
+        // The timer that draws frames while the window is moved or resized. Windows fires timers no more often
+        // than its clock ticks, about 64 times a second, so asking for its shortest gives that.
+        constexpr UINT_PTR MOVING_TIMER = 1;
+    }
+
     WindowEvents::WindowEvents(const Window& window, WindowInput& input)
         : m_window(window)
         , m_handle(window.handle())
@@ -26,6 +33,7 @@ namespace platform
 
     WindowEvents::~WindowEvents()
     {
+        KillTimer(m_handle, MOVING_TIMER);
         SetWindowLongPtrW(m_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(DefWindowProcW));
         SetWindowLongPtrW(m_handle, GWLP_USERDATA, 0);
     }
@@ -61,6 +69,12 @@ namespace platform
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+
+        // Outside the window procedure, since an exception must not pass through Windows' own code.
+        if (m_frame_error)
+        {
+            std::rethrow_exception(std::exchange(m_frame_error, nullptr));
+        }
     }
 
     void WindowEvents::wait_while_inactive(const std::chrono::steady_clock::time_point until)
@@ -75,6 +89,36 @@ namespace platform
     void WindowEvents::request_close()
     {
         m_close_requested = true;
+    }
+
+    void WindowEvents::set_frame_while_moving(std::function<void()> frame)
+    {
+        m_frame_while_moving = std::move(frame);
+    }
+
+    void WindowEvents::draw_frame_while_moving()
+    {
+        if (!m_frame_while_moving || m_frame_error)
+        {
+            return;
+        }
+
+        try
+        {
+            m_frame_while_moving();
+        }
+        catch (...)
+        {
+            m_frame_error = std::current_exception();
+
+            // Ends Windows' loop for the drag, so process() returns and can throw it.
+            KillTimer(m_handle, MOVING_TIMER);
+            SendMessageW(m_handle, WM_CANCELMODE, 0, 0);
+            return;
+        }
+
+        // As process() does, so the next frame's input starts from here.
+        m_input.begin_frame();
     }
 
     bool WindowEvents::active() const
@@ -119,7 +163,28 @@ namespace platform
         if (!m_input.any_mouse_button_down())
         {
             ReleaseCapture();
+
+            // A drag let go outside the window ends with the mouse outside, where no WM_MOUSELEAVE comes for it.
+            POINT cursor { };
+            RECT  client { };
+
+            if (GetCursorPos(&cursor) && ScreenToClient(m_handle, &cursor) && GetClientRect(m_handle, &client) && !PtInRect(&client, cursor))
+            {
+                m_input.forget_mouse_position();
+            }
         }
+    }
+
+    void WindowEvents::track_mouse_leaving()
+    {
+        if (m_tracking_mouse_leave)
+        {
+            return;
+        }
+
+        TRACKMOUSEEVENT request { .cbSize = sizeof(TRACKMOUSEEVENT), .dwFlags = TME_LEAVE, .hwndTrack = m_handle };
+
+        m_tracking_mouse_leave = TrackMouseEvent(&request) != FALSE;
     }
 
     LRESULT WindowEvents::handle_message(UINT message, WPARAM w_param, LPARAM l_param)
@@ -128,6 +193,29 @@ namespace platform
         {
             case WM_CLOSE:
                 request_close();
+                return 0;
+
+            // The title bar or the window's edge is being dragged, in Windows' own loop. The timer draws frames
+            // meanwhile, without waiting for the mouse to move.
+            case WM_ENTERSIZEMOVE:
+                if (m_frame_while_moving)
+                {
+                    SetTimer(m_handle, MOVING_TIMER, USER_TIMER_MINIMUM, nullptr);
+                }
+
+                return 0;
+
+            case WM_EXITSIZEMOVE:
+                KillTimer(m_handle, MOVING_TIMER);
+                return 0;
+
+            case WM_TIMER:
+                if (w_param != MOVING_TIMER)
+                {
+                    return DefWindowProcW(m_handle, message, w_param, l_param);
+                }
+
+                draw_frame_while_moving();
                 return 0;
 
             case WM_SIZE:
@@ -252,6 +340,19 @@ namespace platform
             // (to the left or above) while the mouse is captured.
             case WM_MOUSEMOVE:
                 m_input.move_mouse_to(static_cast<short>(LOWORD(l_param)), static_cast<short>(HIWORD(l_param)));
+                track_mouse_leaving();
+                return 0;
+
+            // The mouse left the window, so nothing under it stays hovered. While a button is held the capture
+            // keeps it followed outside, as for a drag, and the button's release forgets it if it ends outside.
+            case WM_MOUSELEAVE:
+                m_tracking_mouse_leave = false;
+
+                if (!m_input.any_mouse_button_down())
+                {
+                    m_input.forget_mouse_position();
+                }
+
                 return 0;
 
             case WM_MOUSEWHEEL:

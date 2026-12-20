@@ -11,16 +11,16 @@ public:
     // In pixels, from the top left corner.
     struct rectangle
     {
-        int x      { };
-        int y      { };
-        int width  { };
-        int height { };
-
         [[nodiscard]] int right() const;
         [[nodiscard]] int bottom() const;
 
         [[nodiscard]] bool overlaps(const rectangle& other) const;
         [[nodiscard]] bool contains(const rectangle& other) const;
+
+        int x      { };
+        int y      { };
+        int width  { };
+        int height { };
     };
 
     // Where pack put each rectangle, and the area it put them in.

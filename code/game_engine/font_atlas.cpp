@@ -3,6 +3,7 @@
 #include "fingerprint.hpp"
 #include "glyph_rasterizer.hpp"
 #include "line_parser.hpp"
+#include "logger.hpp"
 #include "png_file.hpp"
 #include "rectangle_packer.hpp"
 #include "utf8.hpp"
@@ -258,7 +259,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        std::println("{}, so the font atlas will be made again", error.what());
+        Logger::info("{}, so the font atlas will be made again", error.what());
     }
 
     contents filled = fill(TtfFile { font_file }, pixel_size);
@@ -269,7 +270,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        std::println("Failed to save the font atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
+        Logger::info("Failed to save the font atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
     }
 
     return filled;

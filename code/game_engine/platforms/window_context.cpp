@@ -1,5 +1,7 @@
 #include "window_context.hpp"
 
+#include "logger.hpp"
+
 #include "graphics/opengl/constants.hpp"
 
 namespace platform
@@ -29,6 +31,10 @@ namespace platform
     constexpr int WGL_CONTEXT_PROFILE_MASK_ARB     = 0x9126;
     constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
 
+    // How many of the screen's refreshes each SwapBuffers waits for (WGL_EXT_swap_control): 1 shows a frame at
+    // each one, and so never draws faster than the screen shows them.
+    constexpr int SWAP_INTERVAL = 1;
+
     WindowContext::WindowContext(const Window& window, int major_version, int minor_version, int samples, bool debug)
         : m_window(window.handle())
     {
@@ -52,6 +58,9 @@ namespace platform
             ReleaseDC(m_window, m_device_context);
             throw;
         }
+
+        // Needs the context current, which it is now.
+        turn_on_vsync();
     }
 
     WindowContext::~WindowContext()
@@ -64,6 +73,26 @@ namespace platform
     void WindowContext::swap_buffers() const
     {
         SwapBuffers(m_device_context);
+    }
+
+    void WindowContext::turn_on_vsync()
+    {
+        // Some drivers return 1, 2, 3 or -1 instead of nullptr for a missing function.
+        const PROC address = wglGetProcAddress("wglSwapIntervalEXT");
+        const auto value   = reinterpret_cast<std::intptr_t>(address);
+
+        if (value == 0 || value == 1 || value == 2 || value == 3 || value == -1)
+        {
+            Logger::info("The OpenGL driver doesn't support WGL_EXT_swap_control, so frames aren't held to the screen's refresh rate");
+            return;
+        }
+
+        const auto swap_interval = reinterpret_cast<BOOL (WINAPI*)(int interval)>(address);
+
+        if (swap_interval(SWAP_INTERVAL) == FALSE)
+        {
+            Logger::info("Failed to turn on vertical sync (error {}), so frames aren't held to the screen's refresh rate", GetLastError());
+        }
     }
 
     WindowContext::wgl_functions WindowContext::load_wgl_functions()

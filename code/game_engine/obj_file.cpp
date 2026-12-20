@@ -5,6 +5,47 @@
 
 namespace
 {
+    // The smoothing key of a flat face, which shares its normals with no other face: this bit, with the face's
+    // number. A smoothing group's key is its number, so the two never meet.
+    constexpr std::uint64_t FLAT_FACE = std::uint64_t { 1 } << 63;
+
+    // Where a normal that can't be worked out points, on a corner whose faces all have no area.
+    constexpr math::vec3 FALLBACK_NORMAL { 0.0f, 1.0f, 0.0f };
+
+    // A corner as the file gives it: its position's index, its normal's index plus 1, or 0 if it has none, and,
+    // when it has none, the smoothing key of its face, which says which faces its normal is averaged over.
+    struct corner_key
+    {
+        bool operator==(const corner_key&) const = default;
+
+        std::size_t   position  { };
+        std::size_t   normal    { };
+        std::uint64_t smoothing { };
+    };
+
+    struct corner_key_hash
+    {
+        std::size_t operator()(const corner_key& key) const
+        {
+            std::size_t hash = std::hash<std::size_t> { }(key.position);
+
+            hash ^= std::hash<std::size_t> { }(key.normal) + 0x9E3779B97F4A7C15 + (hash << 6) + (hash >> 2);
+            hash ^= std::hash<std::uint64_t> { }(key.smoothing) + 0x9E3779B97F4A7C15 + (hash << 6) + (hash >> 2);
+
+            return hash;
+        }
+    };
+
+    // The normals of the faces around a corner without one, added up weighted by angle, and the first that has a
+    // direction, for when they cancel out, such as on a sheet whose two sides share their corners.
+    struct normal_sum
+    {
+        math::vec3 sum      { };
+        math::vec3 fallback { };
+    };
+
+    using normal_sums = std::unordered_map<corner_key, normal_sum, corner_key_hash>;
+
     // The vertices and triangles of one part, built up face by face.
     class PartBuilder
     {
@@ -15,11 +56,16 @@ namespace
         }
 
         // The index of the vertex for this position and normal, adding the vertex if this pair hasn't been
-        // seen yet. normal is nullopt for corners without a normal.
-        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const math::vec3& position, const std::optional<std::size_t> normal_index, const math::vec3& normal)
+        // seen yet. normal_index is nullopt for corners without a normal, which are told apart by their face's
+        // smoothing key too, so faces in other smoothing groups, or flat ones, don't share their normals.
+        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const math::vec3& position, const std::optional<std::size_t> normal_index, const math::vec3& normal, const std::uint64_t smoothing)
         {
-            // Normal 0 in the key stands for "no normal", so real normals are stored one higher.
-            const std::uint64_t key = (static_cast<std::uint64_t>(position_index) << 32) | (normal_index ? *normal_index + 1 : 0);
+            const corner_key key
+            {
+                .position  = position_index,
+                .normal    = normal_index ? *normal_index + 1 : 0,
+                .smoothing = normal_index ? 0 : smoothing
+            };
 
             if (const auto found = m_vertex_lookup.find(key); found != m_vertex_lookup.end())
             {
@@ -28,8 +74,8 @@ namespace
 
             const auto index = static_cast<std::uint32_t>(m_vertices.size());
 
-            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : math::vec3 { } });
-            m_position_indices.push_back(position_index);
+            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : math::vec3 { 0.0f, 0.0f, 0.0f } });
+            m_corner_keys.push_back(key);
             m_needs_normal.push_back(!normal_index);
             m_vertex_lookup.emplace(key, index);
 
@@ -48,9 +94,9 @@ namespace
 
         // Adds the normal of each triangle to the sums of the positions at its corners that have no normal, each
         // weighted by the triangle's angle at that corner. Weighting by angle keeps the result the same however
-        // the faces were split into triangles. The sums are kept by the position's index in the file, so the
-        // object's parts add to the same sums.
-        void add_missing_normals(std::unordered_map<std::size_t, math::vec3>& sums) const
+        // the faces were split into triangles. The sums are kept by the position's index in the file and the
+        // smoothing key, so the object's parts add to the same sums.
+        void add_missing_normals(normal_sums& sums) const
         {
             for (std::size_t index = 0; index + 2 < m_indices.size(); index += 3)
             {
@@ -77,22 +123,46 @@ namespace
 
                     const float angle = std::acos(std::clamp(math::vec3::dot(to_next, to_other), -1.0f, 1.0f));
 
-                    math::vec3& sum = sums.try_emplace(m_position_indices[vertex_index], math::vec3 { }).first->second;
+                    normal_sum& sum = sums[m_corner_keys[vertex_index]];
 
-                    sum = sum + face_normal * angle;
+                    sum.sum = sum.sum + face_normal * angle;
+
+                    if (sum.fallback.length() == 0.0f)
+                    {
+                        sum.fallback = face_normal;
+                    }
                 }
             }
         }
 
         // Gives each vertex without a normal the average of the normals around its position, from the sums
-        // add_missing_normals made for every part of the object.
-        [[nodiscard]] ObjFile::part build(const std::unordered_map<std::size_t, math::vec3>& sums)
+        // add_missing_normals made for every part of the object. Where they cancel out, one face's normal, and
+        // where every face has no area, FALLBACK_NORMAL, so no normal is zero, which would light it black.
+        [[nodiscard]] ObjFile::part build(const normal_sums& sums)
         {
             for (std::size_t index = 0; index < m_vertices.size(); ++index)
             {
-                if (m_needs_normal[index])
+                if (!m_needs_normal[index])
                 {
-                    m_vertices[index].normal = sums.at(m_position_indices[index]).normalized();
+                    continue;
+                }
+
+                const normal_sum& sum = sums.at(m_corner_keys[index]);
+
+                // A sum this short is only rounding left over from normals that cancel out.
+                constexpr float SHORTEST_SUM = 1e-4f;
+
+                if (sum.sum.length() > SHORTEST_SUM)
+                {
+                    m_vertices[index].normal = sum.sum.normalized();
+                }
+                else if (sum.fallback.length() > 0.0f)
+                {
+                    m_vertices[index].normal = sum.fallback;
+                }
+                else
+                {
+                    m_vertices[index].normal = FALLBACK_NORMAL;
                 }
             }
 
@@ -106,11 +176,11 @@ namespace
         std::vector<std::uint32_t> m_indices;
         std::vector<bool>          m_needs_normal;
 
-        // Each vertex's position's index in the file, which its parts share.
-        std::vector<std::size_t> m_position_indices;
+        // Each vertex's corner as the file gives it, which the object's parts share.
+        std::vector<corner_key> m_corner_keys;
 
-        // Each position and normal pair already made into a vertex, and that vertex's index.
-        std::unordered_map<std::uint64_t, std::uint32_t> m_vertex_lookup;
+        // Each corner already made into a vertex, and that vertex's index.
+        std::unordered_map<corner_key, std::uint32_t, corner_key_hash> m_vertex_lookup;
     };
 
     // One object's parts, one per material, and the box around its faces.
@@ -167,7 +237,7 @@ namespace
 
             // Normals that the file doesn't give are averaged over the whole object, so a smooth surface stays
             // smooth where it changes material.
-            std::unordered_map<std::size_t, math::vec3> sums;
+            normal_sums sums;
 
             for (const PartBuilder& builder : m_parts)
             {
@@ -253,14 +323,61 @@ namespace
             }
             else if (keyword == "mtllib")
             {
-                m_material_libraries.push_back(path().parent_path() / Utf8::to_path(trim(line)));
+                read_material_libraries(line);
             }
             else if (keyword == "o")
             {
                 start_object(std::string { trim(line) });
             }
+            else if (keyword == "s")
+            {
+                read_smoothing_group(take_word(line));
+            }
 
-            // Anything else (vt, g, s, ...) isn't used yet.
+            // Anything else (vt, g, ...) isn't used yet.
+        }
+
+        // The format separates the file names with spaces, so a name can't hold one, but Blender writes a name
+        // that has spaces as it is, such as "My House.mtl". So the rest of the line is one name when a file of that
+        // name is there, and else a name for each word.
+        void read_material_libraries(std::string_view line)
+        {
+            const std::filesystem::path folder = path().parent_path();
+            const std::filesystem::path whole  = folder / Utf8::to_path(trim(line));
+
+            std::error_code error;
+
+            if (std::filesystem::is_regular_file(whole, error))
+            {
+                m_material_libraries.push_back(whole);
+                return;
+            }
+
+            for (std::string_view name = take_word(line); !name.empty(); name = take_word(line))
+            {
+                m_material_libraries.push_back(folder / Utf8::to_path(name));
+            }
+        }
+
+        // s off and s 0 make the faces after it flat, and s and a number puts them in that smoothing group.
+        void read_smoothing_group(const std::string_view value)
+        {
+            if (value == "off")
+            {
+                m_smoothing_group.reset();
+                return;
+            }
+
+            const auto group = parse_integer<std::uint32_t>(value);
+
+            if (group == 0)
+            {
+                m_smoothing_group.reset();
+            }
+            else
+            {
+                m_smoothing_group = group;
+            }
         }
 
         void parse_face(std::string_view text)
@@ -274,11 +391,16 @@ namespace
             ObjectBuilder& object = m_objects.back();
             PartBuilder&   part   = object.part_for(m_material_name);
 
+            // A flat face has a key of its own, so its corners share no normal with another face.
+            const std::uint64_t smoothing = m_smoothing_group ? *m_smoothing_group : FLAT_FACE | m_face_count;
+
+            ++m_face_count;
+
             std::vector<std::uint32_t> corners;
 
             for (std::string_view corner = take_word(text); !corner.empty(); corner = take_word(text))
             {
-                corners.push_back(corner_vertex(corner, object, part));
+                corners.push_back(corner_vertex(corner, object, part, smoothing));
             }
 
             if (corners.size() < 3)
@@ -295,7 +417,7 @@ namespace
 
         // The vertex index in part for a corner such as 3, 3/1, 3//2 or 3/1/2, also growing the object's box to
         // hold it.
-        [[nodiscard]] std::uint32_t corner_vertex(const std::string_view corner, ObjectBuilder& object, PartBuilder& part)
+        [[nodiscard]] std::uint32_t corner_vertex(const std::string_view corner, ObjectBuilder& object, PartBuilder& part, const std::uint64_t smoothing)
         {
             const std::size_t first_slash  = corner.find('/');
             const std::size_t second_slash = first_slash == std::string_view::npos ? std::string_view::npos : corner.find('/', first_slash + 1);
@@ -311,7 +433,7 @@ namespace
                 normal = resolve_index(corner.substr(second_slash + 1), m_normals.size(), "normal");
             }
 
-            return part.vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { });
+            return part.vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { 0.0f, 0.0f, 0.0f }, smoothing);
         }
 
         // Turns an OBJ index, counted from 1 or from the end when negative, into an index counted from 0.
@@ -354,6 +476,13 @@ namespace
 
         // From the last usemtl, empty before the first.
         std::string m_material_name;
+
+        // From the last s: nothing for flat faces. Before the first s, 0, so a file without any smooths every
+        // face with its neighbours, as one without normals was always shown.
+        std::optional<std::uint64_t> m_smoothing_group { 0 };
+
+        // Faces read so far, which numbers the flat ones' smoothing keys.
+        std::uint64_t m_face_count { };
 
         std::vector<std::filesystem::path> m_material_libraries;
     };

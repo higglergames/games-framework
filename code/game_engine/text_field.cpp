@@ -5,8 +5,8 @@
 TextField::TextField(const settings& settings, const style& style)
     : m_settings(settings)
     , m_style(style)
-    , m_visible_text(font_of(style), "")
-    , m_placeholder(font_of(style), settings.placeholder)
+    , m_visible_text(font_of(style), "", text_alignment::left)
+    , m_placeholder(font_of(style), settings.placeholder, text_alignment::left)
 {
     if (style.atlas == nullptr || style.normal == nullptr || style.focused == nullptr || style.caret == nullptr)
     {
@@ -25,6 +25,14 @@ core::vec2 TextField::preferred_size() const
     };
 }
 
+void TextField::arrange(const core::vec2& position, const core::vec2& size)
+{
+    Control::arrange(position, size);
+
+    scroll();
+    lay_out_visible_text();
+}
+
 void TextField::update(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
     m_submitted = false;
@@ -32,11 +40,11 @@ void TextField::update(const platform::WindowInput& input, const std::chrono::du
 
     const std::chrono::duration<float> blink = 2.0f * m_style.caret_blink;
 
-    m_since_caret_moved += elapsed;
-
+    // A caret that doesn't blink needs no time kept.
     if (blink > std::chrono::duration<float>::zero())
     {
-        m_since_caret_moved = std::chrono::duration<float> { std::fmod(m_since_caret_moved.count(), blink.count()) };
+        m_since_caret_moved += elapsed;
+        m_since_caret_moved  = std::chrono::duration<float> { std::fmod(m_since_caret_moved.count(), blink.count()) };
     }
 
     const std::optional<core::vec2> mouse = mouse_position(input);
@@ -64,7 +72,7 @@ void TextField::update(const platform::WindowInput& input, const std::chrono::du
         edit(input);
     }
 
-    scroll_to_caret();
+    scroll();
     lay_out_visible_text();
 }
 
@@ -89,8 +97,8 @@ void TextField::draw_sprites(SpriteRenderer& renderer) const
 {
     renderer.add_sliced(*m_style.atlas, m_focused ? *m_style.focused : *m_style.normal, position(), size(), m_style.border);
 
-    // On for one blink period, then off for one.
-    const bool caret_shown = m_since_caret_moved < m_style.caret_blink;
+    // On for one blink period, then off for one. Always on with no period, of 0 or less.
+    const bool caret_shown = m_style.caret_blink <= std::chrono::duration<float>::zero() || m_since_caret_moved < m_style.caret_blink;
 
     if (m_focused && caret_shown)
     {
@@ -137,7 +145,7 @@ void TextField::set_text(const std::string_view text)
 
     keep_text();
 
-    scroll_to_caret();
+    scroll();
     lay_out_visible_text();
 }
 
@@ -318,8 +326,21 @@ std::size_t TextField::caret_index_at(const float x) const
     return m_text.size();
 }
 
-void TextField::scroll_to_caret()
+void TextField::scroll()
 {
+    // Before the field is arranged it has no width, and every character would be scrolled past.
+    if (text_space() <= 0.0f)
+    {
+        return;
+    }
+
+    // Without the keyboard there is no caret to follow, so the text shows from its start.
+    if (!m_focused)
+    {
+        m_first_visible = 0;
+        return;
+    }
+
     if (m_caret < m_first_visible)
     {
         m_first_visible = m_caret;

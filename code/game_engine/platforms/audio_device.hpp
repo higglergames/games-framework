@@ -3,8 +3,12 @@
 namespace platform
 {
     // The default audio output, through WASAPI in shared mode, so other apps keep playing too. It runs a thread
-    // of its own that asks for samples whenever the output needs more, in 32-bit float stereo at the output's
-    // own rate, which Windows converts to the device's format.
+    // of its own that asks for samples whenever the output needs more, in 32-bit float stereo at the first
+    // output's own rate, which Windows converts to the device's format.
+    //
+    // It follows the default output: when that output goes, such as headphones unplugged, or Windows picks
+    // another, it opens the new default at the same rate. While there is none, it still asks for samples at that
+    // rate, and drops them.
     class AudioDevice
     {
     public:
@@ -20,8 +24,8 @@ namespace platform
 
         static constexpr int CHANNELS = 2;
 
-        // Opens the default output and starts asking for sound. Throws if there is no output or it can't be
-        // opened.
+        // Opens the default output and starts asking for sound. Throws if there is no output at first or it can't
+        // be opened.
         AudioDevice(render_function render, const settings& settings);
 
         // Stops the thread.
@@ -33,13 +37,14 @@ namespace platform
         // Frames per second.
         [[nodiscard]] int sample_rate() const;
 
-        // False once the output has gone, such as when headphones are unplugged.
+        // False once the render function has thrown, which stops the sound for good. An output going away doesn't
+        // make it false, as another is opened.
         [[nodiscard]] bool running() const;
 
     private:
-        // The audio thread: opens the output, says how that went through opened, then renders until stopped. It owns
-        // the promise, so the constructor, which returns as soon as the future is ready, can't destroy it while
-        // set_value is still running.
+        // The audio thread: opens the output, says how that went through opened, then renders until stopped,
+        // opening the default output again when it changes. It owns the promise, so the constructor, which returns
+        // as soon as the future is ready, can't destroy it while set_value is still running.
         void run(std::stop_token stop, std::promise<int> opened);
 
         render_function m_render;

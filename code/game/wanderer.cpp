@@ -39,6 +39,10 @@ namespace
     constexpr float HOUSE_HALF_WIDTH = 3.15f;
     constexpr float HOUSE_HALF_DEPTH = 2.65f;
 
+    // How much further out than its clearance it turns the house's corners, so it goes round them without
+    // brushing the walls.
+    constexpr float CORNER_MARGIN = 0.1f;
+
     // The names of what the tree's nodes share on the blackboard.
     constexpr std::string_view SPOT_KEY   = "spot";
     constexpr std::string_view THREAT_KEY = "threat";
@@ -54,31 +58,179 @@ namespace
     {
         return std::remainder(angle, 2.0f * core::pi);
     }
+
+    // The nearest place to point, on the ground, where it can stand: in the yard, and out of the house, which it
+    // leaves the shortest way.
+    math::vec3 nearest_standing_place(const math::vec3& point)
+    {
+        float x = std::clamp(point.x, -YARD_HALF_WIDTH, YARD_HALF_WIDTH);
+        float z = std::clamp(point.z, -YARD_HALF_DEPTH, YARD_HALF_DEPTH);
+
+        const float half_width = HOUSE_HALF_WIDTH + CLEARANCE;
+        const float half_depth = HOUSE_HALF_DEPTH + CLEARANCE;
+
+        if (std::abs(x) < half_width && std::abs(z) < half_depth)
+        {
+            if (half_width - std::abs(x) < half_depth - std::abs(z))
+            {
+                x = std::copysign(half_width, x);
+            }
+            else
+            {
+                z = std::copysign(half_depth, z);
+            }
+        }
+
+        return { x, 0.0f, z };
+    }
+
+    // Whether walking straight between two points on the ground goes into the house, past the clearance it keeps.
+    bool crosses_house(const math::vec3& from, const math::vec3& to)
+    {
+        // A little inside the clearance, so walking along a wall that walk() pushed it against doesn't count.
+        const float half_width = HOUSE_HALF_WIDTH + CLEARANCE - 0.01f;
+        const float half_depth = HOUSE_HALF_DEPTH + CLEARANCE - 0.01f;
+
+        // The part of the way, from 0 to 1, that is inside the house along each axis, narrowed one axis after
+        // the other. The way goes in if any of it is left.
+        float enter = 0.0f;
+        float leave = 1.0f;
+
+        const auto inside_along = [&enter, &leave](const float start, const float change, const float half)
+        {
+            if (change == 0.0f)
+            {
+                return std::abs(start) < half;
+            }
+
+            const float first  = (-half - start) / change;
+            const float second = (half - start) / change;
+
+            enter = std::max(enter, std::min(first, second));
+            leave = std::min(leave, std::max(first, second));
+
+            return enter < leave;
+        };
+
+        return inside_along(from.x, to.x - from.x, half_width) && inside_along(from.z, to.z - from.z, half_depth);
+    }
+
+    // Where to walk next on the way from feet to destination, both on the ground: straight there, or when the
+    // house is in the way, to the next corner of the shortest way round it. That way is found among straight
+    // lines between feet, the house's corners and destination that miss the house. Asked again at every step, it
+    // goes from corner to corner until the way is clear. Straight there when there is no way round either, such
+    // as from inside the house, which walk() then pushes it out of.
+    math::vec3 next_waypoint(const math::vec3& feet, const math::vec3& destination)
+    {
+        if (!crosses_house(feet, destination))
+        {
+            return destination;
+        }
+
+        const float corner_x = HOUSE_HALF_WIDTH + CLEARANCE + CORNER_MARGIN;
+        const float corner_z = HOUSE_HALF_DEPTH + CLEARANCE + CORNER_MARGIN;
+
+        // Feet first, then the corners, then destination.
+        constexpr std::size_t POINTS      = 6;
+        constexpr std::size_t DESTINATION = POINTS - 1;
+
+        const std::array<math::vec3, POINTS> points
+        {{
+            feet,
+            { -corner_x, 0.0f, -corner_z },
+            {  corner_x, 0.0f, -corner_z },
+            {  corner_x, 0.0f,  corner_z },
+            { -corner_x, 0.0f,  corner_z },
+            destination
+        }};
+
+        // The shortest way from feet to each point (Dijkstra's method), and the point before each on it.
+        std::array<float, POINTS>       length;
+        std::array<std::size_t, POINTS> previous;
+        std::array<bool, POINTS>        done { };
+
+        length.fill(std::numeric_limits<float>::infinity());
+        previous.fill(POINTS);
+        length[0] = 0.0f;
+
+        for (std::size_t round = 0; round < POINTS; ++round)
+        {
+            std::size_t nearest = POINTS;
+
+            for (std::size_t point = 0; point < POINTS; ++point)
+            {
+                if (!done[point] && std::isfinite(length[point]) && (nearest == POINTS || length[point] < length[nearest]))
+                {
+                    nearest = point;
+                }
+            }
+
+            if (nearest == POINTS)
+            {
+                break;
+            }
+
+            done[nearest] = true;
+
+            for (std::size_t point = 0; point < POINTS; ++point)
+            {
+                if (done[point] || crosses_house(points[nearest], points[point]))
+                {
+                    continue;
+                }
+
+                if (const float through = length[nearest] + (points[point] - points[nearest]).length(); through < length[point])
+                {
+                    length[point]   = through;
+                    previous[point] = nearest;
+                }
+            }
+        }
+
+        if (previous[DESTINATION] == POINTS)
+        {
+            return destination;
+        }
+
+        // Back from destination to the first point of the way that isn't where it stands, such as the corner it
+        // has just reached.
+        std::size_t next = DESTINATION;
+
+        for (std::size_t point = DESTINATION; point != 0; point = previous[point])
+        {
+            if ((points[point] - feet).length() > 0.001f)
+            {
+                next = point;
+            }
+        }
+
+        return points[next];
+    }
+
+    // A place it walks to, on the ground.
+    struct spot
+    {
+        std::string_view name;
+        float            x { };
+        float            z { };
+    };
+
+    // Around the front and both sides of the house, through the gaps the trees in the yard's corners leave, and
+    // back again.
+    constexpr std::array<spot, 8> SPOTS
+    {{
+        { "the front door",         0.0f,   4.0f  },
+        { "the front right corner", 4.4f,   3.7f  },
+        { "the right side",         4.4f,  -1.8f  },
+        { "the front right corner", 4.4f,   3.7f  },
+        { "the front door",         0.0f,   4.0f  },
+        { "the tree by the house", -3.45f,  3.05f },
+        { "the left side",         -4.4f,  -1.8f  },
+        { "the tree by the house", -3.45f,  3.05f }
+    }};
 }
 
-// A place it walks to, on the ground.
-struct spot
-{
-    std::string_view name;
-    float            x { };
-    float            z { };
-};
-
-// Around the front and both sides of the house, through the gaps the trees in the yard's corners leave, and
-// back again.
-constexpr std::array<spot, 8> SPOTS
-{{
-    { "the front door",         0.0f,   4.0f  },
-    { "the front right corner", 4.4f,   3.7f  },
-    { "the right side",         4.4f,  -1.8f  },
-    { "the front right corner", 4.4f,   3.7f  },
-    { "the front door",         0.0f,   4.0f  },
-    { "the tree by the house", -3.45f,  3.05f },
-    { "the left side",         -4.4f,  -1.8f  },
-    { "the tree by the house", -3.45f,  3.05f }
-}};
-
-// Walks to the spot the blackboard names, and succeeds once there.
+// Walks to the spot the blackboard names, round the house if it is in the way, and succeeds once there.
 class Wanderer::WalkToSpot : public behaviour::ActionNode
 {
 public:
@@ -99,18 +251,24 @@ protected:
     {
         const spot&      destination = SPOTS[context.blackboard.get_or<std::size_t>(SPOT_KEY, 0) % SPOTS.size()];
         const math::vec3 feet        = m_wanderer.feet();
-        const math::vec3 to_spot { destination.x - feet.x, 0.0f, destination.z - feet.z };
+        const math::vec3 ground { feet.x, 0.0f, feet.z };
+        const math::vec3 target { destination.x, 0.0f, destination.z };
 
-        const float distance = to_spot.length();
+        const math::vec3 waypoint    = next_waypoint(ground, target);
+        const math::vec3 to_waypoint = waypoint - ground;
+
+        const float distance = to_waypoint.length();
         const float step     = WALK_SPEED * context.elapsed.count();
 
         if (distance <= step)
         {
-            m_wanderer.walk(to_spot, context.elapsed.count());
-            return behaviour::NodeStatus::Success;
+            m_wanderer.walk(to_waypoint, context.elapsed.count());
+
+            // At a corner of the house, it walks on from there at the next tick.
+            return waypoint.x == target.x && waypoint.z == target.z ? behaviour::NodeStatus::Success : behaviour::NodeStatus::Running;
         }
 
-        m_wanderer.walk(to_spot * (step / distance), context.elapsed.count());
+        m_wanderer.walk(to_waypoint * (step / distance), context.elapsed.count());
         return behaviour::NodeStatus::Running;
     }
 
@@ -190,6 +348,7 @@ protected:
     void on_abort() override
     {
         m_wanderer.m_heading = m_start_heading;
+        m_wanderer.place(m_wanderer.feet());
     }
 
 private:
@@ -263,9 +422,9 @@ Wanderer::Wanderer(SceneObject& object)
 
     patrol.add<behaviour::FunctionAction>("Pick the next spot", [](const behaviour::tick_context& context)
     {
-        std::size_t& spot = context.blackboard.get<std::size_t>(SPOT_KEY);
+        std::size_t& index = context.blackboard.get<std::size_t>(SPOT_KEY);
 
-        spot = (spot + 1) % SPOTS.size();
+        index = (index + 1) % SPOTS.size();
 
         return behaviour::NodeStatus::Success;
     });
@@ -311,6 +470,23 @@ void Wanderer::update(const std::chrono::duration<float> elapsed, const bool hel
         place({ feet.x, std::max(feet.y - FALL_SPEED * step.count(), 0.0f), feet.z });
     }
 
+    // Back into the yard or out of the house at walking speed, if the gizmo left it where it can't stand. The
+    // tree waits until then, as its first step would jump it there.
+    const math::vec3 feet = this->feet();
+    const math::vec3 to_standing = nearest_standing_place(feet) - math::vec3 { feet.x, 0.0f, feet.z };
+
+    m_walking_back = to_standing.length() > 0.0f;
+
+    if (m_walking_back)
+    {
+        const float distance = to_standing.length();
+
+        turn_towards(std::atan2(to_standing.x, to_standing.z), step.count());
+        place(feet + to_standing * (std::min(WALK_SPEED * step.count(), distance) / distance));
+
+        return;
+    }
+
     m_tree.tick(step);
 }
 
@@ -319,6 +495,11 @@ std::string Wanderer::activity() const
     if (m_held)
     {
         return "Held by the gizmo";
+    }
+
+    if (m_walking_back)
+    {
+        return "Walking back to where it can stand";
     }
 
     std::string activity;
@@ -386,26 +567,10 @@ void Wanderer::walk(const math::vec3& offset, const float elapsed)
 
     const math::vec3 feet = this->feet();
 
-    float x = std::clamp(feet.x + offset.x, -YARD_HALF_WIDTH, YARD_HALF_WIDTH);
-    float z = std::clamp(feet.z + offset.z, -YARD_HALF_DEPTH, YARD_HALF_DEPTH);
+    // Kept in the yard, and out of the house the shortest way, if the step went into it.
+    const math::vec3 standing = nearest_standing_place(feet + offset);
 
-    // Out of the house the shortest way, if the step went into it.
-    const float half_width = HOUSE_HALF_WIDTH + CLEARANCE;
-    const float half_depth = HOUSE_HALF_DEPTH + CLEARANCE;
-
-    if (std::abs(x) < half_width && std::abs(z) < half_depth)
-    {
-        if (half_width - std::abs(x) < half_depth - std::abs(z))
-        {
-            x = std::copysign(half_width, x);
-        }
-        else
-        {
-            z = std::copysign(half_depth, z);
-        }
-    }
-
-    place({ x, feet.y, z });
+    place({ standing.x, feet.y, standing.z });
 }
 
 bool Wanderer::threatened(const behaviour::Blackboard& blackboard) const

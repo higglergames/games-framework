@@ -72,6 +72,9 @@ public:
     // counts as 0. Pieces with no size, such as all but the middle with a border of 0, aren't added.
     void add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const core::vec2& position, const core::vec2& size, float border);
 
+    // Call it at the start of each frame, before the first draw().
+    void begin_frame();
+
     // Draws everything added since the last draw, in the order it was added, and starts over.
     void draw();
 

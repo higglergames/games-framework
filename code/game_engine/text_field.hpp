@@ -17,8 +17,9 @@
 //     Home, End                move the caret to the start or end
 //     Enter                    submits the text, as submitted() reports
 //
-// Text longer than the field scrolls to keep the caret in view. When it is empty and doesn't have the keyboard,
-// it shows a placeholder, such as "Type a name".
+// Text longer than the field scrolls to keep the caret in view while the field has the keyboard, and shows from
+// its start while it doesn't. When it is empty and doesn't have the keyboard, it shows a placeholder, such as
+// "Type a name".
 class TextField : public Control
 {
 public:
@@ -47,7 +48,8 @@ public:
 
         float caret_width { 1.0f };
 
-        // How long the caret shows, and then hides, while nothing is typed.
+        // How long the caret shows, and then hides, while nothing is typed. 0 or less keeps it shown, not
+        // blinking.
         std::chrono::duration<float> caret_blink { 0.53f };
     };
 
@@ -70,6 +72,10 @@ public:
     TextField(const settings& settings, const style& style);
 
     [[nodiscard]] core::vec2 preferred_size() const override;
+
+    // Also scrolls and lays the text out again for the new width, so it shows right even if it is drawn before its
+    // next update.
+    void arrange(const core::vec2& position, const core::vec2& size) override;
 
     void update(const platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
@@ -118,8 +124,10 @@ private:
     // The caret index nearest to the x position, in pixels from the window's left edge.
     [[nodiscard]] std::size_t caret_index_at(float x) const;
 
-    // Scrolls the text so the caret is in view, showing as much text as fits.
-    void scroll_to_caret();
+    // Scrolls the text so the caret is in view, showing as much text as fits, while the field has the keyboard,
+    // and to its start while it doesn't. Leaves it as it is while the field has no room for text, such as before
+    // it is first arranged.
+    void scroll();
 
     // Where the text starts, on whole pixels, and how wide it can be.
     [[nodiscard]] core::vec2 text_position() const;

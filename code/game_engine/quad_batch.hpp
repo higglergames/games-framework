@@ -20,6 +20,10 @@ enum class QuadUpload
 // vertex, and Source what its texture comes from, which has bind(unit). The vertex and index buffers grow when a
 // frame has more quads than they hold.
 //
+// A frame can draw more than once, such as to put a menu's sprites over text drawn earlier. Each draw of a frame
+// goes to its own part of the vertex buffer, after the earlier draws' parts, so a draw never writes over vertices
+// an earlier draw that the GPU hasn't finished yet still reads. Call begin_frame() at the start of each frame.
+//
 // INFO the upload choice, below, lets quads that rarely change, such as text, skip their upload, while ones that
 // change every frame, such as moving sprites, don't pay for checking.
 template <typename Vertex, typename Source>
@@ -73,24 +77,24 @@ public:
         return m_vertices.empty();
     }
 
+    // The next draw goes to the start of the vertex buffer again.
+    void begin_frame()
+    {
+        m_frame_quads = 0;
+        m_frame_draws = 0;
+    }
+
     // Draws everything added since the last draw, in the order it was added, and starts over. The shader program
     // and what it reads besides the vertices and textures, such as its projection, must already be set.
     void draw()
     {
         if (!m_vertices.empty())
         {
-            reserve(m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD);
+            const std::size_t first_quad = m_frame_quads;
+            const std::size_t quads      = m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD;
 
-            if (m_upload == QuadUpload::EveryDraw)
-            {
-                m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), 0);
-            }
-            // Quads that didn't change since the last draw are already in the buffer.
-            else if (m_vertices.size() != m_uploaded.size() || std::memcmp(m_vertices.data(), m_uploaded.data(), m_vertices.size() * sizeof(Vertex)) != 0)
-            {
-                m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), 0);
-                m_uploaded = m_vertices;
-            }
+            reserve(first_quad + quads);
+            upload(first_quad);
 
             m_vertex_array.bind();
 
@@ -98,8 +102,11 @@ public:
             {
                 run.source->bind(m_texture_unit);
 
-                graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>(run.first_quad * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.quads * ScreenQuads::INDICES_PER_QUAD));
+                graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>((first_quad + run.first_quad) * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.quads * ScreenQuads::INDICES_PER_QUAD));
             }
+
+            m_frame_quads += quads;
+            ++m_frame_draws;
         }
 
         m_vertices.clear();
@@ -114,6 +121,44 @@ private:
         std::size_t   first_quad { };
         std::size_t   quads      { };
     };
+
+    // What one draw of a frame left in the vertex buffer: its vertices, from first_quad on.
+    struct uploaded_draw
+    {
+        std::size_t         first_quad { };
+        std::vector<Vertex> vertices;
+    };
+
+    // Puts the vertices added since the last draw in the vertex buffer, from first_quad on.
+    void upload(const std::size_t first_quad)
+    {
+        const auto offset = static_cast<graphics::opengl::GLintptr>(first_quad * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex));
+
+        if (m_upload == QuadUpload::EveryDraw)
+        {
+            m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), offset);
+
+            return;
+        }
+
+        if (m_uploaded.size() <= m_frame_draws)
+        {
+            m_uploaded.resize(m_frame_draws + 1);
+        }
+
+        // Quads that are the same as this draw's at the last frame, in the same place, are already in the buffer.
+        uploaded_draw& uploaded = m_uploaded[m_frame_draws];
+
+        if (uploaded.first_quad == first_quad && uploaded.vertices.size() == m_vertices.size() && std::memcmp(uploaded.vertices.data(), m_vertices.data(), m_vertices.size() * sizeof(Vertex)) == 0)
+        {
+            return;
+        }
+
+        m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), offset);
+
+        uploaded.first_quad = first_quad;
+        uploaded.vertices   = m_vertices;
+    }
 
     // Makes the buffers hold at least this many quads, doubling their size until they do.
     void reserve(const std::size_t quads)
@@ -157,8 +202,13 @@ private:
     std::vector<Vertex> m_vertices;
     std::vector<run>    m_runs;
 
-    // What the vertex buffer holds, to skip uploading the same vertices again. Only kept for WhenChanged.
-    std::vector<Vertex> m_uploaded;
+    // What each draw of the last frame left in the vertex buffer, to skip uploading the same vertices again.
+    // Only kept for WhenChanged.
+    std::vector<uploaded_draw> m_uploaded;
+
+    // How many quads and draws this frame has drawn so far.
+    std::size_t m_frame_quads { };
+    std::size_t m_frame_draws { };
 
     // How many quads the buffers hold.
     std::size_t m_capacity { };

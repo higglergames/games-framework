@@ -3,6 +3,7 @@
 #include "big_endian_reader.hpp"
 #include "utf8.hpp"
 #include "zlib.hpp"
+#include "platforms/file_replacer.hpp"
 
 namespace
 {
@@ -332,6 +333,12 @@ namespace
             if (length % 3 != 0 || length == 0 || length > 256 * 3)
             {
                 throw std::runtime_error(std::format("Its palette is {} bytes", length));
+            }
+
+            // Only one is allowed. A second would add its colours after the first's.
+            if (!m_palette.empty())
+            {
+                throw std::runtime_error("It has two palettes");
             }
 
             for (std::uint32_t entry = 0; entry < length / 3; ++entry)
@@ -849,20 +856,16 @@ void PngFile::write(const Image& image, const std::filesystem::path& path, const
 {
     const PngWriter writer { image, texts };
 
-    std::ofstream file { path, std::ios::binary };
-
-    if (!file)
-    {
-        throw std::runtime_error(std::format("Failed to create file '{}'", Utf8::from_path(path)));
-    }
-
     const std::span<const std::byte> bytes = writer.bytes();
 
-    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-
-    if (!file)
+    // Through a file beside it that then takes its place, so a crash or a full disk never leaves half a PNG.
+    try
     {
-        throw std::runtime_error(std::format("Failed to write file '{}'", Utf8::from_path(path)));
+        platform::FileReplacer { path }.replace({ reinterpret_cast<const char*>(bytes.data()), bytes.size() });
+    }
+    catch (const std::runtime_error& error)
+    {
+        throw std::runtime_error(std::format("Failed to write file '{}': {}", Utf8::from_path(path), error.what()));
     }
 }
 

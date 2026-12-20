@@ -16,6 +16,9 @@ namespace
     // The least time between two of the effects volume's clicks. A drag moves it a step most frames, and a click
     // each time would pile up voices.
     constexpr std::chrono::duration<float> EFFECTS_CLICK_INTERVAL { 0.15f };
+
+    // The click's volume. Centred, as it is, each side plays at 0.71 of it, so this keeps it as loud as it was.
+    constexpr float CLICK_VOLUME = std::numbers::sqrt2_v<float>;
 }
 
 OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& settings)
@@ -48,13 +51,13 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     {
         for (const std::string_view name : VOLUME_NAMES)
         {
-            const TextLayout layout { *style.font, name };
+            const TextLayout layout { *style.font, name, text_alignment::left };
 
             m_name_width = std::max(m_name_width, std::ceil(layout.size().x));
             m_row_height = std::max(m_row_height, std::ceil(layout.size().y));
         }
 
-        m_value_width = std::ceil(TextLayout { *style.font, WIDEST_VALUE }.size().x);
+        m_value_width = std::ceil(TextLayout { *style.font, WIDEST_VALUE, text_alignment::left }.size().x);
 
         m_panel.add<Label>(Label::settings { .text = settings.title }, Label::style { .font = style.font, .color = style.title_color });
     }
@@ -252,6 +255,6 @@ void OptionsMenu::play(const Sound* sound) const
 {
     if (sound != nullptr)
     {
-        m_audio.play(*sound, { });
+        m_audio.play(*sound, { .volume = CLICK_VOLUME });
     }
 }

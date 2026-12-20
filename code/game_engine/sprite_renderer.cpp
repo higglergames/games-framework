@@ -139,6 +139,11 @@ void SpriteRenderer::add_sliced(const SpriteAtlas& atlas, const SpriteAtlas::spr
     }
 }
 
+void SpriteRenderer::begin_frame()
+{
+    m_sprites.begin_frame();
+}
+
 void SpriteRenderer::draw()
 {
     m_sprites.draw();

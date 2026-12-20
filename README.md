@@ -68,8 +68,8 @@ copy and to the one next to the executable, so the next `--showcase` plays them 
 | Folder | Holds |
 |---|---|
 | `code/game_engine` | The engine: windows and input, OpenGL wrappers, rendering, shadows, sprites and text, the interface controls, particles, audio, file formats and the camera |
-| `code/game` | The demo's own parts: the wandering character and the options menu |
-| `code/main.cpp` | The demo scene, which puts it all together |
+| `code/game` | The demo itself: its window and loop, the scene, the wandering character, choosing and moving objects, the options menu and the showcase |
+| `code/main.cpp` | Finds the app's and the user's folders, starts the log, and runs the demo |
 | `modules` | Libraries of their own, each a git submodule (see below) |
 | `shaders`, `models`, `fonts`, `sprites`, `sounds`, `splash`, `cinematics` | The data the demo loads at run time |
 
@@ -77,8 +77,8 @@ copy and to the one next to the executable, so the next `--showcase` plays them 
 
 | Module | Holds |
 |---|---|
-| `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Commands` and `Pipeline` classes |
-| `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `core::PI` |
+| `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Object`, `Buffer`, `VertexArray`, `Commands`, `Pipeline` and `Context` classes |
+| `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `core::pi` |
 | `platforms`, `physics`, `resources` | Placeholders for later, not built yet |
 
 The modules are header-only libraries, each with its own precompiled header for the standard library. The engine is

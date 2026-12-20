@@ -1,5 +1,6 @@
 #include "showcase.hpp"
 
+#include "logger.hpp"
 #include "utf8.hpp"
 
 namespace
@@ -16,7 +17,7 @@ Showcase::Showcase(const std::filesystem::path& app_directory, const bool playin
     {
         m_timeline.emplace(m_path);
 
-        std::println("Playing the showcase {}: {} keys over {:g} seconds{}", Utf8::from_path(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
+        Logger::info("Playing the showcase {}: {} keys over {:g} seconds{}", Utf8::from_path(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
     }
 }
 
@@ -52,13 +53,17 @@ void Showcase::record(const Camera& camera) const
     {
         const std::chrono::duration<float> time = CameraTimeline::record(m_source_path, camera, RECORDED_KEY_GAP);
 
-        std::filesystem::create_directories(m_path.parent_path());
+        if (m_path.has_parent_path())
+        {
+            std::filesystem::create_directories(m_path.parent_path());
+        }
+
         std::filesystem::copy_file(m_source_path, m_path, std::filesystem::copy_options::overwrite_existing);
 
-        std::println("Recorded a showcase key at {:g} seconds in {}", time.count(), Utf8::from_path(m_source_path));
+        Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), Utf8::from_path(m_source_path));
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "Couldn't record a showcase key: {}", exception.what());
+        Logger::error("Couldn't record a showcase key: {}", exception.what());
     }
 }

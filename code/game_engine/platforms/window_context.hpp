@@ -5,7 +5,8 @@
 namespace platform
 {
     // An OpenGL core profile context for a window, with multisampling, and optionally a debug context. It is made
-    // current on creation.
+    // current on creation, with vertical sync on, so swap_buffers() waits for the screen's next refresh and frames
+    // come no faster than the screen shows them, unless the driver's own settings say otherwise.
     class WindowContext
     {
     public:
@@ -35,6 +36,10 @@ namespace platform
 
         static void  set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples);
         static HGLRC create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version, bool debug);
+
+        // Sets the current context's swap interval, or says why it can't. Without it, the game is left to the
+        // driver's own setting.
+        static void turn_on_vsync();
 
         HWND  m_window         { };
         HDC   m_device_context { };

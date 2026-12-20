@@ -1,5 +1,7 @@
 #include "audio.hpp"
 
+#include "logger.hpp"
+
 #include "core/constants.hpp"
 
 namespace
@@ -11,6 +13,9 @@ namespace
     // mix is cut at full scale anyway. A sound's volume times its group's and the overall one, and the pan's
     // boost, then stay far from overflowing a float, which would make silence times infinity: not a number.
     constexpr float LOUDEST_VOLUME = 16.0f;
+
+    // How long a stopped voice takes to fade out. Long enough not to click, short enough to sound like a stop.
+    constexpr std::chrono::duration<double> STOP_FADE_TIME { 0.005 };
 }
 
 Audio::Audio(const settings& settings)
@@ -23,11 +28,11 @@ Audio::Audio(const settings& settings)
 
         m_sample_rate = m_device->sample_rate();
 
-        std::println("Playing audio at {} Hz", m_sample_rate);
+        Logger::info("Playing audio at {} Hz", m_sample_rate);
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "{}, so there will be no sound", exception.what());
+        Logger::error("{}, so there will be no sound", exception.what());
     }
 }
 
@@ -45,7 +50,7 @@ sound_handle Audio::play(const Sound& sound, const play_settings& settings)
 {
     const std::shared_ptr<const Sound::samples>& samples = sound.data();
 
-    // Once the output is lost, such as headphones unplugged, nothing would play it.
+    // Once the sound has stopped for good, nothing would play it.
     if (!available() || samples->values.empty())
     {
         return { };
@@ -105,9 +110,10 @@ void Audio::play_music(const Music& music, const music_settings& settings)
     {
         .decoder = std::move(decoder),
         .downmix = StereoDownmix::vorbis(channels),
-        .step    = step,
-        .volume  = checked_volume(settings.volume),
-        .loop    = settings.loop
+        .step          = step,
+        .volume        = checked_volume(settings.volume),
+        .played_volume = checked_volume(settings.volume),
+        .loop          = settings.loop
     };
 
     const std::scoped_lock lock { m_mutex };
@@ -128,11 +134,19 @@ void Audio::stop_music()
     m_music_playing = false;
 }
 
+void Audio::set_music_track_volume(const float volume)
+{
+    const std::scoped_lock lock { m_mutex };
+
+    send(change_music_volume { checked_volume(volume) });
+}
+
 bool Audio::music_playing() const
 {
     const std::scoped_lock lock { m_mutex };
 
-    // Music that was playing when the output was lost is never played to its end, which would clear the flag.
+    // Music that was playing when the sound stopped for good is never played to its end, which would clear the
+    // flag.
     return m_music_playing && available();
 }
 
@@ -255,12 +269,24 @@ void Audio::render(const std::span<float> output)
         {
             m_music.reset();
         }
+
+        for (music_voice& music : m_fading_music)
+        {
+            if (!mix_music(music, music_mix))
+            {
+                music.decoder = nullptr;
+            }
+        }
+
+        // Faded out, or ended while fading.
+        std::erase_if(m_fading_music, [](const music_voice& music) { return music.decoder == nullptr; });
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "The music stopped, since decoding it failed: {}", exception.what());
+        Logger::error("The music stopped, since decoding it failed: {}", exception.what());
 
         m_music.reset();
+        m_fading_music.clear();
         std::ranges::fill(music_mix, 0.0f);
     }
 
@@ -316,15 +342,37 @@ void Audio::carry_out(std::vector<command>& commands)
         }
         else if (const stop_voice* const stopped = std::get_if<stop_voice>(&command))
         {
-            std::erase_if(m_voices, [stopped](const voice& voice) { return voice.id == stopped->id; });
+            for (voice& voice : m_voices)
+            {
+                if (voice.id == stopped->id)
+                {
+                    start_fade(voice.fade);
+                }
+            }
         }
         else if (std::holds_alternative<stop_all_voices>(command))
         {
-            m_voices.clear();
+            for (voice& voice : m_voices)
+            {
+                start_fade(voice.fade);
+            }
         }
         else if (change_music* const changed = std::get_if<change_music>(&command))
         {
+            if (m_music)
+            {
+                start_fade(m_music->fade);
+                m_fading_music.push_back(std::move(*m_music));
+            }
+
             m_music = std::move(changed->music);
+        }
+        else if (const change_music_volume* const changed_volume = std::get_if<change_music_volume>(&command))
+        {
+            if (m_music)
+            {
+                m_music->volume = changed_volume->volume;
+            }
         }
     }
 
@@ -340,6 +388,14 @@ void Audio::mix_voice(voice& voice, const std::span<float> output) const
 
     for (std::size_t frame = 0; frame < output.size() / 2; ++frame)
     {
+        const std::optional<float> fade = next_fade_volume(voice.fade);
+
+        if (!fade)
+        {
+            voice.samples = nullptr;
+            return;
+        }
+
         if (voice.position >= static_cast<double>(frames))
         {
             if (!voice.loop)
@@ -364,8 +420,8 @@ void Audio::mix_voice(voice& voice, const std::span<float> output) const
         const float left  = std::lerp(sample(index, 0), sample(next, 0), amount);
         const float right = std::lerp(sample(index, 1), sample(next, 1), amount);
 
-        output[frame * 2]     += left * voice.left;
-        output[frame * 2 + 1] += right * voice.right;
+        output[frame * 2]     += left * voice.left * *fade;
+        output[frame * 2 + 1] += right * voice.right * *fade;
 
         voice.position += voice.step;
     }
@@ -376,8 +432,22 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
     const auto        channels = static_cast<std::size_t>(music.downmix.output_channels());
     const std::size_t right    = std::min<std::size_t>(1, channels - 1);
 
-    for (std::size_t frame = 0; frame < output.size() / 2; ++frame)
+    // From the volume the last buffer ended at to the one asked for, over this buffer, so a change doesn't click.
+    const float       volume_from = music.played_volume;
+    const float       volume_to   = music.volume;
+    const std::size_t frames      = output.size() / 2;
+
+    music.played_volume = volume_to;
+
+    for (std::size_t frame = 0; frame < frames; ++frame)
     {
+        const std::optional<float> fade = next_fade_volume(music.fade);
+
+        if (!fade)
+        {
+            return false;
+        }
+
         // Decodes until the frame after this one is there too.
         bool restarted = false;
 
@@ -405,9 +475,10 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
         const auto  index  = static_cast<std::size_t>(music.position);
         const auto  amount = static_cast<float>(music.position - static_cast<double>(index));
         const auto& values = music.frames;
+        const float volume = std::lerp(volume_from, volume_to, static_cast<float>(frame + 1) / static_cast<float>(frames)) * *fade;
 
-        output[frame * 2]     += std::lerp(values[index * channels], values[(index + 1) * channels], amount) * music.volume;
-        output[frame * 2 + 1] += std::lerp(values[index * channels + right], values[(index + 1) * channels + right], amount) * music.volume;
+        output[frame * 2]     += std::lerp(values[index * channels], values[(index + 1) * channels], amount) * volume;
+        output[frame * 2 + 1] += std::lerp(values[index * channels + right], values[(index + 1) * channels + right], amount) * volume;
 
         music.position += music.step;
     }
@@ -424,12 +495,49 @@ bool Audio::mix_music(music_voice& music, const std::span<float> output) const
     return true;
 }
 
+void Audio::start_fade(stop_fade& fade) const
+{
+    if (fade.stopping)
+    {
+        return;
+    }
+
+    fade.stopping    = true;
+    fade.frames_left = fade_frames();
+}
+
+std::optional<float> Audio::next_fade_volume(stop_fade& fade) const
+{
+    if (!fade.stopping)
+    {
+        return 1.0f;
+    }
+
+    if (fade.frames_left == 0)
+    {
+        return std::nullopt;
+    }
+
+    // From just under 1 down to 1 / frames, the step before silence.
+    const float volume = static_cast<float>(fade.frames_left) / static_cast<float>(fade_frames() + 1);
+
+    --fade.frames_left;
+
+    return volume;
+}
+
+std::size_t Audio::fade_frames() const
+{
+    return std::max<std::size_t>(1, static_cast<std::size_t>(std::lround(STOP_FADE_TIME.count() * m_sample_rate)));
+}
+
 std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
 {
     // An equal-power pan: a quarter circle from the left to the right. A pan that isn't a number is the middle.
+    // Each side is at most the volume, at its end, so panning never makes a sound louder than it was asked to be.
     const float angle = ((std::isnan(pan) ? 0.0f : std::clamp(pan, -1.0f, 1.0f)) + 1.0f) * core::pi / 4.0f;
 
-    return { volume * std::cos(angle) * std::numbers::sqrt2_v<float>, volume * std::sin(angle) * std::numbers::sqrt2_v<float> };
+    return { volume * std::cos(angle), volume * std::sin(angle) };
 }
 
 float Audio::checked_volume(const float volume)

@@ -22,7 +22,7 @@ Checkbox::Checkbox(const settings& settings, const style& style)
 
     if (style.font != nullptr)
     {
-        m_label.emplace(*style.font, settings.label);
+        m_label.emplace(*style.font, settings.label, text_alignment::left);
     }
 }
 

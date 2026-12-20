@@ -28,6 +28,13 @@ namespace platform
 
         void request_close();
 
+        // While the title bar is dragged or the window's edge is, Windows runs its own loop for it, and process()
+        // doesn't return until the mouse button is let go. Meanwhile, frame is called about 64 times a second to
+        // draw a frame, with the input since the frame before, so the app keeps moving and the window's new area
+        // is drawn. frame must not call process(). If frame throws, the drag ends and process() throws it. An
+        // empty frame turns this off.
+        void set_frame_while_moving(std::function<void()> frame);
+
         // Whether the window is the one the user is working in: false after Alt+Tab or a click on another app's
         // window, until it is chosen again.
         [[nodiscard]] bool active() const;
@@ -50,8 +57,14 @@ namespace platform
         // Handles messages as they come until the time, or until the window becomes active or is asked to close.
         void wait_while_inactive(std::chrono::steady_clock::time_point until);
 
+        // Calls the frame set for while the window is moved or resized, keeping what it throws for process().
+        void draw_frame_while_moving();
+
         void press_mouse_button(MouseButton button);
         void release_mouse_button(MouseButton button);
+
+        // Asks Windows for a WM_MOUSELEAVE when the mouse leaves the window, unless it is asked already.
+        void track_mouse_leaving();
 
         const Window& m_window;
         HWND          m_handle          { };
@@ -60,6 +73,12 @@ namespace platform
         bool          m_active          { };
         int           m_width           { };
         int           m_height          { };
+
+        // Whether a WM_MOUSELEAVE is asked for. Windows forgets the request once it sends one.
+        bool m_tracking_mouse_leave { };
+
+        std::function<void()> m_frame_while_moving;
+        std::exception_ptr    m_frame_error;
 
         // When process() last returned, which the next one waits from while the window isn't active.
         std::chrono::steady_clock::time_point m_processed;

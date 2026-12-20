@@ -13,8 +13,8 @@
 //
 // Text is gathered over the frame with add() and drawn all at once by draw(), in one draw call for each font,
 // since each glyph's color is in its vertices. The glyphs come from TextLayouts, laid out once, so adding text is
-// only copying its quads to where it goes. When everything added is the same as at the last draw, nothing is
-// uploaded either.
+// only copying its quads to where it goes. A frame can draw more than once, such as for a menu over other text;
+// when a draw has the same text as the same draw of the last frame, nothing is uploaded either.
 class TextRenderer
 {
 public:
@@ -35,6 +35,9 @@ public:
     // rounded to whole pixels of the window so the glyphs stay sharp. color is in linear color, like the lit shader's. The layout's
     // font must still be there at draw(). Text added later is drawn over text added earlier.
     void add(const TextLayout& layout, const core::vec2& position, const core::rgb& color);
+
+    // Call it at the start of each frame, before the first draw().
+    void begin_frame();
 
     // Draws all the text added since the last draw, in the order it was added, and starts over.
     void draw();

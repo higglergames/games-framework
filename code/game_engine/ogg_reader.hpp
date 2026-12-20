@@ -43,6 +43,9 @@ private:
     bool                      m_page_last     { };
     bool                      m_has_page      { };
 
+    // Just past the segment that ends the page's last packet, which the page's granule and last flag are for.
+    std::size_t m_last_packet_end { };
+
     // The stream being read, by its serial number, set by the first page.
     std::optional<std::uint32_t> m_serial;
 };

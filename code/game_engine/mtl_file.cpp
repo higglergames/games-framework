@@ -36,12 +36,21 @@ namespace
             {
                 const auto [found, added] = m_materials.try_emplace(std::string { trim(line) });
 
-                if (!added)
+                // The first is kept, and the second's properties go into one that is thrown away, so the rest
+                // of the file is still read.
+                if (added)
                 {
-                    fail(std::format("The material '{}' is defined twice", found->first));
+                    m_current = &found->second;
+                }
+                else
+                {
+                    warn(std::format("The material '{}' is defined twice, so the first is used", found->first));
+
+                    m_ignored = { };
+                    m_current = &m_ignored;
                 }
 
-                m_current = &found->second;
+                m_current_has_dissolve = false;
             }
             else if (keyword == "Kd")
             {
@@ -59,12 +68,19 @@ namespace
             }
             else if (keyword == "d")
             {
-                current().opacity = take_fraction(line);
+                current().opacity      = take_fraction(line);
+                m_current_has_dissolve = true;
             }
             else if (keyword == "Tr")
             {
-                // Transparency, which some exporters write instead of d: how much shows through.
-                current().opacity = 1.0f - take_fraction(line);
+                // Transparency, which some exporters write instead of d: how much shows through. Others write
+                // both, some with Tr meaning the same as d, so a material's d wins, before or after its Tr.
+                const float transparency = take_fraction(line);
+
+                if (!m_current_has_dissolve)
+                {
+                    current().opacity = 1.0f - transparency;
+                }
             }
 
             // Anything else (Ka, Ke, Ni, illum, map_Kd, ...) isn't used yet.
@@ -113,6 +129,12 @@ namespace
         // Pointers into an unordered_map stay valid when more materials are added.
         std::unordered_map<std::string, material> m_materials;
         material*                                 m_current { };
+
+        // Where the properties of a material defined a second time go.
+        material m_ignored;
+
+        // Whether the current material has a d, which then wins over its Tr.
+        bool m_current_has_dissolve { };
     };
 }
 

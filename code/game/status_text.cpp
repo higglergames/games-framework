@@ -20,8 +20,8 @@ StatusText::StatusText(const FontAtlas* font)
 {
     if (font != nullptr)
     {
-        m_status.emplace(*font, "");
-        m_label.emplace(*font, "");
+        m_status.emplace(*font, "", text_alignment::left);
+        m_label.emplace(*font, "", text_alignment::left);
     }
 }
 

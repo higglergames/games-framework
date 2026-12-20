@@ -3,6 +3,15 @@
 #include "font_atlas.hpp"
 #include "core/vec2.hpp"
 
+// Where text goes across its control when the control is wider than the text, and where each line goes across
+// the text when its lines are of different widths.
+enum class text_alignment
+{
+    left,
+    centre,
+    right
+};
+
 // A piece of text laid out in a font: where each glyph's quad goes and which part of the atlas it shows. It is
 // worked out once, and again only when the text changes, so text that stays the same costs nothing to lay out
 // each frame. TextRenderer draws it anywhere on the screen.
@@ -21,8 +30,9 @@ public:
         core::vec2 texture_maximum { };
     };
 
-    // UTF-8 text, where \n starts a new line. The font must outlive the layout.
-    TextLayout(const FontAtlas& font, std::string_view text);
+    // UTF-8 text, where \n starts a new line, each line aligned across the widest one. \r is left out, so Windows
+    // line endings work, and \t moves on to the next tab stop, every 4 spaces. The font must outlive the layout.
+    TextLayout(const FontAtlas& font, std::string_view text, text_alignment alignment);
 
     // Lays the text out again if it differs from the current one.
     void set_text(std::string_view text);
@@ -47,6 +57,8 @@ private:
     const FontAtlas& m_font;
 
     std::string m_text;
+
+    text_alignment m_alignment;
 
     // Laid out when the text changes, or the font: so also from size() and quads(), which are const.
     mutable core::vec2              m_size { };

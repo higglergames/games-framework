@@ -18,11 +18,12 @@ public:
     [[nodiscard]] int sample_rate() const;
 
     // Decodes the next packet, adding its samples to the end of samples, one frame of all the channels after
-    // another, from -1 to 1. Returns how many frames it added, which can be 0, or nothing at the end of the
-    // stream. A damaged packet doesn't fail. One that isn't audio, or names a mode the file lacks, is skipped: it
-    // adds nothing, and the next packet joins the one before it. One cut short is decoded as far as it goes, as
-    // the specification asks: a channel whose floor is cut off is silent for that packet, and the residue past the
-    // end is zero.
+    // another, from -1 to 1. Returns how many frames it added, which can be 0, or nothing at the end of the stream.
+    // The first call decodes the whole first audio page, to leave out the samples before the stream's start, as its
+    // granule gives it, the way libvorbisfile does. A damaged packet doesn't fail. One that isn't audio, or names a
+    // mode the file lacks, is skipped: it adds nothing, and the next packet joins the one before it. One cut short
+    // is decoded as far as it goes, as the specification asks: a channel whose floor is cut off is silent for that
+    // packet, and the residue past the end is zero.
     [[nodiscard]] std::optional<std::size_t> decode(std::vector<float>& samples);
 
     // Goes back to the start of the audio, as if just made.
@@ -140,6 +141,12 @@ private:
     [[nodiscard]] residue_setup read_residue(BitReader& reader) const;
     [[nodiscard]] mapping_setup read_mapping(BitReader& reader) const;
 
+    // decode() for the packets of the first audio page, which places the stream's start.
+    [[nodiscard]] std::optional<std::size_t> decode_first_page(std::vector<float>& samples);
+
+    // Decodes a packet and adds the frames it completes to samples, as decode() describes. Returns how many.
+    [[nodiscard]] std::size_t decode_packet(const OggReader::packet& packet, std::vector<float>& samples);
+
     // Decodes an audio packet into m_current, windowed. Returns its block size, or 0 if it can't be decoded.
     [[nodiscard]] std::size_t decode_block(std::span<const std::byte> packet);
 
@@ -184,6 +191,8 @@ private:
     std::vector<std::vector<float>> m_previous;
     std::size_t                     m_previous_size { };
 
-    // Frames given so far, to cut the last packet at the stream's length.
-    std::int64_t m_frames_given { };
+    // The stream's position after the frames given so far, in the granule's terms, to cut the last packet at the
+    // stream's end, and whether the start has been placed yet.
+    std::int64_t m_position     { };
+    bool         m_start_placed { };
 };

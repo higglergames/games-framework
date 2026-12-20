@@ -65,7 +65,9 @@ std::optional<OggReader::packet> OggReader::next()
 
         if (size < CONTINUED_SEGMENT)
         {
-            if (m_segment == m_segments.size())
+            // The granule is the last packet's that ends on the page, which isn't the page's last segment when
+            // the next packet starts on this page and goes on into the next.
+            if (m_segment == m_last_packet_end)
             {
                 result.granule = m_page_granule;
                 result.last    = m_page_last;
@@ -135,6 +137,11 @@ bool OggReader::read_page()
         {
             continue;
         }
+
+        // Past the last segment that ends a packet, or 0 if none does, as on a page in the middle of a long one.
+        const auto last_end = std::ranges::find_if(segments.rbegin(), segments.rend(), [](const std::uint8_t size) { return size < CONTINUED_SEGMENT; });
+
+        m_last_packet_end = static_cast<std::size_t>(segments.rend() - last_end);
 
         m_segments     = std::move(segments);
         m_segment      = 0;

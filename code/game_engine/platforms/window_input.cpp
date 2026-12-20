@@ -156,6 +156,11 @@ namespace platform
         m_has_mouse_position = true;
     }
 
+    void WindowInput::forget_mouse_position()
+    {
+        m_has_mouse_position = false;
+    }
+
     void WindowInput::turn_wheel(const float notches)
     {
         m_wheel_delta += notches;
@@ -186,6 +191,7 @@ namespace platform
     {
         m_keys_down.fill(false);
         cancel_mouse_buttons();
+        forget_mouse_position();
 
         m_focus_lost = true;
     }

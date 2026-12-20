@@ -5,14 +5,6 @@
 #include "text_layout.hpp"
 #include "core/rgb.hpp"
 
-// Where text goes across its control when the control is wider than the text.
-enum class text_alignment
-{
-    left,
-    centre,
-    right
-};
-
 // A control that shows text, on one line or more.
 class Label final : public Control
 {

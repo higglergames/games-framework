@@ -7,12 +7,15 @@
 // A Wavefront OBJ model, read into its objects, each with one Geometry per material. Throws with the file name
 // and line number if the file is malformed.
 //
-// It reads positions (v), normals (vn) and faces (f) in any of the forms v, v/vt, v//vn and v/vt/vn, with
-// positive or negative (counted back from the end) indices. Faces with more than 3 corners are split into
-// triangles, which works for convex faces. If corners have no normal, smooth normals are made from the object's
-// faces around them, whatever their material. o starts a new object. usemtl picks the material for the faces that follow, also in the objects
-// after it, and mtllib names the MTL files that hold the materials. Texture coordinates and groups are skipped
-// for now.
+// It reads positions (v), normals (vn) and faces (f) in any of the forms v, v/vt, v//vn and v/vt/vn, with positive
+// or negative (counted back from the end) indices. Faces with more than 3 corners are split into triangles, which
+// works for convex faces. If corners have no normal, they are made from the object's faces around them, whatever
+// their material: smooth across the faces of the same smoothing group (s and a number), or flat for faces after s
+// off or s 0. A file without s smooths all its faces together. A corner whose faces' normals cancel out gets one of
+// theirs, and one whose faces all have no area points up. o starts a new object. usemtl picks the material for the
+// faces that follow, also in the objects after it, and mtllib names the MTL files that hold the materials: one or
+// more, apart by spaces, or one whose name has spaces if that file is there. Texture coordinates and groups are
+// skipped for now.
 class ObjFile
 {
 public:

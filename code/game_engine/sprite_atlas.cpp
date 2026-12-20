@@ -1,11 +1,14 @@
 #include "sprite_atlas.hpp"
 
+#include "binary_file.hpp"
 #include "fingerprint.hpp"
 #include "line_parser.hpp"
+#include "logger.hpp"
 #include "png_file.hpp"
 #include "rectangle_packer.hpp"
 #include "text_file.hpp"
 #include "utf8.hpp"
+#include "platforms/file_replacer.hpp"
 
 namespace
 {
@@ -109,6 +112,9 @@ namespace
         {
             std::string version;
             std::string sources_fingerprint;
+
+            // Empty in a text file from before it was added, which then compares by sources.
+            std::string files_fingerprint;
             int         width  { };
             int         height { };
 
@@ -150,6 +156,10 @@ namespace
             else if (keyword == "sources")
             {
                 m_result.sources_fingerprint = std::string { take_word(line) };
+            }
+            else if (keyword == "files")
+            {
+                m_result.files_fingerprint = std::string { take_word(line) };
             }
             else if (keyword == "size")
             {
@@ -274,7 +284,8 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
             throw std::runtime_error(std::format("The sprite '{}' can't be in an atlas: its name has a # or a line feed, or starts or ends with a space", name));
         }
 
-        sources.push_back({ .name = std::move(name), .file = BinaryFile { entry.path() } });
+        // The size and time come with the folder's listing, so the file isn't opened.
+        sources.push_back({ .name = std::move(name), .path = entry.path(), .size = entry.file_size(), .modified = entry.last_write_time().time_since_epoch().count() });
     }
 
     if (sources.empty())
@@ -287,10 +298,24 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
     return sources;
 }
 
-SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path)
+std::string SpriteAtlas::files_fingerprint(const std::span<const source> sources)
 {
-    const std::vector<source> sources = find_sources(images_directory);
+    Fingerprint fingerprint;
 
+    for (const source& source : sources)
+    {
+        fingerprint.add(source.name);
+        fingerprint.add(source.size);
+        fingerprint.add(source.modified);
+    }
+
+    fingerprint.add(PADDING);
+
+    return fingerprint.to_string();
+}
+
+std::string SpriteAtlas::sources_fingerprint(const std::span<const source> sources)
+{
     // Changes whenever an image is added, removed, renamed or changed, or the padding around them does. The
     // largest size only decides whether they fit, and the mipmaps aren't in the cache, so neither is part of it.
     Fingerprint fingerprint;
@@ -298,40 +323,52 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
     for (const source& source : sources)
     {
         fingerprint.add(source.name);
-        fingerprint.add(source.file.content());
+        fingerprint.add(BinaryFile { source.path }.content());
     }
 
     fingerprint.add(PADDING);
 
-    const std::string sources_fingerprint = fingerprint.to_string();
+    return fingerprint.to_string();
+}
+
+SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path)
+{
+    const std::vector<source> sources = find_sources(images_directory);
+
+    fingerprints fingerprints { .files = files_fingerprint(sources), .sources = { } };
 
     try
     {
-        if (std::optional<contents> loaded = load(cache_path, sources_fingerprint))
+        if (std::optional<contents> loaded = load(cache_path, sources, fingerprints))
         {
             return std::move(*loaded);
         }
     }
     catch (const std::runtime_error& error)
     {
-        std::println("{}, so the sprite atlas will be packed again", error.what());
+        Logger::info("{}, so the sprite atlas will be packed again", error.what());
+    }
+
+    if (fingerprints.sources.empty())
+    {
+        fingerprints.sources = sources_fingerprint(sources);
     }
 
     contents packed = pack(sources);
 
     try
     {
-        save(packed, cache_path, sources_fingerprint);
+        save(packed, cache_path, fingerprints);
     }
     catch (const std::runtime_error& error)
     {
-        std::println("Failed to save the sprite atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
+        Logger::info("Failed to save the sprite atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
     }
 
     return packed;
 }
 
-std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::path& cache_path, const std::string_view sources_fingerprint)
+std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::path& cache_path, const std::span<const source> sources, fingerprints& fingerprints)
 {
     if (!std::filesystem::exists(cache_path) || !std::filesystem::exists(text_path(cache_path)))
     {
@@ -340,9 +377,22 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
 
     CacheReader::result cache = CacheReader { TextFile { text_path(cache_path) } }.take_result();
 
-    if (cache.version != std::format("{}", CACHE_VERSION) || cache.sources_fingerprint != sources_fingerprint)
+    if (cache.version != std::format("{}", CACHE_VERSION))
     {
         return std::nullopt;
+    }
+
+    // Only when the names, sizes or times differ are the images read, to see whether they really changed.
+    const bool same_files = cache.files_fingerprint == fingerprints.files;
+
+    if (!same_files)
+    {
+        fingerprints.sources = sources_fingerprint(sources);
+
+        if (cache.sources_fingerprint != fingerprints.sources)
+        {
+            return std::nullopt;
+        }
     }
 
     const PngFile png { BinaryFile { cache_path } };
@@ -374,10 +424,37 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
         fail(std::format("'{}' is listed twice", twice->name));
     }
 
-    return contents { .sprites = std::move(cache.sprites), .image = png.image(), .from_cache = true };
+    // The fingerprints say the images are the same, but not that the text file lists them all: one cut off
+    // part-way, by a crash or a full disk, would pass every other check. Both lists are sorted by name.
+    if (cache.sprites.size() != sources.size())
+    {
+        fail(std::format("it lists {} sprites, but the folder has {} images", cache.sprites.size(), sources.size()));
+    }
+
+    if (const auto [listed, found] = std::ranges::mismatch(cache.sprites, sources, std::ranges::equal_to { }, &sprite::name, &source::name); listed != cache.sprites.end())
+    {
+        fail(std::format("it lists '{}' where the folder has '{}'", listed->name, found->name));
+    }
+
+    contents loaded { .sprites = std::move(cache.sprites), .image = png.image(), .from_cache = true };
+
+    // The images are the same, so the next start can know it from the files alone again.
+    if (!same_files)
+    {
+        try
+        {
+            save_text(loaded, cache_path, fingerprints);
+        }
+        catch (const std::runtime_error& error)
+        {
+            Logger::info("Failed to update the sprite atlas's text file: {}", error.what());
+        }
+    }
+
+    return loaded;
 }
 
-void SpriteAtlas::save(const contents& contents, const std::filesystem::path& cache_path, const std::string_view sources_fingerprint)
+void SpriteAtlas::save(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints)
 {
     if (cache_path.has_parent_path())
     {
@@ -386,20 +463,26 @@ void SpriteAtlas::save(const contents& contents, const std::filesystem::path& ca
 
     PngFile::write(contents.image, cache_path, { });
 
-    std::string text = std::format("version {}\nsources {}\nsize {} {}\n", CACHE_VERSION, sources_fingerprint, contents.image.width(), contents.image.height());
+    save_text(contents, cache_path, fingerprints);
+}
+
+void SpriteAtlas::save_text(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints)
+{
+    std::string text = std::format("version {}\nsources {}\nfiles {}\nsize {} {}\n", CACHE_VERSION, fingerprints.sources, fingerprints.files, contents.image.width(), contents.image.height());
 
     for (const sprite& sprite : contents.sprites)
     {
         text += std::format("sprite {} {} {} {} {}\n", sprite.x, sprite.y, sprite.width, sprite.height, sprite.name);
     }
 
-    std::ofstream file { text_path(cache_path), std::ios::binary };
-
-    file << text;
-
-    if (!file)
+    // As the PNG is, so a crash or a full disk never leaves a text file that stops part-way.
+    try
     {
-        throw std::runtime_error(std::format("Failed to write '{}'", Utf8::from_path(text_path(cache_path))));
+        platform::FileReplacer { text_path(cache_path) }.replace(text);
+    }
+    catch (const std::runtime_error& error)
+    {
+        throw std::runtime_error(std::format("Failed to write '{}': {}", Utf8::from_path(text_path(cache_path)), error.what()));
     }
 }
 
@@ -409,7 +492,7 @@ SpriteAtlas::contents SpriteAtlas::pack(const std::span<const source> sources)
 
     for (const source& source : sources)
     {
-        images.push_back(PngFile { source.file }.image());
+        images.push_back(PngFile { BinaryFile { source.path } }.image());
     }
 
     // Each image with its padding.

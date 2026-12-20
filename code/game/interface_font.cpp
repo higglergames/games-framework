@@ -1,6 +1,7 @@
 #include "interface_font.hpp"
 
 #include "binary_file.hpp"
+#include "logger.hpp"
 #include "utf8.hpp"
 
 namespace
@@ -20,7 +21,7 @@ InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesyste
     }
     else
     {
-        std::println("No font at {}, so there will be no text", Utf8::from_path(m_font_path));
+        Logger::info("No font at {}, so there will be no text", Utf8::from_path(m_font_path));
     }
 }
 
@@ -52,10 +53,10 @@ void InterfaceFont::make(const float display_scale)
 
     if (m_atlas->loaded_from_cache())
     {
-        std::println("Loaded the atlas of font {} from {}", Utf8::from_path(m_font_path), Utf8::from_path(cache_path));
+        Logger::info("Loaded the atlas of font {} from {}", Utf8::from_path(m_font_path), Utf8::from_path(cache_path));
     }
     else
     {
-        std::println("Made the atlas of font {} at a display scale of {:g}", Utf8::from_path(m_font_path), display_scale);
+        Logger::info("Made the atlas of font {} at a display scale of {:g}", Utf8::from_path(m_font_path), display_scale);
     }
 }

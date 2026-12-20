@@ -1,5 +1,7 @@
 #include "gizmo.hpp"
 
+#include "logger.hpp"
+
 #include "mathematics/angles.hpp"
 
 // The world's axes, in the order the handles use them.
@@ -83,16 +85,6 @@ bool Gizmo::update(const platform::WindowInput& input, const std::optional<math:
         return true;
     }
 
-    // Only between drags, so a drag keeps doing what it started doing.
-    if (input.is_key_down(platform::Key::W))
-    {
-        m_mode = GizmoMode::Translate;
-    }
-    else if (input.is_key_down(platform::Key::E))
-    {
-        m_mode = GizmoMode::Rotate;
-    }
-
     m_hovered.reset();
 
     if (mouse_ray)
@@ -172,6 +164,19 @@ std::optional<Gizmo::drag_amount> Gizmo::dragged(const Camera& camera, const Sce
 GizmoMode Gizmo::mode() const
 {
     return m_mode;
+}
+
+void Gizmo::set_mode(const GizmoMode mode)
+{
+    if (!m_drag)
+    {
+        m_mode = mode;
+    }
+}
+
+void Gizmo::forget_hover()
+{
+    m_hovered.reset();
 }
 
 float Gizmo::size(const Camera& camera, const SceneObject& object) const
@@ -418,10 +423,10 @@ void Gizmo::end_drag(const SceneObject& object)
     {
         const math::vec3& position = object.position();
 
-        std::println("Moved {} to ({:.2f}, {:.2f}, {:.2f})", object.name(), position.x, position.y, position.z);
+        Logger::info("Moved {} to ({:.2f}, {:.2f}, {:.2f})", object.name(), position.x, position.y, position.z);
     }
     else
     {
-        std::println("Turned {} by {:.1f} degrees around {}", object.name(), math::radians_to_degrees(finished.angle), AXIS_NAMES[finished.axis]);
+        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), math::radians_to_degrees(finished.angle), AXIS_NAMES[finished.axis]);
     }
 }

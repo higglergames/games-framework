@@ -1,6 +1,7 @@
 #include "game.hpp"
 
 #include "framebuffer.hpp"
+#include "logger.hpp"
 #include "utf8.hpp"
 
 #include "graphics/opengl/context.hpp"
@@ -8,13 +9,35 @@
 
 namespace
 {
-    // The longest step the demo moves on by in one frame. A frame can last seconds, such as while the window is
-    // dragged or resized, and then the demo slows down for that frame rather than jumping, or ending a showcase.
+    // The longest step the demo moves on by in one frame. A frame can last seconds, such as after a debugger's
+    // breakpoint, and then the demo slows down for that frame rather than jumping, or ending a showcase.
     constexpr std::chrono::duration<float> LONGEST_FRAME_STEP { 0.1f };
 
     // The shortest a frame lasts while another app's window is active, about 20 frames a second. The window still
     // shows, so the game draws on, only no faster than anyone needs to see it.
     constexpr std::chrono::milliseconds BACKGROUND_FRAME_TIME { 50 };
+
+    // Has the window's events draw frames while the window is moved or resized, for as long as it lives.
+    class FrameWhileMoving
+    {
+    public:
+        FrameWhileMoving(platform::WindowEvents& events, std::function<void()> frame)
+            : m_events(events)
+        {
+            m_events.set_frame_while_moving(std::move(frame));
+        }
+
+        ~FrameWhileMoving()
+        {
+            m_events.set_frame_while_moving(nullptr);
+        }
+
+        FrameWhileMoving(const FrameWhileMoving&)            = delete;
+        FrameWhileMoving& operator=(const FrameWhileMoving&) = delete;
+
+    private:
+        platform::WindowEvents& m_events;
+    };
 }
 
 Game::Game(const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, const bool showcase)
@@ -39,7 +62,7 @@ Game::Game(const std::filesystem::path& app_directory, const std::filesystem::pa
 {
     auto samples = 0;
     graphics::opengl::Context::get_integer(graphics::opengl::context_state::samples, &samples);
-    std::println("Samples {}", samples);
+    Logger::info("Samples {}", samples);
 
     m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
 }
@@ -90,14 +113,16 @@ OpenGLFunctions Game::load_opengl()
 
     graphics::opengl::Functions::load();
 
-    std::println("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
-    std::println("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
+    Logger::info("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
+    Logger::info("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
 
     return opengl;
 }
 
 bool Game::fade_in_splash()
 {
+    const FrameWhileMoving frames { m_window_manager.events(), [this] { fade_in_frame(); } };
+
     while (m_splash.phase() == SplashPhase::FadingIn)
     {
         if (!m_window_manager.events().process(BACKGROUND_FRAME_TIME))
@@ -105,129 +130,132 @@ bool Game::fade_in_splash()
             return false;
         }
 
-        m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
-        m_splash.update(m_window_manager.input(), next_frame_time(std::chrono::steady_clock::now()));
-
-        draw_splash();
-
-        m_window_manager.context().swap_buffers();
+        fade_in_frame();
     }
 
     return true;
 }
 
+void Game::fade_in_frame()
+{
+    m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
+    m_splash.update(m_window_manager.input(), next_frame_time(std::chrono::steady_clock::now()));
+
+    draw_splash();
+
+    m_window_manager.context().swap_buffers();
+}
+
 void Game::loop(Demo& demo, Audio& audio)
 {
-    const platform::WindowEvents& events = m_window_manager.events();
-
-    // The window size and display scale the demo was last set up for. None yet, so the first frame sets them up.
-    int   applied_width  = 0;
-    int   applied_height = 0;
-    float applied_scale  = 0.0f;
-
-    // The fullscreen the menu's checkbox asked for, which the window switches to at the start of the next frame.
-    std::optional<bool> requested_fullscreen;
+    const FrameWhileMoving frames { m_window_manager.events(), [&] { frame(demo, audio); } };
 
     while (m_window_manager.events().process(BACKGROUND_FRAME_TIME))
     {
-        // Silent while another app's window is active, without changing the volumes the player chose.
-        audio.set_muted(!events.active());
+        frame(demo, audio);
+    }
+}
 
-        // Read once, so everything in the frame agrees on when it is.
-        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-        const std::chrono::duration<float>      elapsed = next_frame_time(now);
+void Game::frame(Demo& demo, Audio& audio)
+{
+    const platform::WindowEvents& events = m_window_manager.events();
+    platform::WindowInput&        input  = m_window_manager.input();
 
-        platform::WindowInput& input = m_window_manager.input();
+    // Silent while another app's window is active, without changing the volumes the player chose.
+    audio.set_muted(!events.active());
 
-        // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games. The Enter of
-        // Alt+Enter is used up, so it doesn't also submit a text field or skip the splash screen.
-        const bool alt_enter = input.is_key_down(platform::Key::Alt) && input.was_key_pressed(platform::Key::Enter);
+    // Read once, so everything in the frame agrees on when it is.
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    const std::chrono::duration<float>      elapsed = next_frame_time(now);
 
-        if (alt_enter)
-        {
-            input.consume_key_press(platform::Key::Enter);
-        }
+    // F11 and Alt+Enter switch between fullscreen and a window, at any time, as in most games. The Enter of
+    // Alt+Enter is used up, so it doesn't also submit a text field or skip the splash screen.
+    const bool alt_enter = input.is_key_down(platform::Key::Alt) && input.was_key_pressed(platform::Key::Enter);
 
-        if (input.was_key_pressed(platform::Key::F11) || alt_enter)
-        {
-            set_fullscreen(demo, audio, !m_window_manager.window().fullscreen());
-        }
-        else if (requested_fullscreen)
-        {
-            set_fullscreen(demo, audio, *requested_fullscreen);
-        }
+    if (alt_enter)
+    {
+        input.consume_key_press(platform::Key::Enter);
+    }
 
-        requested_fullscreen.reset();
+    if (input.was_key_pressed(platform::Key::F11) || alt_enter)
+    {
+        set_fullscreen(demo, audio, !m_window_manager.window().fullscreen());
+    }
+    else if (m_requested_fullscreen)
+    {
+        set_fullscreen(demo, audio, *m_requested_fullscreen);
+    }
 
-        // Escape opens and closes the options menu, unless it is skipping the splash screen or taking the keyboard
-        // away from a text field. The showcase has no menu, so there it quits.
-        if (input.was_key_pressed(platform::Key::Escape) && !m_splash.covers_window() && !demo.has_keyboard())
-        {
-            if (demo.showcase())
-            {
-                m_window_manager.events().request_close();
-                continue;
-            }
+    m_requested_fullscreen.reset();
 
-            demo.toggle_menu();
-        }
-
-        // Against the window's size now, so a switch made above, such as for F11, is set up for in this same frame,
-        // which draws into the window at its new size.
-        if (events.width() != applied_width || events.height() != applied_height || input.display_scale() != applied_scale)
-        {
-            demo.resize(events.width(), events.height(), input.display_scale());
-            m_splash.set_viewport_size(events.width(), events.height());
-
-            applied_width  = events.width();
-            applied_height = events.height();
-            applied_scale  = input.display_scale();
-        }
-
-        // While the splash screen hides the demo, it takes the input, and the demo stands still.
-        if (m_splash.covers_window())
-        {
-            m_splash.update(input, elapsed);
-
-            draw_splash();
-
-            m_window_manager.context().swap_buffers();
-
-            // The demo's frame rate is counted from when it shows.
-            demo.restart_frame_count(now);
-            continue;
-        }
-
-        // Fading out over the demo, which is already running. The splash screen takes the whole time, as the time
-        // spent loading counts towards its minimum.
-        m_splash.update(input, elapsed);
-
-        const Demo::requests asked = demo.update(input, now, std::min(elapsed, LONGEST_FRAME_STEP));
-
-        if (asked.close)
+    // Escape opens and closes the options menu, unless it is skipping the splash screen or taking the keyboard
+    // away from a text field. The showcase has no menu, so there it quits.
+    if (input.was_key_pressed(platform::Key::Escape) && !m_splash.covers_window() && !demo.has_keyboard())
+    {
+        if (demo.showcase())
         {
             m_window_manager.events().request_close();
+            return;
         }
 
-        if (asked.fullscreen)
-        {
-            requested_fullscreen = asked.fullscreen;
-        }
+        demo.toggle_menu();
+    }
 
-        if (asked.menu_closed)
-        {
-            save_settings(audio);
-        }
+    // Against the window's size now, so a switch made above, such as for F11, is set up for in this same frame,
+    // which draws into the window at its new size.
+    if (events.width() != m_applied_width || events.height() != m_applied_height || input.display_scale() != m_applied_scale)
+    {
+        demo.resize(events.width(), events.height(), input.display_scale());
+        m_splash.set_viewport_size(events.width(), events.height());
 
-        demo.draw();
+        m_applied_width  = events.width();
+        m_applied_height = events.height();
+        m_applied_scale  = input.display_scale();
+    }
 
-        if (!m_splash.finished())
-        {
-            draw_splash();
-        }
+    // While the splash screen hides the demo, it takes the input, and the demo stands still.
+    if (m_splash.covers_window())
+    {
+        m_splash.update(input, elapsed);
+
+        draw_splash();
 
         m_window_manager.context().swap_buffers();
+
+        // The demo's frame rate is counted from when it shows.
+        demo.restart_frame_count(now);
+        return;
     }
+
+    // Fading out over the demo, which is already running. The splash screen takes the whole time, as the time
+    // spent loading counts towards its minimum.
+    m_splash.update(input, elapsed);
+
+    const Demo::requests asked = demo.update(input, now, std::min(elapsed, LONGEST_FRAME_STEP));
+
+    if (asked.close)
+    {
+        m_window_manager.events().request_close();
+    }
+
+    if (asked.fullscreen)
+    {
+        m_requested_fullscreen = asked.fullscreen;
+    }
+
+    if (asked.menu_closed)
+    {
+        save_settings(audio);
+    }
+
+    demo.draw();
+
+    if (!m_splash.finished())
+    {
+        draw_splash();
+    }
+
+    m_window_manager.context().swap_buffers();
 }
 
 std::chrono::duration<float> Game::next_frame_time(const std::chrono::steady_clock::time_point now)
@@ -272,7 +300,7 @@ void Game::save_settings(const Audio& audio)
 
     if (m_settings.save())
     {
-        std::println("Saved the settings to {}", Utf8::from_path(m_settings.path()));
+        Logger::info("Saved the settings to {}", Utf8::from_path(m_settings.path()));
     }
 }
 

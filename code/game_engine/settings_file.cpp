@@ -1,5 +1,6 @@
 #include "settings_file.hpp"
 
+#include "logger.hpp"
 #include "text_file.hpp"
 #include "utf8.hpp"
 #include "platforms/file_replacer.hpp"
@@ -51,7 +52,7 @@ SettingsFile::SettingsFile(std::filesystem::path path)
 
         if (value.empty())
         {
-            std::println(stderr, "{}:{}: skipped a setting with no value", Utf8::from_path(m_path), line_number);
+            Logger::error("{}:{}: skipped a setting with no value", Utf8::from_path(m_path), line_number);
             continue;
         }
 
@@ -75,7 +76,7 @@ float SettingsFile::get_float(const std::string_view name, const float fallback)
 
     if (error != std::errc { } || end != text.data() + text.size() || !std::isfinite(value))
     {
-        std::println(stderr, "{}: the setting {} isn't a number: {}", Utf8::from_path(m_path), name, text);
+        Logger::error("{}: the setting {} isn't a number: {}", Utf8::from_path(m_path), name, text);
         return fallback;
     }
 
@@ -103,7 +104,7 @@ bool SettingsFile::get_bool(const std::string_view name, const bool fallback) co
         return false;
     }
 
-    std::println(stderr, "{}: the setting {} isn't true or false: {}", Utf8::from_path(m_path), name, text);
+    Logger::error("{}: the setting {} isn't true or false: {}", Utf8::from_path(m_path), name, text);
     return fallback;
 }
 
@@ -137,7 +138,7 @@ bool SettingsFile::save() const
     }
     catch (const std::exception& exception)
     {
-        std::println(stderr, "Couldn't save the settings to {}: {}", Utf8::from_path(m_path), exception.what());
+        Logger::error("Couldn't save the settings to {}: {}", Utf8::from_path(m_path), exception.what());
         return false;
     }
 

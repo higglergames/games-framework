@@ -258,11 +258,17 @@ void VorbisDecoder::restart()
     m_current.assign(static_cast<std::size_t>(m_channels), std::vector<float>(m_block_sizes[1]));
     m_previous.assign(static_cast<std::size_t>(m_channels), std::vector<float>(m_block_sizes[1]));
     m_previous_size = 0;
-    m_frames_given  = 0;
+    m_position      = 0;
+    m_start_placed  = false;
 }
 
 std::optional<std::size_t> VorbisDecoder::decode(std::vector<float>& samples)
 {
+    if (!m_start_placed)
+    {
+        return decode_first_page(samples);
+    }
+
     const std::optional<OggReader::packet> packet = m_reader.next();
 
     if (!packet)
@@ -270,7 +276,62 @@ std::optional<std::size_t> VorbisDecoder::decode(std::vector<float>& samples)
         return std::nullopt;
     }
 
-    const std::size_t size = decode_block(packet->bytes);
+    return decode_packet(*packet, samples);
+}
+
+std::optional<std::size_t> VorbisDecoder::decode_first_page(std::vector<float>& samples)
+{
+    m_start_placed = true;
+
+    const std::size_t first = samples.size();
+
+    std::size_t frames = 0;
+    bool        any    = false;
+
+    while (const std::optional<OggReader::packet> packet = m_reader.next())
+    {
+        any = true;
+
+        // The last packet's granule is the stream's end instead, which decode_packet() cuts it to, so a stream of
+        // one page starts at its first sample.
+        if (packet->granule && !packet->last)
+        {
+            frames += decode_packet(*packet, samples);
+
+            // The granule is the stream's position after this packet. Fewer than the frames decoded means the
+            // stream starts that many frames in, as an encoder writes it to skip its first samples.
+            const auto skip = static_cast<std::size_t>(std::clamp<std::int64_t>(static_cast<std::int64_t>(frames) - *packet->granule, 0, static_cast<std::int64_t>(frames)));
+
+            const auto start = samples.begin() + static_cast<std::ptrdiff_t>(first);
+
+            samples.erase(start, start + static_cast<std::ptrdiff_t>(skip * static_cast<std::size_t>(m_channels)));
+
+            // From here on in the granule's terms, so the last packet is cut at the right place, also in a stream
+            // that starts later than 0.
+            m_position = *packet->granule;
+
+            return frames - skip;
+        }
+
+        frames += decode_packet(*packet, samples);
+
+        if (packet->last)
+        {
+            break;
+        }
+    }
+
+    if (!any)
+    {
+        return std::nullopt;
+    }
+
+    return frames;
+}
+
+std::size_t VorbisDecoder::decode_packet(const OggReader::packet& packet, std::vector<float>& samples)
+{
+    const std::size_t size = decode_block(packet.bytes);
 
     if (size == 0)
     {
@@ -289,9 +350,9 @@ std::optional<std::size_t> VorbisDecoder::decode(std::vector<float>& samples)
         frames = count;
 
         // The last packet only gives the samples up to the stream's length.
-        if (packet->last && packet->granule)
+        if (packet.last && packet.granule)
         {
-            frames = static_cast<std::size_t>(std::clamp<std::int64_t>(*packet->granule - m_frames_given, 0, static_cast<std::int64_t>(count)));
+            frames = static_cast<std::size_t>(std::clamp<std::int64_t>(*packet.granule - m_position, 0, static_cast<std::int64_t>(count)));
         }
 
         const auto        channels = static_cast<std::size_t>(m_channels);
@@ -318,7 +379,7 @@ std::optional<std::size_t> VorbisDecoder::decode(std::vector<float>& samples)
         }
     }
 
-    m_frames_given += static_cast<std::int64_t>(frames);
+    m_position += static_cast<std::int64_t>(frames);
 
     std::swap(m_previous, m_current);
     m_previous_size = size;
