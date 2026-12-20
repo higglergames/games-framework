@@ -14,7 +14,6 @@ public:
 
     // OpenGL 1.1.
     void                             (APIENTRY *delete_textures)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* textures);
-    void                             (APIENTRY *get_integer_v)(graphics::opengl::GLenum name, graphics::opengl::GLint* values);
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
     void                             (APIENTRY *pixel_store_i)(graphics::opengl::GLenum name, graphics::opengl::GLint value);
 

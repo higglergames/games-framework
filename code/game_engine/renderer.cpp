@@ -1,10 +1,9 @@
 #include "renderer.hpp"
 
-Renderer::Renderer(const OpenGLFunctions& opengl)
-    : m_opengl(opengl)
-    , m_camera_buffer(ShaderBindings::CAMERA_BLOCK)
+Renderer::Renderer()
+    : m_camera_buffer(ShaderBindings::CAMERA_BLOCK)
     , m_light_buffer(ShaderBindings::LIGHT_BLOCK)
-    , m_draw_blocks(opengl, ShaderBindings::MODEL_BLOCK, ShaderBindings::MATERIAL_BLOCK)
+    , m_draw_blocks(ShaderBindings::MODEL_BLOCK, ShaderBindings::MATERIAL_BLOCK)
     , m_instances(ShaderBindings::INSTANCE_STORAGE)
 {
 }
@@ -39,15 +38,6 @@ void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4
     draw(mesh, material, { .model = model, .normal_matrix = model.normal_matrix() });
 }
 
-void Renderer::draw(const Mesh& mesh, const material& material, const model_block& placement)
-{
-    m_draw_blocks.set(placement, block_of(material));
-
-    mesh.vertex_array().bind();
-
-    graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, 0, mesh.index_count());
-}
-
 void Renderer::draw_instanced(const Mesh& mesh, const material& material, const std::span<const instance> instances)
 {
     if (instances.empty())
@@ -63,25 +53,6 @@ void Renderer::draw_instanced(const Mesh& mesh, const material& material, const 
     mesh.vertex_array().bind();
 
     graphics::opengl::Commands::draw_elements_instanced(graphics::opengl::command_primitive::triangles, 0, mesh.index_count(), static_cast<graphics::opengl::GLuint>(first), static_cast<graphics::opengl::GLsize>(instances.size()));
-}
-
-Renderer::material_block Renderer::block_of(const material& material)
-{
-    return { .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular, .opacity = material.opacity };
-}
-
-void Renderer::draw(const SceneObject& object, const bool see_through)
-{
-    const math::mat4 transform = object.transform();
-    const model_block placement { .model = transform, .normal_matrix = transform.normal_matrix() };
-
-    for (const Model::part& part : object.parts())
-    {
-        if (part.surface.is_see_through() == see_through)
-        {
-            draw(part.mesh, part.surface, placement);
-        }
-    }
 }
 
 void Renderer::draw_solid(const Scene& scene)
@@ -127,4 +98,32 @@ void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_prim
     mesh.vertex_array().bind();
 
     graphics::opengl::Commands::draw_elements(primitive, 0, mesh.index_count());
+}
+
+void Renderer::draw(const Mesh& mesh, const material& material, const model_block& placement)
+{
+    m_draw_blocks.set(placement, block_of(material));
+
+    mesh.vertex_array().bind();
+
+    graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, 0, mesh.index_count());
+}
+
+void Renderer::draw(const SceneObject& object, const bool see_through)
+{
+    const math::mat4 transform = object.transform();
+    const model_block placement { .model = transform, .normal_matrix = transform.normal_matrix() };
+
+    for (const Model::part& part : object.parts())
+    {
+        if (part.surface.is_see_through() == see_through)
+        {
+            draw(part.mesh, part.surface, placement);
+        }
+    }
+}
+
+Renderer::material_block Renderer::block_of(const material& material)
+{
+    return { .diffuse = material.diffuse, .shininess = material.shininess, .specular = material.specular, .opacity = material.opacity };
 }

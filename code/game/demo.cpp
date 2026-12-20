@@ -56,7 +56,6 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     }
     , m_showcase(app_directory, showcase)
     , m_status_text(m_font.atlas())
-    , m_renderer(opengl)
     , m_text_renderer({ })
     , m_sprite_renderer({ })
     , m_camera

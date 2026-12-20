@@ -2,6 +2,8 @@
 
 #include "framebuffer.hpp"
 #include "utf8.hpp"
+
+#include "graphics/opengl/context.hpp"
 #include "graphics/opengl/functions.hpp"
 
 namespace
@@ -36,7 +38,7 @@ Game::Game(const std::filesystem::path& app_directory, const std::filesystem::pa
     , m_splash(m_opengl, app_directory / "splash" / "logo.png", { })
 {
     auto samples = 0;
-    m_opengl.get_integer_v(graphics::opengl::GL_SAMPLES, &samples);
+    graphics::opengl::Context::get_integer(graphics::opengl::context_state::samples, &samples);
     std::println("Samples {}", samples);
 
     m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
@@ -132,8 +134,8 @@ void Game::loop(Demo& demo, Audio& audio)
         audio.set_muted(!events.active());
 
         // Read once, so everything in the frame agrees on when it is.
-        const std::chrono::steady_clock::time_point now     = std::chrono::steady_clock::now();
-        const std::chrono::duration<float>          elapsed = next_frame_time(now);
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        const std::chrono::duration<float>      elapsed = next_frame_time(now);
 
         platform::WindowInput& input = m_window_manager.input();
 

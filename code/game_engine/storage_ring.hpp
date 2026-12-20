@@ -1,7 +1,5 @@
 #pragma once
 
-#include "opengl_functions.hpp"
-
 #include "graphics/opengl/buffer.hpp"
 
 // A shader storage buffer of Elements written anew each frame, such as the placements of everything drawn

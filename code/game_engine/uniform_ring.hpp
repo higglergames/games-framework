@@ -1,9 +1,9 @@
 #pragma once
 
-#include "opengl_functions.hpp"
 #include "shader_bindings.hpp"
 
 #include "graphics/opengl/buffer.hpp"
+#include "graphics/opengl/context.hpp"
 
 // Two uniform blocks that change with every draw, such as an object's placement and its material. Each draw's pair
 // goes to a slot of its own in one buffer, which is then attached to the two binding points with
@@ -19,14 +19,13 @@ class UniformRing
     static_assert(std::is_trivially_copyable_v<First> && std::is_trivially_copyable_v<Second>, "uniform blocks must be trivially copyable");
 
 public:
-    UniformRing(const OpenGLFunctions& opengl, const graphics::opengl::GLuint first_binding, const graphics::opengl::GLuint second_binding)
-        : m_opengl(opengl)
-        , m_first_claim(first_binding)
+    UniformRing(const graphics::opengl::GLuint first_binding, const graphics::opengl::GLuint second_binding)
+        : m_first_claim(first_binding)
         , m_second_claim(second_binding)
     {
         // INFO each range's offset has to be a multiple of this, which the driver chooses: often 256, or 16.
-        graphics::opengl::GLint alignment = 0;
-        m_opengl.get_integer_v(graphics::opengl::GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &alignment);
+        auto alignment = 0;
+        graphics::opengl::Context::get_integer(graphics::opengl::context_state::uniform_buffer_offset_alignment, &alignment);
 
         const auto step = static_cast<std::size_t>(std::max(alignment, 1));
 
@@ -105,8 +104,6 @@ private:
     {
         m_buffer.bind_range(graphics::opengl::buffer_target::uniform, binding, offset, size);
     }
-
-    const OpenGLFunctions& m_opengl;
 
     // Claimed before the buffer is made and freed after it is deleted.
     UniformBlockClaim m_first_claim;

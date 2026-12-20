@@ -35,7 +35,6 @@ namespace
 OpenGLFunctions::OpenGLFunctions()
 {
     load(delete_textures, "glDeleteTextures");
-    load(get_integer_v,   "glGetIntegerv");
     load(get_string,      "glGetString");
     load(pixel_store_i,   "glPixelStorei");
 

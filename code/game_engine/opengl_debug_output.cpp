@@ -1,12 +1,13 @@
 #include "opengl_debug_output.hpp"
 
-#include "graphics/opengl/pipeline_functions.hpp"
+#include "graphics/opengl/context.hpp"
+#include "graphics/opengl/pipeline.hpp"
 
 OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     : m_opengl(opengl)
 {
-    graphics::opengl::GLint context_flags = 0;
-    m_opengl.get_integer_v(graphics::opengl::GL_CONTEXT_FLAGS, &context_flags);
+    auto context_flags = 0;
+    graphics::opengl::Context::get_integer(graphics::opengl::context_state::context_flags, &context_flags);
 
     m_enabled = (context_flags & graphics::opengl::GL_CONTEXT_FLAG_DEBUG_BIT) != 0;
 
@@ -15,13 +16,11 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
         return;
     }
 
-    // Synchronous, so the callback runs on this thread inside the call at fault, rather than later on a driver thread.
-    graphics::opengl::glEnable(graphics::opengl::GL_DEBUG_OUTPUT);
-    graphics::opengl::glEnable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
+    graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::debug_output);
+    graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::debug_output_synchronous);
 
     m_opengl.debug_message_callback(&on_message, nullptr);
 
-    // Notifications are the driver describing what it did, such as where it put a buffer, not mistakes.
     m_opengl.debug_message_control(graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, graphics::opengl::GL_FALSE);
 
     std::println("OpenGL debug output is on");
@@ -36,8 +35,8 @@ OpenGLDebugOutput::~OpenGLDebugOutput()
 
     m_opengl.debug_message_callback(nullptr, nullptr);
 
-    graphics::opengl::glDisable(graphics::opengl::GL_DEBUG_OUTPUT_SYNCHRONOUS);
-    graphics::opengl::glDisable(graphics::opengl::GL_DEBUG_OUTPUT);
+    graphics::opengl::Pipeline::disable(graphics::opengl::pipeline_option::debug_output_synchronous);
+    graphics::opengl::Pipeline::disable(graphics::opengl::pipeline_option::debug_output);
 }
 
 bool OpenGLDebugOutput::enabled() const

@@ -31,7 +31,7 @@ public:
         float unused[3] { };
     };
 
-    explicit Renderer(const OpenGLFunctions& opengl);
+    Renderer();
 
     // It owns its uniform buffers, which can't be copied.
     Renderer(const Renderer&)            = delete;
@@ -148,8 +148,6 @@ private:
 
     // The material block for a draw, as the shaders read it.
     [[nodiscard]] static material_block block_of(const material& material);
-
-    const OpenGLFunctions& m_opengl;
 
     UniformBuffer<camera_block> m_camera_buffer;
     UniformBuffer<light_block>  m_light_buffer;
