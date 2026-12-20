@@ -26,7 +26,7 @@ public:
     {
         // INFO each range's offset has to be a multiple of this, which the driver chooses: often 256, or 16.
         graphics::opengl::GLint alignment = 0;
-        m_opengl.get_integer_v(UNIFORM_BUFFER_OFFSET_ALIGNMENT, &alignment);
+        m_opengl.get_integer_v(graphics::opengl::GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &alignment);
 
         const auto step = static_cast<std::size_t>(std::max(alignment, 1));
 
@@ -88,8 +88,6 @@ private:
     // Slots each frame has at first, which grows when a frame draws more.
     static constexpr std::size_t FIRST_SLOTS_PER_FRAME = 1024;
 
-    static constexpr graphics::opengl::GLenum UNIFORM_BUFFER_OFFSET_ALIGNMENT = 0x8A34;
-
     [[nodiscard]] static std::size_t round_up(const std::size_t value, const std::size_t step)
     {
         return (value + step - 1) / step * step;
@@ -105,7 +103,7 @@ private:
 
     void bind(const graphics::opengl::GLuint binding, const std::size_t offset, const std::size_t size) const
     {
-        m_opengl.bind_buffer_range(std::to_underlying(graphics::opengl::buffer_target::uniform), binding, m_buffer.handle(), static_cast<graphics::opengl::GLintptr>(offset), static_cast<graphics::opengl::GLsizeptr>(size));
+        m_buffer.bind_range(graphics::opengl::buffer_target::uniform, binding, offset, size);
     }
 
     const OpenGLFunctions& m_opengl;

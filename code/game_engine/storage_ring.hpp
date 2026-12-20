@@ -16,9 +16,8 @@ class StorageRing
     static_assert(std::is_trivially_copyable_v<Element>, "a storage buffer's elements must be trivially copyable");
 
 public:
-    StorageRing(const OpenGLFunctions& opengl, const graphics::opengl::GLuint binding)
-        : m_opengl(opengl)
-        , m_binding(binding)
+    explicit StorageRing(const graphics::opengl::GLuint binding)
+        : m_binding(binding)
     {
         make_buffer();
     }
@@ -56,7 +55,7 @@ public:
         const std::size_t first = m_frame * m_per_frame + m_used;
 
         m_buffer.update(std::as_bytes(elements), static_cast<graphics::opengl::GLintptr>(first * sizeof(Element)));
-        m_opengl.bind_buffer_range(SHADER_STORAGE_BUFFER, m_binding, m_buffer.handle(), 0, static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_per_frame * sizeof(Element)));
+        m_buffer.bind_range(graphics::opengl::buffer_target::shader_storage, m_binding, 0, static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_per_frame * sizeof(Element)));
 
         m_used += elements.size();
 
@@ -71,8 +70,6 @@ private:
     // Elements each frame has at first, which grows when a frame writes more.
     static constexpr std::size_t FIRST_PER_FRAME = 1024;
 
-    static constexpr graphics::opengl::GLenum SHADER_STORAGE_BUFFER = 0x90D2;
-
     void make_buffer()
     {
         const std::vector<std::byte> zeros(FRAMES * m_per_frame * sizeof(Element));
@@ -81,7 +78,6 @@ private:
         m_buffer.storage(zeros, graphics::opengl::buffer_storage::dynamic);
     }
 
-    const OpenGLFunctions&   m_opengl;
     graphics::opengl::GLuint m_binding;
 
     // How many elements each frame's part holds, which part is this frame's, and how many it has written.

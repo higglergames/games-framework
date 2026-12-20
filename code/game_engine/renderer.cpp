@@ -5,7 +5,7 @@ Renderer::Renderer(const OpenGLFunctions& opengl)
     , m_camera_buffer(ShaderBindings::CAMERA_BLOCK)
     , m_light_buffer(ShaderBindings::LIGHT_BLOCK)
     , m_draw_blocks(opengl, ShaderBindings::MODEL_BLOCK, ShaderBindings::MATERIAL_BLOCK)
-    , m_instances(opengl, ShaderBindings::INSTANCE_STORAGE)
+    , m_instances(ShaderBindings::INSTANCE_STORAGE)
 {
 }
 

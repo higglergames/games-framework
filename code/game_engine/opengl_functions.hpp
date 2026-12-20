@@ -61,7 +61,6 @@ public:
     void   (APIENTRY *delete_framebuffers)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* framebuffers);
 
     void   (APIENTRY *draw_elements_instanced_base_instance)(graphics::opengl::GLenum mode, graphics::opengl::GLsize count, graphics::opengl::GLenum type, const void* indices, graphics::opengl::GLsize instance_count, graphics::opengl::GLuint base_instance);
-    void   (APIENTRY *bind_buffer_range)(graphics::opengl::GLenum target, graphics::opengl::GLuint index, graphics::opengl::GLuint buffer, graphics::opengl::GLintptr offset, graphics::opengl::GLsizeptr size);
 
     void   (APIENTRY *debug_message_callback)(GLDEBUGPROC callback, const void* user_parameter);
     void   (APIENTRY *debug_message_control)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLenum severity, graphics::opengl::GLsize count, const graphics::opengl::GLuint* ids, graphics::opengl::GLboolean enabled);
