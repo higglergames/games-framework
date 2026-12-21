@@ -7,9 +7,9 @@ constexpr graphics::opengl::GLuint COLOR_LOCATION              = 2;
 TextRenderer::TextRenderer(const settings& settings)
     : m_glyphs(std::array
         {
-            graphics::opengl::vertex_array_attribute { .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, position) },
-            graphics::opengl::vertex_array_attribute { .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, texture_coordinate) },
-            graphics::opengl::vertex_array_attribute { .location = COLOR_LOCATION, .components = 3, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(text_vertex, color) }
+            graphics::opengl::vertex_array_attribute { .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(text_vertex, position) },
+            graphics::opengl::vertex_array_attribute { .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(text_vertex, texture_coordinate) },
+            graphics::opengl::vertex_array_attribute { .location = COLOR_LOCATION, .components = 3, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(text_vertex, color) }
         },
         ShaderBindings::FONT_ATLAS_UNIT, settings.glyph_capacity, QuadUpload::WhenChanged)
     , m_text_buffer(ShaderBindings::TEXT_BLOCK)

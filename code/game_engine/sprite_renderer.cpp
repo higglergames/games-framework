@@ -7,9 +7,9 @@ constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
 SpriteRenderer::SpriteRenderer(const settings& settings)
     : m_sprites(std::array
         {
-            graphics::opengl::vertex_array_attribute { .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, position) },
-            graphics::opengl::vertex_array_attribute { .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, texture_coordinate) },
-            graphics::opengl::vertex_array_attribute { .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::vertex_array_attribute_type::float32, .offset = offsetof(sprite_vertex, opacity) }
+            graphics::opengl::vertex_array_attribute { .location = POSITION_LOCATION, .components = 2, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(sprite_vertex, position) },
+            graphics::opengl::vertex_array_attribute { .location = TEXTURE_COORDINATE_LOCATION, .components = 2, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(sprite_vertex, texture_coordinate) },
+            graphics::opengl::vertex_array_attribute { .location = OPACITY_LOCATION, .components = 1, .type = graphics::opengl::GL_FLOAT, .normalized = graphics::opengl::GL_FALSE, .offset = offsetof(sprite_vertex, opacity) }
         },
         ShaderBindings::SPRITE_ATLAS_UNIT, settings.sprite_capacity, QuadUpload::EveryDraw)
     , m_sprite_buffer(ShaderBindings::SPRITE_BLOCK)

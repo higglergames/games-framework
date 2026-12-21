@@ -91,7 +91,7 @@ void Yard::update(const std::chrono::duration<float> elapsed, const std::optiona
 
 void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const int height)
 {
-    constexpr auto color_and_depth = graphics::opengl::command_clear_buffer::color | graphics::opengl::command_clear_buffer::depth;
+    constexpr auto color_and_depth = static_cast<graphics::opengl::command_clear_buffer>(std::to_underlying(graphics::opengl::command_clear_buffer::color) | std::to_underlying(graphics::opengl::command_clear_buffer::depth));
 
     m_shadow_map.fit(m_sun, m_scene.bounds());
 
