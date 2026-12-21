@@ -538,7 +538,7 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
     }
 
     // Each image already has its padding of empty pixels, so they can be packed edge to edge.
-    std::vector<RectanglePacker::rectangle> sizes;
+    std::vector<core::rect> sizes;
 
     for (const filled_glyph& glyph : filled)
     {
@@ -558,8 +558,8 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
 
     for (std::size_t index = 0; index < filled.size(); ++index)
     {
-        filled_glyph&                    glyph = filled[index];
-        const RectanglePacker::rectangle place = packing->placements[index];
+        filled_glyph&    glyph = filled[index];
+        const core::rect place = packing->placements[index];
 
         for (int row = 0; row < glyph.image.height; ++row)
         {

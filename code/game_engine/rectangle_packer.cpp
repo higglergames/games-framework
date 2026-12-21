@@ -1,26 +1,6 @@
 #include "rectangle_packer.hpp"
 
-int RectanglePacker::rectangle::right() const
-{
-    return x + width;
-}
-
-int RectanglePacker::rectangle::bottom() const
-{
-    return y + height;
-}
-
-bool RectanglePacker::rectangle::overlaps(const rectangle& other) const
-{
-    return x < other.right() && other.x < right() && y < other.bottom() && other.y < bottom();
-}
-
-bool RectanglePacker::rectangle::contains(const rectangle& other) const
-{
-    return other.x >= x && other.y >= y && other.right() <= right() && other.bottom() <= bottom();
-}
-
-std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<const rectangle> sizes, const int maximum_size)
+std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<const core::rect> sizes, const int maximum_size)
 {
     // Largest first, by their longer side, then their area.
     std::vector<std::size_t> order(sizes.size());
@@ -29,7 +9,7 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
 
     std::ranges::stable_sort(order, std::ranges::greater { }, [&sizes](const std::size_t index)
     {
-        const rectangle& size = sizes[index];
+        const core::rect& size = sizes[index];
 
         return std::pair { std::max(size.width, size.height), std::int64_t { size.width } * size.height };
     });
@@ -39,7 +19,7 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
     int          widest  = 0;
     int          tallest = 0;
 
-    for (const rectangle& size : sizes)
+    for (const core::rect& size : sizes)
     {
         area   += std::int64_t { size.width } * size.height;
         widest  = std::max(widest, size.width);
@@ -53,7 +33,7 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
         return std::nullopt;
     }
 
-    packing result { .width = 1, .height = 1, .placements = std::vector<rectangle>(sizes.size()) };
+    packing result { .width = 1, .height = 1, .placements = std::vector<core::rect>(sizes.size()) };
 
     // Doubles the shorter side, or the width when square. Doesn't, and says so, when that would go past
     // maximum_size: the other side is at least as long, so there is no larger area within it.
@@ -85,7 +65,7 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
 
         const bool all_fit = std::ranges::all_of(order, [&](const std::size_t index)
         {
-            const std::optional<rectangle> placed = packer.insert(sizes[index].width, sizes[index].height);
+            const std::optional<core::rect> placed = packer.insert(sizes[index].width, sizes[index].height);
 
             if (placed)
             {
@@ -108,7 +88,7 @@ std::optional<RectanglePacker::packing> RectanglePacker::pack(const std::span<co
 }
 
 RectanglePacker::RectanglePacker(const int width, const int height)
-    : m_empty { rectangle { .width = width, .height = height } }
+    : m_empty { core::rect { .width = width, .height = height } }
 {
     if (width < 0 || height < 0)
     {
@@ -116,19 +96,19 @@ RectanglePacker::RectanglePacker(const int width, const int height)
     }
 }
 
-std::optional<RectanglePacker::rectangle> RectanglePacker::insert(const int width, const int height)
+std::optional<core::rect> RectanglePacker::insert(const int width, const int height)
 {
     if (width < 0 || height < 0)
     {
         throw std::runtime_error(std::format("A {} x {} rectangle can't be placed", width, height));
     }
 
-    const rectangle* best { };
+    const core::rect* best { };
 
     // The space left along the shorter side, then along the longer one, of the best empty rectangle so far.
     std::pair best_fit { std::numeric_limits<int>::max(), std::numeric_limits<int>::max() };
 
-    for (const rectangle& empty : m_empty)
+    for (const core::rect& empty : m_empty)
     {
         if (empty.width < width || empty.height < height)
         {
@@ -150,7 +130,7 @@ std::optional<RectanglePacker::rectangle> RectanglePacker::insert(const int widt
         return std::nullopt;
     }
 
-    const rectangle used { .x = best->x, .y = best->y, .width = width, .height = height };
+    const core::rect used { .x = best->x, .y = best->y, .width = width, .height = height };
 
     // Nothing is in the way of an empty rectangle.
     if (width > 0 && height > 0)
@@ -162,11 +142,11 @@ std::optional<RectanglePacker::rectangle> RectanglePacker::insert(const int widt
     return used;
 }
 
-void RectanglePacker::split_empty_rectangles(const rectangle& used)
+void RectanglePacker::split_empty_rectangles(const core::rect& used)
 {
-    std::vector<rectangle> kept;
+    std::vector<core::rect> kept;
 
-    for (const rectangle& empty : m_empty)
+    for (const core::rect& empty : m_empty)
     {
         if (!empty.overlaps(used))
         {
@@ -224,7 +204,7 @@ void RectanglePacker::remove_contained_rectangles()
         }
     }
 
-    std::vector<rectangle> kept;
+    std::vector<core::rect> kept;
 
     for (std::size_t index = 0; index < m_empty.size(); ++index)
     {

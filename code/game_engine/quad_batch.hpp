@@ -40,7 +40,7 @@ public:
 
         for (const graphics::opengl::vertex_array_attribute& attribute : attributes)
         {
-            m_vertex_array.attribute(attribute);
+            m_vertex_array.set_attribute(attribute);
         }
 
         reserve(std::max(capacity, std::size_t { 1 }));
@@ -136,7 +136,7 @@ private:
 
         if (m_upload == QuadUpload::EveryDraw)
         {
-            m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), offset);
+            m_vertex_buffer.upload(std::as_bytes(std::span { m_vertices }), offset);
 
             return;
         }
@@ -154,7 +154,7 @@ private:
             return;
         }
 
-        m_vertex_buffer.update(std::as_bytes(std::span { m_vertices }), offset);
+        m_vertex_buffer.upload(std::as_bytes(std::span { m_vertices }), offset);
 
         uploaded.first_quad = first_quad;
         uploaded.vertices   = m_vertices;
@@ -181,13 +181,13 @@ private:
         m_index_buffer.destroy();
 
         m_vertex_buffer.create();
-        m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_flags::dynamic);
+        m_vertex_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_flags::dynamic);
 
         m_index_buffer.create();
-        m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_flags::none);
+        m_index_buffer.allocate(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_flags::none);
 
-        m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(Vertex));
-        m_vertex_array.elements_buffer(m_index_buffer);
+        m_vertex_array.attach_vertices_buffer(m_vertex_buffer, sizeof(Vertex));
+        m_vertex_array.attach_elements_buffer(m_index_buffer);
 
         m_capacity = capacity;
 

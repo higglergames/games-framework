@@ -18,7 +18,7 @@ public:
         : m_claim(binding)
     {
         m_buffer.create();
-        m_buffer.storage(as_bytes(Block { }), graphics::opengl::buffer_flags::dynamic);
+        m_buffer.allocate(as_bytes(Block { }), graphics::opengl::buffer_flags::dynamic);
         m_buffer.bind_base(graphics::opengl::buffer_target::uniform, binding);
     }
 
@@ -33,7 +33,7 @@ public:
 
     void set(const Block& block)
     {
-        m_buffer.update(as_bytes(block), 0);
+        m_buffer.upload(as_bytes(block), 0);
     }
 
 private:

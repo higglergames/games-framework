@@ -3,6 +3,7 @@
 #include "big_endian_reader.hpp"
 #include "utf8.hpp"
 #include "zlib.hpp"
+#include "core/rgba8.hpp"
 #include "platforms/file_replacer.hpp"
 
 namespace
@@ -16,13 +17,13 @@ namespace
         return static_cast<std::uint32_t>(name[0]) << 24 | static_cast<std::uint32_t>(name[1]) << 16 | static_cast<std::uint32_t>(name[2]) << 8 | static_cast<std::uint32_t>(name[3]);
     }
 
-    constexpr std::uint32_t HEADER       = chunk_type("IHDR");
-    constexpr std::uint32_t PALETTE      = chunk_type("PLTE");
-    constexpr std::uint32_t TRANSPARENCY = chunk_type("tRNS");
-    constexpr std::uint32_t IMAGE_DATA   = chunk_type("IDAT");
-    constexpr std::uint32_t END          = chunk_type("IEND");
-    constexpr std::uint32_t TEXT         = chunk_type("tEXt");
-    constexpr std::uint32_t ZIPPED_TEXT  = chunk_type("zTXt");
+    constexpr auto HEADER       = chunk_type("IHDR");
+    constexpr auto PALETTE      = chunk_type("PLTE");
+    constexpr auto TRANSPARENCY = chunk_type("tRNS");
+    constexpr auto IMAGE_DATA   = chunk_type("IDAT");
+    constexpr auto END          = chunk_type("IEND");
+    constexpr auto TEXT         = chunk_type("tEXt");
+    constexpr auto ZIPPED_TEXT  = chunk_type("zTXt");
 
     // A text's keyword is 1 to 79 bytes, ended by a null byte.
     constexpr std::size_t MAXIMUM_KEYWORD_LENGTH = 79;
@@ -366,7 +367,7 @@ namespace
                 case ColorType::Palette:
                     for (std::uint32_t entry = 0; entry < length && entry < m_palette.size(); ++entry)
                     {
-                        m_palette[entry][3] = content.read_uint8();
+                        m_palette[entry].a = content.read_uint8();
                     }
                     break;
 
@@ -585,7 +586,7 @@ namespace
         {
             const std::size_t first = column * m_channels;
 
-            std::array<std::uint8_t, 4> rgba { };
+            core::rgba8 pixel { };
 
             switch (m_color)
             {
@@ -594,7 +595,7 @@ namespace
                     const std::uint16_t gray  = sample(row, first);
                     const std::uint8_t  level = to_8_bits(gray);
 
-                    rgba = { level, level, level, m_transparent_color && (*m_transparent_color)[0] == gray ? std::uint8_t { 0 } : std::uint8_t { 255 } };
+                    pixel = { level, level, level, m_transparent_color && (*m_transparent_color)[0] == gray ? std::uint8_t { 0 } : std::uint8_t { 255 } };
                     break;
                 }
 
@@ -602,7 +603,7 @@ namespace
                 {
                     const std::array<std::uint16_t, 3> color { sample(row, first), sample(row, first + 1), sample(row, first + 2) };
 
-                    rgba = { to_8_bits(color[0]), to_8_bits(color[1]), to_8_bits(color[2]), m_transparent_color == color ? std::uint8_t { 0 } : std::uint8_t { 255 } };
+                    pixel = { to_8_bits(color[0]), to_8_bits(color[1]), to_8_bits(color[2]), m_transparent_color == color ? std::uint8_t { 0 } : std::uint8_t { 255 } };
                     break;
                 }
 
@@ -615,7 +616,7 @@ namespace
                         throw std::runtime_error(std::format("A pixel uses palette entry {}, but the palette has {}", index, m_palette.size()));
                     }
 
-                    rgba = m_palette[index];
+                    pixel = m_palette[index];
                     break;
                 }
 
@@ -623,19 +624,19 @@ namespace
                 {
                     const std::uint8_t level = to_8_bits(sample(row, first));
 
-                    rgba = { level, level, level, to_8_bits(sample(row, first + 1)) };
+                    pixel = { level, level, level, to_8_bits(sample(row, first + 1)) };
                     break;
                 }
 
                 case ColorType::Rgba:
-                    rgba = { to_8_bits(sample(row, first)), to_8_bits(sample(row, first + 1)), to_8_bits(sample(row, first + 2)), to_8_bits(sample(row, first + 3)) };
+                    pixel = { to_8_bits(sample(row, first)), to_8_bits(sample(row, first + 1)), to_8_bits(sample(row, first + 2)), to_8_bits(sample(row, first + 3)) };
                     break;
             }
 
-            for (std::size_t channel = 0; channel < rgba.size(); ++channel)
-            {
-                m_pixels[offset + channel] = static_cast<std::byte>(rgba[channel]);
-            }
+            m_pixels[offset]     = std::byte { pixel.r };
+            m_pixels[offset + 1] = std::byte { pixel.g };
+            m_pixels[offset + 2] = std::byte { pixel.b };
+            m_pixels[offset + 3] = std::byte { pixel.a };
         }
 
         // A chunk type's 4 letters, for messages.
@@ -662,7 +663,7 @@ namespace
         bool          m_interlaced { };
 
         // RGBA for each palette entry, with alpha from the tRNS chunk.
-        std::vector<std::array<std::uint8_t, 4>> m_palette;
+        std::vector<core::rgba8> m_palette;
 
         // The gray level or RGB color at the image's bit depth that the tRNS chunk makes transparent.
         std::optional<std::array<std::uint16_t, 3>> m_transparent_color;

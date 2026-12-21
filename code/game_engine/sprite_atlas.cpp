@@ -499,7 +499,7 @@ SpriteAtlas::contents SpriteAtlas::pack(const std::span<const source> sources)
     const auto padded_width  = [&images](const std::size_t index) { return images[index].width() + 2 * PADDING; };
     const auto padded_height = [&images](const std::size_t index) { return images[index].height() + 2 * PADDING; };
 
-    std::vector<RectanglePacker::rectangle> sizes;
+    std::vector<core::rect> sizes;
 
     for (std::size_t index = 0; index < images.size(); ++index)
     {

@@ -72,7 +72,7 @@ public:
         std::memcpy(m_staging.data(), &first, sizeof(First));
         std::memcpy(m_staging.data() + m_second_offset, &second, sizeof(Second));
 
-        m_buffer.update(m_staging, static_cast<graphics::opengl::GLintptr>(offset));
+        m_buffer.upload(m_staging, static_cast<graphics::opengl::GLintptr>(offset));
 
         bind(m_first_claim.binding(), offset, sizeof(First));
         bind(m_second_claim.binding(), offset + m_second_offset, sizeof(Second));
@@ -95,10 +95,8 @@ private:
 
     void make_buffer()
     {
-        const std::vector<std::byte> zeros(FRAMES * m_slots_per_frame * m_stride);
-
         m_buffer.create();
-        m_buffer.storage(zeros, graphics::opengl::buffer_flags::dynamic);
+        m_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_slots_per_frame * m_stride), graphics::opengl::buffer_flags::dynamic);
     }
 
     void bind(const graphics::opengl::GLuint binding, const std::size_t offset, const std::size_t size) const
