@@ -19,11 +19,12 @@ namespace platform
         WindowEvents(const WindowEvents&)            = delete;
         WindowEvents& operator=(const WindowEvents&) = delete;
 
-        // Handles every pending message. Returns false once the window has been asked to close. While the window
-        // is minimized, nothing of it shows, so this waits for messages until it is shown again or asked to close,
-        // rather than letting the app draw frames no one sees. While another app's window is active, this one
-        // still shows, so this only waits, handling messages as they come, until background_frame_time has passed
-        // since it last returned, unless the window becomes active or is asked to close first.
+        // Handles every pending message. Returns false once the window has been asked to close. When the window has
+        // been minimized, this returns once, so the app can see that it isn't active and go silent. From the next
+        // call on it waits for messages until the window is shown again or asked to close, rather than letting the
+        // app draw frames no one sees. While another app's window is active, this one still shows, so this only
+        // waits, handling messages as they come, until background_frame_time has passed since it last returned,
+        // unless the window becomes active or is asked to close first.
         [[nodiscard]] bool process(std::chrono::steady_clock::duration background_frame_time);
 
         void request_close();
@@ -36,7 +37,7 @@ namespace platform
         void set_frame_while_moving(std::function<void()> frame);
 
         // Whether the window is the one the user is working in: false after Alt+Tab or a click on another app's
-        // window, until it is chosen again.
+        // window, until it is chosen again, and while it is minimized.
         [[nodiscard]] bool active() const;
 
         // The size of the window's drawing area. Minimizing doesn't change it, so it is never zero.
@@ -79,6 +80,9 @@ namespace platform
 
         std::function<void()> m_frame_while_moving;
         std::exception_ptr    m_frame_error;
+
+        // Whether the window was minimized when process() last returned, so the app has had its frame for it.
+        bool m_returned_minimized { };
 
         // When process() last returned, which the next one waits from while the window isn't active.
         std::chrono::steady_clock::time_point m_processed;

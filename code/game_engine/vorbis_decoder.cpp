@@ -7,6 +7,10 @@ namespace
     // would have the mixer decode a large part of the file for every buffer it plays.
     constexpr int MAXIMUM_SAMPLE_RATE = 192000;
 
+    // The most channels accepted: Vorbis gives no order for more. A header can say 255, and each costs memory and
+    // time however little the file holds, so a file of a kilobyte could otherwise take a gigabyte.
+    constexpr int MAXIMUM_CHANNELS = 8;
+
     constexpr std::uint32_t IDENTIFICATION_PACKET = 1;
     constexpr std::uint32_t COMMENT_PACKET        = 3;
     constexpr std::uint32_t SETUP_PACKET          = 5;
@@ -409,6 +413,7 @@ void VorbisDecoder::read_identification(const std::span<const std::byte> packet)
 
     check(m_channels > 0 && m_sample_rate > 0, "it has no channels or no sample rate");
     check(m_sample_rate <= MAXIMUM_SAMPLE_RATE, std::format("its sample rate of {} Hz is above {} Hz", m_sample_rate, MAXIMUM_SAMPLE_RATE));
+    check(m_channels <= MAXIMUM_CHANNELS, std::format("it has {} channels, more than {}", m_channels, MAXIMUM_CHANNELS));
     check(m_block_sizes[0] >= 64 && m_block_sizes[0] <= m_block_sizes[1] && m_block_sizes[1] <= 8192, "its block sizes aren't valid");
     check(reader.read(1) == 1 && !reader.ran_out(), "its identification header is damaged");
 }

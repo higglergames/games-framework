@@ -16,7 +16,7 @@
 // The loop switches the window between fullscreen and a window with F11, Alt+Enter and the menu's checkbox, opens
 // and closes the menu with Escape, sets the demo up for the window's size and display scale when they change, and
 // saves the settings when the menu closes. While another app's window is active, it draws about 20 frames a second
-// and is silent.
+// and is silent. While its window is minimized, it is silent and draws nothing.
 class Game
 {
 public:

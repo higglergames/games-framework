@@ -17,6 +17,10 @@ namespace
     constexpr std::string_view OGG_MAGIC = "OggS";
     constexpr std::string_view WAV_MAGIC = "RIFF";
 
+    // The most samples an Ogg file may decode to, 64 MB of them: about 3 minutes of stereo at 48,000 Hz, far more
+    // than an effect needs. Silence takes next to nothing in a file, so a small one could otherwise fill the memory.
+    constexpr std::size_t MAXIMUM_DECODED_SAMPLES = std::size_t { 1 } << 24;
+
     // Whether the file starts with the magic, whatever its name says.
     bool starts_with(const BinaryFile& file, const std::string_view magic)
     {
@@ -50,6 +54,10 @@ Sound::Sound(const std::filesystem::path& path)
 
         while (decoder.decode(sound.values))
         {
+            if (sound.values.size() > MAXIMUM_DECODED_SAMPLES)
+            {
+                throw std::runtime_error(std::format("{}: is too long for a sound, which is held whole in memory: play it as music instead", Utf8::from_path(path)));
+            }
         }
     }
     else if (starts_with(file, WAV_MAGIC))

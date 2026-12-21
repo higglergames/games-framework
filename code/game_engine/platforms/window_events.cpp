@@ -45,8 +45,9 @@ namespace platform
         dispatch_messages();
 
         // Some drivers return from SwapBuffers at once while the window is minimized, so drawing on would keep a
-        // core busy. Restoring it sends messages, as does closing it from the taskbar.
-        while (IsIconic(m_handle) && !m_close_requested)
+        // core busy. Restoring it sends messages, as does closing it from the taskbar. The app gets one frame first,
+        // to go silent in.
+        while (m_returned_minimized && IsIconic(m_handle) && !m_close_requested)
         {
             WaitMessage();
             dispatch_messages();
@@ -55,7 +56,8 @@ namespace platform
         // After begin_frame, so the input that comes meanwhile counts for the coming frame.
         wait_while_inactive(m_processed + background_frame_time);
 
-        m_processed = std::chrono::steady_clock::now();
+        m_processed          = std::chrono::steady_clock::now();
+        m_returned_minimized = IsIconic(m_handle) != FALSE;
 
         return !m_close_requested;
     }
@@ -123,7 +125,8 @@ namespace platform
 
     bool WindowEvents::active() const
     {
-        return m_active;
+        // Minimizing the window doesn't always make another app's active, and that can come later.
+        return m_active && !IsIconic(m_handle);
     }
 
     int WindowEvents::width() const

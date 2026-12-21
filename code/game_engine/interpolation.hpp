@@ -2,13 +2,14 @@
 
 #include "core/rgb.hpp"
 
-// Values with +, - and * by a float, such as float, core::vec2 and math::vec3.
+// Values with +, - and * by a float, such as float, core::vec2 and math::vec3, that give the same type back. Whole
+// numbers don't: an int times a float is a float, and storing it in an int again would cut off its fraction.
 template <typename T>
 concept HasBlendOperators = requires(const T a, const T b, const float amount)
 {
-    { a + b }      -> std::convertible_to<T>;
-    { a - b }      -> std::convertible_to<T>;
-    { a * amount } -> std::convertible_to<T>;
+    { a + b }      -> std::same_as<T>;
+    { a - b }      -> std::same_as<T>;
+    { a * amount } -> std::same_as<T>;
 };
 
 // How Tween and Timeline add, subtract and scale values to blend them. Types with the operators work as they are;

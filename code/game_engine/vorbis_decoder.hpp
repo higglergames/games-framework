@@ -9,7 +9,7 @@ class VorbisDecoder
 {
 public:
     // The file's bytes, which the decoder keeps a share of. Reads the three header packets. Throws if they aren't
-    // Vorbis, or use what isn't supported.
+    // Vorbis, or use what isn't supported, such as more than 8 channels.
     explicit VorbisDecoder(std::shared_ptr<const std::vector<std::byte>> file);
 
     [[nodiscard]] int channels() const;

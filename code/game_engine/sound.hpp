@@ -19,7 +19,7 @@ public:
     };
 
     // Reads a WAV or Ogg Vorbis file, told apart by their contents rather than the name. Throws if it can't be
-    // read.
+    // read, or if it is an Ogg file longer than about 3 minutes of stereo at 48,000 Hz, which is one for Music.
     explicit Sound(const std::filesystem::path& path);
 
     [[nodiscard]] std::chrono::duration<float> duration() const;

@@ -16,7 +16,7 @@ namespace
     // its own pixels rather than the next image's.
     constexpr int PADDING = 1;
 
-    // The largest atlas, in pixels on a side, which every OpenGL 4.5 GPU supports even if only barely.
+    // The largest atlas, in pixels on a side. Every GPU with OpenGL 4.5 takes textures of at least twice this.
     constexpr int MAXIMUM_SIZE = 8192;
 
     // Sprites are drawn at their size or close to it, so the texture needs no smaller copies.

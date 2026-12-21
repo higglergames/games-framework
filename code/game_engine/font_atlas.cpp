@@ -10,7 +10,7 @@
 
 namespace
 {
-    // The largest atlas, in pixels on a side, which every OpenGL 4.5 GPU supports even if only barely.
+    // The largest atlas, in pixels on a side. Every GPU with OpenGL 4.5 takes textures of at least twice this.
     constexpr int MAXIMUM_SIZE = 8192;
 
     // Empty pixels around each glyph, so smooth filtering never blends in the glyph next to it.

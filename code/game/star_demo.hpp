@@ -57,7 +57,8 @@ public:
     [[nodiscard]] bool has_mouse() const;
     [[nodiscard]] bool has_keyboard() const;
 
-    // Lets go of the mouse and keyboard, such as when the options menu opens over it.
+    // Lets go of the mouse, such as when the options menu opens over it. The name field keeps the keyboard if it is
+    // being typed in, so typing goes on when the menu closes.
     void cancel_input();
 
     // Whether the "Show the status" checkbox is ticked.
