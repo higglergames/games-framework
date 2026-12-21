@@ -94,7 +94,7 @@ private:
 
     // How far the handle's middle moves, from the left end to the right end, in pixels from the window's left edge.
     // A slider narrower than its handle has no travel, and both ends are its middle.
-    [[nodiscard]] float left_end() const;
+    [[nodiscard]] float  left_end() const;
     [[nodiscard]] float right_end() const;
 
     // How far each end is in from the slider's edges: half the handle, or half the slider if that is narrower.
@@ -117,5 +117,5 @@ private:
     // The part of the wheel's turns that rounding to whole steps hasn't used yet, in the value's units.
     float m_wheel_leftover { };
 
-    std::vector<std::function<void(float)>> m_change_actions;
+    std::vector<std::function<void(float)>> m_change_actions; // TODO think if we want to have many actions? or just a single one per controller
 };

@@ -4,17 +4,12 @@
 
 namespace behaviour
 {
-    // What a node says when it is ticked.
-    enum class NodeStatus
+    // TODO separate file
+    enum class node_status
     {
-        // It did what it does.
-        Success,
-
-        // It couldn't, or its condition doesn't hold.
-        Failure,
-
-        // It isn't done yet: tick it again next time.
-        Running
+        success, // It did what it does.
+        failure, // It couldn't, or its condition doesn't hold.
+        running  // It isn't done yet: tick it again next time.
     };
 
     // What every node gets when it is ticked.
@@ -49,7 +44,7 @@ namespace behaviour
         Node& operator=(const Node&) = delete;
 
         // Runs it a step: on_start first if it wasn't running, then on_tick, then on_finish if it is done.
-        NodeStatus tick(const tick_context& context);
+        node_status tick(const tick_context& context);
 
         // Stops it if it is running, calling on_abort, so it starts again from the beginning next time.
         void abort();
@@ -57,7 +52,7 @@ namespace behaviour
         [[nodiscard]] bool running() const;
 
         // What the last tick said, or nothing if it hasn't been ticked since it was made or aborted.
-        [[nodiscard]] std::optional<NodeStatus> last_status() const;
+        [[nodiscard]] std::optional<node_status> last_status() const;
 
         // Shown when debugging, such as "Chase the player".
         [[nodiscard]] const std::string& name() const;
@@ -67,10 +62,10 @@ namespace behaviour
         virtual void on_start(const tick_context& context);
 
         // A step of the run.
-        virtual NodeStatus on_tick(const tick_context& context) = 0;
+        virtual node_status on_tick(const tick_context& context) = 0;
 
         // After the tick that said Success or Failure.
-        virtual void on_finish(const tick_context& context, NodeStatus status);
+        virtual void on_finish(const tick_context& context, node_status status);
 
         // When it is stopped while running, to undo what it started, such as stopping a walk. A node with children
         // aborts the ones running.
@@ -79,7 +74,7 @@ namespace behaviour
     private:
         std::string m_name;
 
-        bool                      m_running { };
-        std::optional<NodeStatus> m_last_status;
+        bool                       m_running { };
+        std::optional<node_status> m_last_status;
     };
 }

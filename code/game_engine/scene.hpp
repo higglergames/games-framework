@@ -1,10 +1,10 @@
 #pragma once
 
-#include "mathematics/aabb.hpp"
-#include "mathematics/ray.hpp"
 #include "model.hpp"
 #include "ray_hit.hpp"
 #include "scene_object.hpp"
+#include "mathematics/aabb.hpp"
+#include "mathematics/ray.hpp"
 
 // The objects placed in the world.
 class Scene

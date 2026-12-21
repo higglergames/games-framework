@@ -27,7 +27,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         settings    m_settings;

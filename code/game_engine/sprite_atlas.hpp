@@ -34,6 +34,7 @@ public:
         TextureFilter filter { TextureFilter::Linear };
     };
 
+    // TODO move this into a separate file
     // An image in the atlas.
     struct sprite
     {

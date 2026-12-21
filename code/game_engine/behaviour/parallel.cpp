@@ -13,7 +13,7 @@ namespace behaviour
         m_results.assign(children().size(), std::nullopt);
     }
 
-    NodeStatus Parallel::on_tick(const tick_context& context)
+    node_status Parallel::on_tick(const tick_context& context)
     {
         const std::span<const std::unique_ptr<Node>> nodes = children();
 
@@ -27,17 +27,17 @@ namespace behaviour
         {
             if (!m_results[index])
             {
-                if (const NodeStatus status = nodes[index]->tick(context); status != NodeStatus::Running)
+                if (const node_status status = nodes[index]->tick(context); status != node_status::running)
                 {
                     m_results[index] = status;
                 }
             }
 
-            if (m_results[index] == NodeStatus::Success)
+            if (m_results[index] == node_status::success)
             {
                 ++successes;
             }
-            else if (m_results[index] == NodeStatus::Failure)
+            else if (m_results[index] == node_status::failure)
             {
                 ++failures;
             }
@@ -47,22 +47,22 @@ namespace behaviour
         if (meets(m_settings.failure, failures))
         {
             abort_from(0);
-            return NodeStatus::Failure;
+            return node_status::failure;
         }
 
         if (meets(m_settings.success, successes))
         {
             abort_from(0);
-            return NodeStatus::Success;
+            return node_status::success;
         }
 
         // Everything finished without meeting either policy, such as one failing when all have to.
         if (successes + failures == nodes.size())
         {
-            return NodeStatus::Failure;
+            return node_status::failure;
         }
 
-        return NodeStatus::Running;
+        return node_status::running;
     }
 
     bool Parallel::meets(const ParallelPolicy policy, const std::size_t count) const

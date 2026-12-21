@@ -6,7 +6,7 @@ namespace math
     {
         // Below this sine of the angle between direction and up, their cross product is too short to give a
         // reliable right axis. It is about 0.06 degrees.
-        constexpr float MINIMUM_SINE = 0.001f;
+        constexpr auto MINIMUM_SINE    = 0.001f;
 
         constexpr vec3 DEFAULT_FORWARD { 0.0f, 0.0f, -1.0f };
         constexpr vec3 X_AXIS          { 1.0f, 0.0f, 0.0f };

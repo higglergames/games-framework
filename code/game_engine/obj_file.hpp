@@ -1,8 +1,9 @@
 #pragma once
 
 #include "geometry.hpp"
-#include "mathematics/aabb.hpp"
 #include "text_file.hpp"
+
+#include "mathematics/aabb.hpp"
 
 // A Wavefront OBJ model, read into its objects, each with one Geometry per material. Throws with the file name
 // and line number if the file is malformed.

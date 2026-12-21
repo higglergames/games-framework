@@ -181,10 +181,10 @@ private:
         m_index_buffer.destroy();
 
         m_vertex_buffer.create();
-        m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_storage::dynamic);
+        m_vertex_buffer.storage(std::vector<std::byte>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_flags::dynamic);
 
         m_index_buffer.create();
-        m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_storage { });
+        m_index_buffer.storage(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_flags::none);
 
         m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(Vertex));
         m_vertex_array.elements_buffer(m_index_buffer);
@@ -214,8 +214,8 @@ private:
     std::size_t m_capacity { };
 
     // Made again, larger, when a frame has more quads than they hold.
-    graphics::opengl::Buffer m_vertex_buffer;
-    graphics::opengl::Buffer m_index_buffer;
+    graphics::opengl::Buffer m_vertex_buffer; // TODO rename this to vertices_buffer
+    graphics::opengl::Buffer m_index_buffer;  // TODO rename this to elements_buffer
 
     graphics::opengl::VertexArray m_vertex_array;
 };

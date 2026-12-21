@@ -35,10 +35,10 @@ The main structural debt was the 700-line `main()`, since split into classes in 
 | ID | Problem | Fix |
 | --- | --- | --- |
 | `M-BLD-02` | The C++ standard is only set in the preset. Configuring without it falls back to the compiler's default, and `<print>`, `<format>` and `std::ranges::contains` then fail to compile. (`CMakePresets.json`) | Put `target_compile_features(games-framework PRIVATE cxx_std_23)` on the target, and keep the preset for the build folder only. |
-| `M-BLD-09` | Empty scaffolding: `graphics/core`, `graphics/opengl`, `graphics/vulkan`, `platforms/core` and `platforms/{windows,macos,linux}` are empty, while the real platform and graphics code lives in `code/`. The layout suggests a structure the code doesn't have. (`modules/`) | Move the code into its modules, or drop the empty folders until they hold something. |
+| `M-BLD-09` | Empty scaffolding: `graphics/graphics/vulkan`, `platforms/core` and `platforms/platforms/{windows,macos,linux}` hold only a `CMakeLists.txt`, while the platform code (window, input) still lives in `code/game_engine/platforms`. The layout suggests a structure the code doesn't have. (`modules/`) | Move the platform code into the platforms module, or drop the empty folders until they hold something. |
 | `M-BLD-10` | The maths is split in two: the module holds only `core::rgb`, while `vec2`, `vec3`, `mat4`, `aabb` and `ray` live under `math::` in `code/`. (`mathematics-module`, `code/mathematics`) | Put them together under one namespace. |
 | `M-BLD-12` | Namespaces are inconsistent: `behaviour::`, `math::` and `platform::` exist, but every other class sits in the global namespace. (everywhere) | Pick one framework namespace. |
-| `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:33`, `code/game/showcase.cpp:14`) | Guard it, for example Debug only or a CMake option. |
+| `M-BLD-15` | `SOURCE_DIRECTORY` is compiled into the binary, so the recording feature writes into the source tree of whichever machine built it. (`code/CMakeLists.txt:38`, `code/game/showcase.cpp:14`) | Guard it, for example Debug only or a CMake option. |
 | `M-BLD-17` | No tests. The maths, decoders, UTF-8 code and timeline are pure, testable code, and tests would have caught several bugs below. (build) | Add an `add_test` target. |
 
 ## 2. Platform and OpenGL layer

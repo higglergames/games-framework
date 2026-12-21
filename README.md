@@ -9,7 +9,7 @@ You need:
 
 - Windows, with a graphics card and driver for OpenGL 4.6;
 - Visual Studio with C++23 support, for its compiler and build tools;
-- CMake 3.28 or newer.
+- CMake 4.4 or newer.
 
 The modules are git submodules, so clone with them:
 

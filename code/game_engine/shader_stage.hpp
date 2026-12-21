@@ -4,6 +4,7 @@
 #include "opengl_object.hpp"
 #include "text_file.hpp"
 
+// TODO move this inside the graphics module
 enum class ShaderStageType : graphics::opengl::GLenum
 {
     Vertex   = graphics::opengl::GL_VERTEX_SHADER,

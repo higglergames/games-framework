@@ -131,5 +131,5 @@ private:
     bool m_loaded_from_cache { };
 
     Texture        m_texture;
-    TextureSampler m_sampler;
+    TextureSampler m_sampler; // TODO to be moved in a common place where can be used by all the font_atlases/font_renderers?
 };

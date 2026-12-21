@@ -3,9 +3,8 @@ add_executable(${PROJECT_NAME})
 # The game itself: main() here, and the game's classes, from its loop to the wanderer in the yard, in the game folder.
 target_sources(${PROJECT_NAME} PRIVATE main.cpp)
 
-# The engine it runs on, and the game's own classes, each folder adding its sources.
-add_subdirectory(game_engine)
 add_subdirectory(game)
+add_subdirectory(game_engine)
 
 # Debug is a console program, so its messages, such as the OpenGL version and failures to save the settings, show
 # in a console window next to the game. The other builds are Windows programs without one, for players, and show
@@ -22,8 +21,13 @@ endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # Warnings, so slips such as an unused parameter don't compile quietly. Keep the build at 0 of them.
+#
+# The sources are UTF-8 without a BOM, and so are the strings the game uses. MSVC is told so with /utf-8, for both
+# the files it reads and the strings it writes, as it would otherwise take both to be in the build PC's code page:
+# then a literal such as " » " comes out right only on code pages that pass its bytes through as they are, and on
+# others, such as Japanese, it changes or warns. GCC and Clang read and write UTF-8 already.
 if(MSVC)
-    target_compile_options(${PROJECT_NAME} PRIVATE /W4 /permissive-)
+    target_compile_options(${PROJECT_NAME} PRIVATE /W4 /permissive- /utf-8)
 else()
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -33,14 +37,14 @@ endif()
 target_compile_definitions(${PROJECT_NAME} PRIVATE "SOURCE_DIRECTORY=\"${PROJECT_SOURCE_DIR}\"")
 
 # Copy the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to the executable on every build, so edited files are picked up.
-add_custom_target(${PROJECT_NAME}-assets ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/models  $<TARGET_FILE_DIR:${PROJECT_NAME}>/models
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/fonts   $<TARGET_FILE_DIR:${PROJECT_NAME}>/fonts
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/sprites $<TARGET_FILE_DIR:${PROJECT_NAME}>/sprites
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/sounds  $<TARGET_FILE_DIR:${PROJECT_NAME}>/sounds
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/splash  $<TARGET_FILE_DIR:${PROJECT_NAME}>/splash
+add_custom_target(${PROJECT_NAME}_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/shaders    $<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/models     $<TARGET_FILE_DIR:${PROJECT_NAME}>/models
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/fonts      $<TARGET_FILE_DIR:${PROJECT_NAME}>/fonts
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/sprites    $<TARGET_FILE_DIR:${PROJECT_NAME}>/sprites
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/sounds     $<TARGET_FILE_DIR:${PROJECT_NAME}>/sounds
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/splash     $<TARGET_FILE_DIR:${PROJECT_NAME}>/splash
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${PROJECT_SOURCE_DIR}/cinematics $<TARGET_FILE_DIR:${PROJECT_NAME}>/cinematics
     COMMENT "Copying shaders, models, fonts, sprites, sounds, the splash screen and cinematics")
 
-add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}-assets)
+add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_assets)

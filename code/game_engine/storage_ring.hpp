@@ -75,7 +75,7 @@ private:
         const std::vector<std::byte> zeros(FRAMES * m_per_frame * sizeof(Element));
 
         m_buffer.create();
-        m_buffer.storage(zeros, graphics::opengl::buffer_storage::dynamic);
+        m_buffer.storage(zeros, graphics::opengl::buffer_flags::dynamic);
     }
 
     graphics::opengl::GLuint m_binding;

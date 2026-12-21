@@ -2,9 +2,9 @@
 
 namespace behaviour
 {
-    NodeStatus ConditionNode::on_tick(const tick_context& context)
+    node_status ConditionNode::on_tick(const tick_context& context)
     {
-        return check(context) ? NodeStatus::Success : NodeStatus::Failure;
+        return check(context) ? node_status::success : node_status::failure;
     }
 
     FunctionCondition::FunctionCondition(std::string name, function condition)

@@ -4,7 +4,7 @@
 #include "opengl_object.hpp"
 
 // How a texel's color is picked when a texture is drawn larger or smaller than its size.
-enum class TextureFilter
+enum class TextureFilter // TODO move this into the graphics module also extend from GLenum?
 {
     // The closest texel of the closest mipmap level, which gives sharp, blocky pixels. For pixel art.
     Nearest,
@@ -14,7 +14,7 @@ enum class TextureFilter
 };
 
 // What happens to texture coordinates outside 0 to 1.
-enum class TextureWrap : graphics::opengl::GLint
+enum class TextureWrap : graphics::opengl::GLint // TODO move this into the graphics module | GLenum maybe?
 {
     // The texture tiles.
     Repeat         = graphics::opengl::GL_REPEAT,

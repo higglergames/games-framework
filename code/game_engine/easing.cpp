@@ -43,52 +43,52 @@ float Ease::apply(const Easing easing, const float t)
 {
     // A time that isn't a number, such as from a tween whose duration isn't one, is the start: clamp would pass
     // it through, and every easing would then give NaN too.
-    const float x = std::isnan(t) ? 0.0f : std::clamp(t, 0.0f, 1.0f);
+    const auto x = std::isnan(t) ? 0.0f : std::clamp(t, 0.0f, 1.0f);
 
     switch (easing)
     {
         case Easing::Linear:     return x;
         case Easing::Smoothstep: return x * x * (3.0f - 2.0f * x);
 
-        case Easing::SineIn:    return 1.0f - std::cos(x * core::pi / 2.0f);
-        case Easing::SineOut:   return std::sin(x * core::pi / 2.0f);
-        case Easing::SineInOut: return (1.0f - std::cos(x * core::pi)) / 2.0f;
+        case Easing::SineIn:     return 1.0f - std::cos(x * core::pi / 2.0f);
+        case Easing::SineOut:    return std::sin(x * core::pi / 2.0f);
+        case Easing::SineInOut:  return (1.0f - std::cos(x * core::pi)) / 2.0f;
 
-        case Easing::QuadIn:    return x * x;
-        case Easing::QuadOut:   return 1.0f - (1.0f - x) * (1.0f - x);
-        case Easing::QuadInOut: return x < 0.5f ? 2.0f * x * x : 1.0f - std::pow(-2.0f * x + 2.0f, 2.0f) / 2.0f;
+        case Easing::QuadIn:     return x * x;
+        case Easing::QuadOut:    return 1.0f - (1.0f - x) * (1.0f - x);
+        case Easing::QuadInOut:  return x < 0.5f ? 2.0f * x * x : 1.0f - std::pow(-2.0f * x + 2.0f, 2.0f) / 2.0f;
 
         case Easing::CubicIn:    return x * x * x;
         case Easing::CubicOut:   return 1.0f - std::pow(1.0f - x, 3.0f);
         case Easing::CubicInOut: return x < 0.5f ? 4.0f * x * x * x : 1.0f - std::pow(-2.0f * x + 2.0f, 3.0f) / 2.0f;
 
         case Easing::BackIn:
+        {
             return (BACK_OVERSHOOT + 1.0f) * x * x * x - BACK_OVERSHOOT * x * x;
-
+        }
         case Easing::BackOut:
         {
-            const float y = x - 1.0f;
+            const auto y = x - 1.0f;
 
             return 1.0f + (BACK_OVERSHOOT + 1.0f) * y * y * y + BACK_OVERSHOOT * y * y;
         }
-
         case Easing::BackInOut:
         {
-            const float c = BACK_IN_OUT_OVERSHOOT;
+            constexpr auto c = BACK_IN_OUT_OVERSHOOT;
 
             return x < 0.5f
                 ? std::pow(2.0f * x, 2.0f) * ((c + 1.0f) * 2.0f * x - c) / 2.0f
                 : (std::pow(2.0f * x - 2.0f, 2.0f) * ((c + 1.0f) * (2.0f * x - 2.0f) + c) + 2.0f) / 2.0f;
         }
-
         case Easing::ElasticOut:
+        {
             if (x == 0.0f || x == 1.0f)
             {
                 return x;
             }
 
             return std::pow(2.0f, -10.0f * x) * std::sin((x * 10.0f - 0.75f) * ELASTIC_FREQUENCY) + 1.0f;
-
+        }
         case Easing::BounceOut:
             return bounce_out(x);
     }
@@ -119,16 +119,16 @@ float Ease::bounce_out(const float t)
 
     if (t < 2.0f / BOUNCE_DIVISOR)
     {
-        const float x = t - 1.5f / BOUNCE_DIVISOR;
+        const auto x = t - 1.5f / BOUNCE_DIVISOR;
         return BOUNCE_SCALE * x * x + 0.75f;
     }
 
     if (t < 2.5f / BOUNCE_DIVISOR)
     {
-        const float x = t - 2.25f / BOUNCE_DIVISOR;
+        const auto x = t - 2.25f / BOUNCE_DIVISOR;
         return BOUNCE_SCALE * x * x + 0.9375f;
     }
 
-    const float x = t - 2.625f / BOUNCE_DIVISOR;
+    const auto x = t - 2.625f / BOUNCE_DIVISOR;
     return BOUNCE_SCALE * x * x + 0.984375f;
 }

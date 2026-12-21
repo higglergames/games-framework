@@ -17,12 +17,12 @@ namespace behaviour
     class FunctionAction : public ActionNode
     {
     public:
-        using function = std::function<NodeStatus(const tick_context&)>;
+        using function = std::function<node_status(const tick_context&)>;
 
         FunctionAction(std::string name, function action);
 
     protected:
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         function m_action;
@@ -41,7 +41,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         settings m_settings;

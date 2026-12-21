@@ -33,7 +33,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         // Whether this many of the children meets the policy.
@@ -42,6 +42,6 @@ namespace behaviour
         settings m_settings;
 
         // How each child finished in this run, or nothing while it hasn't.
-        std::vector<std::optional<NodeStatus>> m_results;
+        std::vector<std::optional<node_status>> m_results;
     };
 }

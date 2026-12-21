@@ -15,7 +15,7 @@ namespace behaviour
     protected:
         [[nodiscard]] virtual bool check(const tick_context& context) const = 0;
 
-        NodeStatus on_tick(const tick_context& context) final;
+        node_status on_tick(const tick_context& context) final;
     };
 
     // A condition from a function, for small ones that don't need a class of their own.

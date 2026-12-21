@@ -28,8 +28,8 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     , m_panel
     {
         {
-            .direction      = LayoutDirection::Vertical,
-            .alignment      = LayoutAlignment::Centre,
+            .direction      = layout_direction::vertical,
+            .alignment      = layout_alignment::centre,
             .spacing        = 12.0f,
             .padding        = { 24.0f, 20.0f },
             .atlas          = style.atlas,
@@ -73,7 +73,7 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
     m_fullscreen_checkbox = &m_panel.add<Checkbox>(Checkbox::settings { .label = "Fullscreen", .checked = settings.fullscreen }, style.checkbox);
     m_fullscreen_checkbox->on_click([this] { play(m_settings.toggle_sound); });
 
-    LayoutGroup& button_row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .spacing = 12.0f });
+    LayoutGroup& button_row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = layout_direction::horizontal, .spacing = 12.0f });
 
     m_back_button = &button_row.add<Button>(Button::settings { .label = "Back", .minimum_size = { 110.0f, 36.0f } }, style.button);
     m_quit_button = &button_row.add<Button>(Button::settings { .label = "Quit", .minimum_size = { 110.0f, 36.0f } }, style.button);
@@ -214,7 +214,7 @@ void OptionsMenu::draw_text(TextRenderer& renderer) const
 
 Slider& OptionsMenu::add_volume_row(const std::string_view name, const float volume, std::function<void(float)> set)
 {
-    LayoutGroup& row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Horizontal, .alignment = LayoutAlignment::Centre, .spacing = 16.0f });
+    LayoutGroup& row = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = layout_direction::horizontal, .alignment = layout_alignment::centre, .spacing = 16.0f });
 
     if (m_style.font != nullptr)
     {

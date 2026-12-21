@@ -43,13 +43,13 @@ public:
     void draw();
 
 private:
-    struct text_vertex
+    struct text_vertex // TODO move this into a separate file
     {
         // In pixels from the window's top left corner.
         core::vec2 position { };
 
         // Where in the atlas, from 0 to 1.
-        core::vec2 texture_coordinate { };
+        core::vec2 texture_coordinate { }; // TODO rename this to texcoords?
 
         // In linear color.
         core::rgb color { };
@@ -63,7 +63,6 @@ private:
 
     static_assert(sizeof(text_vertex) == 7 * sizeof(float));
     static_assert(sizeof(text_block) == 16 * sizeof(float));
-
 
     // How many of the window's pixels an interface pixel is, to round text to the window's pixels.
     float m_display_scale { 1.0f };

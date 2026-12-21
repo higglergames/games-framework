@@ -33,7 +33,7 @@ namespace behaviour
 
     protected:
         // Ticks the child. Failure if there is none.
-        NodeStatus tick_child(const tick_context& context);
+        node_status tick_child(const tick_context& context);
 
         // Aborts the child if it is running.
         void on_abort() override;
@@ -49,7 +49,7 @@ namespace behaviour
         using DecoratorNode::DecoratorNode;
 
     protected:
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
     };
 
     // Succeeds when the child finishes, whether it succeeded or failed, for something worth trying that mustn't
@@ -60,7 +60,7 @@ namespace behaviour
         using DecoratorNode::DecoratorNode;
 
     protected:
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
     };
 
     // Fails when the child finishes, whether it succeeded or failed, such as to make a Selector go on to the next
@@ -71,7 +71,7 @@ namespace behaviour
         using DecoratorNode::DecoratorNode;
 
     protected:
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
     };
 
     // Runs the child again each time it succeeds, a number of times or forever, and fails as soon as it fails.
@@ -90,7 +90,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         settings    m_settings;
@@ -113,7 +113,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         settings    m_settings;
@@ -133,7 +133,7 @@ namespace behaviour
 
     protected:
         void       on_start(const tick_context& context) override;
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
 
     private:
         settings m_settings;
@@ -155,7 +155,7 @@ namespace behaviour
         Cooldown(std::string name, const settings& settings);
 
     protected:
-        NodeStatus on_tick(const tick_context& context) override;
+        node_status on_tick(const tick_context& context) override;
         void       on_abort() override;
 
     private:

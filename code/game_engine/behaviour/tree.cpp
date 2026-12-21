@@ -7,11 +7,11 @@ namespace behaviour
     {
     }
 
-    NodeStatus Tree::tick(const std::chrono::duration<float> elapsed)
+    node_status Tree::tick(const std::chrono::duration<float> elapsed)
     {
         if (!m_root)
         {
-            return NodeStatus::Failure;
+            return node_status::failure;
         }
 
         // A time that isn't a number would make every later comparison with the tree's time false, stopping its

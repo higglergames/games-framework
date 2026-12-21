@@ -3,6 +3,7 @@
 #include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
 
+// TODO move this into a separate file
 struct vertex
 {
     math::vec3 position { };

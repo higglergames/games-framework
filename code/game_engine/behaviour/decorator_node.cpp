@@ -12,9 +12,9 @@ namespace behaviour
         return m_child.get();
     }
 
-    NodeStatus DecoratorNode::tick_child(const tick_context& context)
+    node_status DecoratorNode::tick_child(const tick_context& context)
     {
-        return m_child ? m_child->tick(context) : NodeStatus::Failure;
+        return m_child ? m_child->tick(context) : node_status::failure;
     }
 
     void DecoratorNode::on_abort()
@@ -25,26 +25,26 @@ namespace behaviour
         }
     }
 
-    NodeStatus Inverter::on_tick(const tick_context& context)
+    node_status Inverter::on_tick(const tick_context& context)
     {
         switch (tick_child(context))
         {
-            case NodeStatus::Success: return NodeStatus::Failure;
-            case NodeStatus::Failure: return NodeStatus::Success;
-            case NodeStatus::Running: return NodeStatus::Running;
+            case node_status::success: return node_status::failure;
+            case node_status::failure: return node_status::success;
+            case node_status::running: return node_status::running;
         }
 
-        return NodeStatus::Failure;
+        return node_status::failure;
     }
 
-    NodeStatus ForceSuccess::on_tick(const tick_context& context)
+    node_status ForceSuccess::on_tick(const tick_context& context)
     {
-        return tick_child(context) == NodeStatus::Running ? NodeStatus::Running : NodeStatus::Success;
+        return tick_child(context) == node_status::running ? node_status::running : node_status::success;
     }
 
-    NodeStatus ForceFailure::on_tick(const tick_context& context)
+    node_status ForceFailure::on_tick(const tick_context& context)
     {
-        return tick_child(context) == NodeStatus::Running ? NodeStatus::Running : NodeStatus::Failure;
+        return tick_child(context) == node_status::running ? node_status::running : node_status::failure;
     }
 
     Repeat::Repeat(std::string name, const settings& settings)
@@ -58,11 +58,11 @@ namespace behaviour
         m_succeeded = 0;
     }
 
-    NodeStatus Repeat::on_tick(const tick_context& context)
+    node_status Repeat::on_tick(const tick_context& context)
     {
-        const NodeStatus status = tick_child(context);
+        const node_status status = tick_child(context);
 
-        if (status != NodeStatus::Success)
+        if (status != node_status::success)
         {
             return status;
         }
@@ -70,7 +70,7 @@ namespace behaviour
         ++m_succeeded;
 
         // The child starts again on the next tick.
-        return m_settings.count != 0 && m_succeeded >= m_settings.count ? NodeStatus::Success : NodeStatus::Running;
+        return m_settings.count != 0 && m_succeeded >= m_settings.count ? node_status::success : node_status::running;
     }
 
     Retry::Retry(std::string name, const settings& settings)
@@ -84,18 +84,18 @@ namespace behaviour
         m_failed = 0;
     }
 
-    NodeStatus Retry::on_tick(const tick_context& context)
+    node_status Retry::on_tick(const tick_context& context)
     {
-        const NodeStatus status = tick_child(context);
+        const node_status status = tick_child(context);
 
-        if (status != NodeStatus::Failure)
+        if (status != node_status::failure)
         {
             return status;
         }
 
         ++m_failed;
 
-        return m_settings.attempts != 0 && m_failed >= m_settings.attempts ? NodeStatus::Failure : NodeStatus::Running;
+        return m_settings.attempts != 0 && m_failed >= m_settings.attempts ? node_status::failure : node_status::running;
     }
 
     Timeout::Timeout(std::string name, const settings& settings)
@@ -109,14 +109,14 @@ namespace behaviour
         m_started = context.time;
     }
 
-    NodeStatus Timeout::on_tick(const tick_context& context)
+    node_status Timeout::on_tick(const tick_context& context)
     {
         // The deadline is checked before the child is ticked, so a child still running when time is up is
         // aborted without being ticked once more. On the first tick it isn't running yet and always gets its turn.
         if (const Node* const running_child = child(); running_child != nullptr && running_child->running() && context.time - m_started >= m_settings.duration)
         {
             on_abort();
-            return NodeStatus::Failure;
+            return node_status::failure;
         }
 
         return tick_child(context);
@@ -128,18 +128,18 @@ namespace behaviour
     {
     }
 
-    NodeStatus Cooldown::on_tick(const tick_context& context)
+    node_status Cooldown::on_tick(const tick_context& context)
     {
         m_last_tick = context.time;
 
         if (context.time < m_ready)
         {
-            return NodeStatus::Failure;
+            return node_status::failure;
         }
 
-        const NodeStatus status = tick_child(context);
+        const node_status status = tick_child(context);
 
-        if (status != NodeStatus::Running)
+        if (status != node_status::running)
         {
             m_ready = context.time + m_settings.duration;
         }

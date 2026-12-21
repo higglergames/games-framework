@@ -13,15 +13,15 @@ namespace behaviour
         m_current = 0;
     }
 
-    NodeStatus Sequence::on_tick(const tick_context& context)
+    node_status Sequence::on_tick(const tick_context& context)
     {
         const std::span<const std::unique_ptr<Node>> nodes = children();
 
-        for (std::size_t index = m_settings.reactive ? 0 : m_current; index < nodes.size(); ++index)
+        for (auto index = m_settings.reactive ? 0 : m_current; index < nodes.size(); ++index)
         {
-            const NodeStatus status = nodes[index]->tick(context);
+            const auto status = nodes[index]->tick(context);
 
-            if (status == NodeStatus::Success)
+            if (status == node_status::success)
             {
                 continue;
             }
@@ -34,6 +34,6 @@ namespace behaviour
             return status;
         }
 
-        return NodeStatus::Success;
+        return node_status::success;
     }
 }

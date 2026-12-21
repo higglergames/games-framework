@@ -8,7 +8,7 @@
 
 // A control that is on or off, shown as a box that is ticked or not, with a label beside it. Clicking the box or
 // the label switches it, as Clickable says.
-class Checkbox : public Clickable
+class Checkbox final : public Clickable
 {
 public:
     // The sprites, font and colors of a checkbox, which many checkboxes can share.
@@ -50,8 +50,8 @@ public:
     // Letting go of the input also forgets a switch, so toggled() is false until it is switched again.
     void cancel_input() override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override;
-    void draw_text(TextRenderer& renderer) const override;
+    void draw_sprites(SpriteRenderer& renderer) const override; // TODO this should be done outside in a renderer?
+    void draw_text(TextRenderer& renderer) const override;      // TODO this should be done outside in a renderer?
 
     [[nodiscard]] bool checked() const;
 
@@ -65,11 +65,10 @@ public:
 
     void set_label(std::string_view label);
 
-protected:
+private:
     // Switches it, before its click actions run, so they see the new state.
     void on_clicked() override;
 
-private:
     // The box's size, from its sprites.
     [[nodiscard]] core::vec2 box_size() const;
 

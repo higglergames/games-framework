@@ -18,7 +18,7 @@ public:
         : m_claim(binding)
     {
         m_buffer.create();
-        m_buffer.storage(as_bytes(Block { }), graphics::opengl::buffer_storage::dynamic);
+        m_buffer.storage(as_bytes(Block { }), graphics::opengl::buffer_flags::dynamic);
         m_buffer.bind_base(graphics::opengl::buffer_target::uniform, binding);
     }
 

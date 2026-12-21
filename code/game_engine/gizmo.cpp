@@ -12,7 +12,7 @@ constexpr std::array<math::vec3, 3> AXES
     { 0.0f, 0.0f, 1.0f }
 }};
 
-constexpr std::array<char, 3> AXIS_NAMES { 'x', 'y', 'z' };
+constexpr std::array AXIS_NAMES { 'x', 'y', 'z' };
 
 // Red, green and blue, in linear color.
 constexpr std::array<core::rgb, 3> AXIS_COLORS
@@ -27,27 +27,27 @@ constexpr core::rgb HIGHLIGHT_COLOR { 1.0f, 0.75f, 0.0f };
 
 // Objects closer than this in front of the camera, or behind it, are sized as if they were this far, which
 // keeps the size above 0.
-constexpr float MINIMUM_DEPTH = 0.001f;
+constexpr auto MINIMUM_DEPTH = 0.001f;
 
 // How close the mouse ray has to pass to a handle to grab it, as a fraction of the gizmo's size. Wider than the
 // handles look, so they are easy to grab.
-constexpr float GRAB_DISTANCE = 0.06f;
+constexpr auto GRAB_DISTANCE = 0.06f;
 
 // A move handle can't be dragged while its axis is within this angle of the way the mouse looks, about 6 degrees,
 // as the sine of the angle. The axis is then so short on the screen that one pixel would move the object far.
-constexpr float MINIMUM_MOVE_AXIS_SINE = 0.1f;
+constexpr auto MINIMUM_MOVE_AXIS_SINE = 0.1f;
 
 // A rotate ring whose plane is within this angle of the way the mouse looks, about 15 degrees, as the cosine of
 // the angle between the axis and the mouse ray, is seen nearly edge-on. Its plane then crosses the mouse ray far
 // away, or not at all above the horizon, so one pixel would turn the object a long way, and the drag follows the
 // mouse across the screen instead. Beyond it, a pixel turns the object at most about 2.4 degrees.
-constexpr float MINIMUM_TURN_AXIS_COSINE = 0.25f;
+constexpr auto MINIMUM_TURN_AXIS_COSINE = 0.25f;
 
 // How far one move drag can take the object, in distances from the camera to the object when the drag started.
 // Near the axis's vanishing point on the screen, the mouse ray crosses the drag plane ever further away, and the
 // object would follow it thousands of units off, where the shadow map, fitted around the whole scene, would be
 // stretched so thin that the shadows disappear.
-constexpr float LONGEST_MOVE = 4.0f;
+constexpr auto LONGEST_MOVE = 4.0f;
 
 // How many straight pieces the ring is split into to find how close a ray passes to it.
 constexpr std::uint32_t RING_PICK_SEGMENTS = 64;

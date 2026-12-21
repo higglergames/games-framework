@@ -8,15 +8,18 @@
 class RectanglePacker
 {
 public:
+    // TODO extract this into the mathematics module - seems reusable
+    // TODO make it template maybe? to be used with int and float as well?
     // In pixels, from the top left corner.
     struct rectangle
     {
-        [[nodiscard]] int right() const;
+        [[nodiscard]] int  right() const;
         [[nodiscard]] int bottom() const;
 
         [[nodiscard]] bool overlaps(const rectangle& other) const;
         [[nodiscard]] bool contains(const rectangle& other) const;
 
+        // TODO use int32_t?
         int x      { };
         int y      { };
         int width  { };

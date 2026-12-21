@@ -10,10 +10,10 @@ Mesh::Mesh(const Geometry& geometry)
 
     // The buffers have no storage flags, so their data is set once and never changed.
     m_vertex_buffer.create();
-    m_vertex_buffer.storage(std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_storage { });
+    m_vertex_buffer.storage(std::as_bytes(std::span { geometry.vertices() }), graphics::opengl::buffer_flags::none);
 
     m_index_buffer.create();
-    m_index_buffer.storage(std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_storage { });
+    m_index_buffer.storage(std::as_bytes(std::span { geometry.indices() }), graphics::opengl::buffer_flags::none);
 
     m_vertex_array.vertices_buffer(m_vertex_buffer, sizeof(vertex));
     m_vertex_array.elements_buffer(m_index_buffer);

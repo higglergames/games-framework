@@ -247,7 +247,7 @@ public:
     }
 
 protected:
-    behaviour::NodeStatus on_tick(const behaviour::tick_context& context) override
+    behaviour::node_status on_tick(const behaviour::tick_context& context) override
     {
         const spot&      destination = SPOTS[context.blackboard.get_or<std::size_t>(SPOT_KEY, 0) % SPOTS.size()];
         const math::vec3 feet        = m_wanderer.feet();
@@ -265,11 +265,11 @@ protected:
             m_wanderer.walk(to_waypoint, context.elapsed.count());
 
             // At a corner of the house, it walks on from there at the next tick.
-            return waypoint.x == target.x && waypoint.z == target.z ? behaviour::NodeStatus::Success : behaviour::NodeStatus::Running;
+            return waypoint.x == target.x && waypoint.z == target.z ? behaviour::node_status::success : behaviour::node_status::running;
         }
 
         m_wanderer.walk(to_waypoint * (step / distance), context.elapsed.count());
-        return behaviour::NodeStatus::Running;
+        return behaviour::node_status::running;
     }
 
 private:
@@ -287,13 +287,13 @@ public:
     }
 
 protected:
-    behaviour::NodeStatus on_tick(const behaviour::tick_context& context) override
+    behaviour::node_status on_tick(const behaviour::tick_context& context) override
     {
         const math::vec3* const threat = context.blackboard.find<math::vec3>(THREAT_KEY);
 
         if (threat == nullptr)
         {
-            return behaviour::NodeStatus::Success;
+            return behaviour::node_status::success;
         }
 
         const math::vec3 feet = m_wanderer.feet();
@@ -303,14 +303,14 @@ protected:
 
         if (distance >= SAFE_DISTANCE)
         {
-            return behaviour::NodeStatus::Success;
+            return behaviour::node_status::success;
         }
 
         // Right under the mouse there is no away, so it runs the way it faces.
         const math::vec3 direction = distance > 0.001f ? away * (1.0f / distance) : facing(m_wanderer.m_heading);
 
         m_wanderer.walk(direction * (RUN_SPEED * context.elapsed.count()), context.elapsed.count());
-        return behaviour::NodeStatus::Running;
+        return behaviour::node_status::running;
     }
 
 private:
@@ -334,14 +334,14 @@ protected:
         m_start_heading = m_wanderer.m_heading;
     }
 
-    behaviour::NodeStatus on_tick(const behaviour::tick_context& context) override
+    behaviour::node_status on_tick(const behaviour::tick_context& context) override
     {
         const float progress = std::min(static_cast<float>((context.time - m_started) / LOOK_AROUND_TIME), 1.0f);
 
         m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * core::pi * progress);
         m_wanderer.place(m_wanderer.feet());
 
-        return progress >= 1.0f ? behaviour::NodeStatus::Success : behaviour::NodeStatus::Running;
+        return progress >= 1.0f ? behaviour::node_status::success : behaviour::node_status::running;
     }
 
     // Faces where it did, if something more important stops it half way.
@@ -408,7 +408,7 @@ Wanderer::Wanderer(SceneObject& object)
     auto& tired = root.add<behaviour::Sequence>("Too tired to run", behaviour::Sequence::settings { .reactive = true });
 
     tired.add<behaviour::FunctionCondition>("The mouse is close", mouse_is_close);
-    tired.add<behaviour::FunctionAction>("Catch its breath", [](const behaviour::tick_context&) { return behaviour::NodeStatus::Running; });
+    tired.add<behaviour::FunctionAction>("Catch its breath", [](const behaviour::tick_context&) { return behaviour::node_status::running; });
 
     auto& patrol = root.add<behaviour::Sequence>("Patrol", behaviour::Sequence::settings { });
 
@@ -426,7 +426,7 @@ Wanderer::Wanderer(SceneObject& object)
 
         index = (index + 1) % SPOTS.size();
 
-        return behaviour::NodeStatus::Success;
+        return behaviour::node_status::success;
     });
 }
 

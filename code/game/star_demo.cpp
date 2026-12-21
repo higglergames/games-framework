@@ -31,8 +31,8 @@ StarDemo::StarDemo(const style& style, const sounds& sounds)
     , m_panel
     {
         {
-            .direction  = LayoutDirection::Vertical,
-            .alignment  = LayoutAlignment::Centre,
+            .direction  = layout_direction::vertical,
+            .alignment  = layout_alignment::centre,
             .spacing    = 10.0f,
             .padding    = { 16.0f, 14.0f },
             .atlas      = style.atlas,
@@ -68,7 +68,7 @@ StarDemo::StarDemo(const style& style, const sounds& sounds)
         SPARKLES_SEED
     }
 {
-    const LayoutGroup::settings button_row { .direction = LayoutDirection::Horizontal, .spacing = 8.0f };
+    const LayoutGroup::settings button_row { .direction = layout_direction::horizontal, .spacing = 8.0f };
 
     if (style.font != nullptr)
     {
@@ -105,7 +105,7 @@ StarDemo::StarDemo(const style& style, const sounds& sounds)
     m_faster_button = &speed_row.add<Button>(Button::settings { .label = "Faster", .minimum_size = ROW_BUTTON_SIZE }, style.button);
 
     // Lined up on the left, in their own column.
-    LayoutGroup& options_column = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = LayoutDirection::Vertical, .alignment = LayoutAlignment::Start, .spacing = 6.0f });
+    LayoutGroup& options_column = m_panel.add<LayoutGroup>(LayoutGroup::settings { .direction = layout_direction::vertical, .alignment = layout_alignment::start, .spacing = 6.0f });
 
     m_show_icons  = &options_column.add<Checkbox>(Checkbox::settings { .label = "Show the icons", .checked = true }, style.checkbox);
     m_show_status = &options_column.add<Checkbox>(Checkbox::settings { .label = "Show the status", .checked = true }, style.checkbox);

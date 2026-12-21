@@ -7,16 +7,16 @@ namespace behaviour
     {
     }
 
-    NodeStatus Node::tick(const tick_context& context)
+    node_status Node::tick(const tick_context& context)
     {
         if (!m_running)
         {
             on_start(context);
         }
 
-        const NodeStatus status = on_tick(context);
+        const node_status status = on_tick(context);
 
-        m_running     = status == NodeStatus::Running;
+        m_running     = status == node_status::running;
         m_last_status = status;
 
         if (!m_running)
@@ -45,7 +45,7 @@ namespace behaviour
         return m_running;
     }
 
-    std::optional<NodeStatus> Node::last_status() const
+    std::optional<node_status> Node::last_status() const
     {
         return m_last_status;
     }
@@ -59,7 +59,7 @@ namespace behaviour
     {
     }
 
-    void Node::on_finish(const tick_context&, NodeStatus)
+    void Node::on_finish(const tick_context&, node_status)
     {
     }
 

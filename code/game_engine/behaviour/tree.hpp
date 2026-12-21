@@ -43,7 +43,7 @@ namespace behaviour
 
         // Runs the root a step, elapsed after the last tick. An elapsed that is negative or not a number counts as
         // no time. Failure if there is no root.
-        NodeStatus tick(std::chrono::duration<float> elapsed);
+        node_status tick(std::chrono::duration<float> elapsed);
 
         // Stops whatever is running, so the next tick starts from the beginning.
         void abort();

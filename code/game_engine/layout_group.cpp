@@ -40,16 +40,16 @@ void LayoutGroup::arrange(const core::vec2& position, const core::vec2& size)
         const core::vec2 preferred = control->preferred_size();
 
         const float control_along  = along(preferred);
-        const float control_across = m_settings.alignment == LayoutAlignment::Stretch ? inside_across : std::min(across(preferred), inside_across);
+        const float control_across = m_settings.alignment == layout_alignment::stretch ? inside_across : std::min(across(preferred), inside_across);
 
         float offset_across = 0.0f;
 
         switch (m_settings.alignment)
         {
-            case LayoutAlignment::Start:
-            case LayoutAlignment::Stretch: break;
-            case LayoutAlignment::Centre:  offset_across = (inside_across - control_across) / 2.0f; break;
-            case LayoutAlignment::End:     offset_across = inside_across - control_across;          break;
+            case layout_alignment::start:
+            case layout_alignment::stretch: break;
+            case layout_alignment::centre:  offset_across = (inside_across - control_across) / 2.0f; break;
+            case layout_alignment::end:     offset_across = inside_across - control_across;          break;
         }
 
         // Across on whole pixels from the padding's corner, so sprites and text stay sharp when the group's
@@ -216,17 +216,17 @@ void LayoutGroup::draw_text(TextRenderer& renderer) const
 
 float LayoutGroup::along(const core::vec2& size) const
 {
-    return m_settings.direction == LayoutDirection::Horizontal ? size.x : size.y;
+    return m_settings.direction == layout_direction::horizontal ? size.x : size.y;
 }
 
 float LayoutGroup::across(const core::vec2& size) const
 {
-    return m_settings.direction == LayoutDirection::Horizontal ? size.y : size.x;
+    return m_settings.direction == layout_direction::horizontal ? size.y : size.x;
 }
 
 core::vec2 LayoutGroup::from_along_and_across(const float along, const float across) const
 {
-    return m_settings.direction == LayoutDirection::Horizontal ? core::vec2 { along, across } : core::vec2 { across, along };
+    return m_settings.direction == layout_direction::horizontal ? core::vec2 { along, across } : core::vec2 { across, along };
 }
 
 bool LayoutGroup::has_background() const

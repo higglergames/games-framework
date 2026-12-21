@@ -98,7 +98,7 @@ private:
         const std::vector<std::byte> zeros(FRAMES * m_slots_per_frame * m_stride);
 
         m_buffer.create();
-        m_buffer.storage(zeros, graphics::opengl::buffer_storage::dynamic);
+        m_buffer.storage(zeros, graphics::opengl::buffer_flags::dynamic);
     }
 
     void bind(const graphics::opengl::GLuint binding, const std::size_t offset, const std::size_t size) const

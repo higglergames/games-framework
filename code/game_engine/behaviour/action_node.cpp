@@ -12,7 +12,7 @@ namespace behaviour
         }
     }
 
-    NodeStatus FunctionAction::on_tick(const tick_context& context)
+    node_status FunctionAction::on_tick(const tick_context& context)
     {
         return m_action(context);
     }
@@ -28,8 +28,8 @@ namespace behaviour
         m_started = context.time;
     }
 
-    NodeStatus Wait::on_tick(const tick_context& context)
+    node_status Wait::on_tick(const tick_context& context)
     {
-        return context.time - m_started >= m_settings.duration ? NodeStatus::Success : NodeStatus::Running;
+        return context.time - m_started >= m_settings.duration ? node_status::success : node_status::running;
     }
 }

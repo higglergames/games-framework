@@ -4,29 +4,21 @@
 #include "sprite_atlas.hpp"
 
 // Which way a layout group lines its controls up.
-enum class LayoutDirection
+enum class layout_direction
 {
-    // Side by side, from left to right.
-    Horizontal,
-
-    // One above the other, from top to bottom.
-    Vertical
+    horizontal,
+    vertical
 };
 
 // Where a layout group puts each control across its direction: up and down for a horizontal group, left and
 // right for a vertical one.
-enum class LayoutAlignment
+enum class layout_alignment
 {
-    // At the top, or the left.
-    Start,
+    start,
+    centre,
+    end,
 
-    Centre,
-
-    // At the bottom, or the right.
-    End,
-
-    // As tall, or as wide, as the group, such as buttons all the width of a vertical group.
-    Stretch
+    stretch
 };
 
 // A control that holds other controls and lines them up in a row or a column, each at its preferred size along
@@ -40,8 +32,8 @@ class LayoutGroup : public Control
 public:
     struct settings
     {
-        LayoutDirection direction { LayoutDirection::Vertical };
-        LayoutAlignment alignment { LayoutAlignment::Start };
+        layout_direction direction { layout_direction::vertical };
+        layout_alignment alignment { layout_alignment::start };
 
         // Between neighbouring controls, in pixels.
         float spacing { 8.0f };
