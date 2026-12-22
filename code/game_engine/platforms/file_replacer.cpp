@@ -1,15 +1,16 @@
 #include "file_replacer.hpp"
 
 #include "utf8.hpp"
+#include "windows_error.hpp"
 
 namespace
 {
     // The reason for the last Win32 error, such as "Access is denied.", for messages.
     std::string last_error()
     {
-        const auto error = static_cast<int>(GetLastError());
+        const DWORD error = GetLastError();
 
-        return std::format("{} (error {})", std::system_category().message(error), error);
+        return std::format("{} (error {})", platform::WindowsError::message(error), error);
     }
 
     // An open Win32 file, closed when it goes.
@@ -46,7 +47,7 @@ namespace
         }
 
     private:
-        HANDLE m_handle;
+        HANDLE m_handle { };
     };
 }
 

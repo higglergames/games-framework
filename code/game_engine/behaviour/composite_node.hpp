@@ -10,7 +10,8 @@ namespace behaviour
     public:
         using Node::Node;
 
-        // Makes a child at the end, and returns it so its own children can be added.
+        // Makes a child at the end, and returns it so its own children can be added. Not from inside a tick of the
+        // tree, as this node may be going through its children then.
         template <typename T, typename... Arguments>
         T& add(Arguments&&... arguments)
         {

@@ -3,7 +3,11 @@
 namespace
 {
     // The longest Huffman code DEFLATE allows, in bits.
-    constexpr int MAXIMUM_CODE_LENGTH = 15;
+    constexpr auto MAXIMUM_CODE_LENGTH = 15;
+
+    // The longest Huffman code that is looked up in a table, in bits. Longer ones are rare, and a table for them
+    // would take 32 times as long to fill, for every block.
+    constexpr auto TABLE_CODE_LENGTH = 10;
 
     // Lengths 3 to 258 are coded as symbols 257 to 285, each a base length plus a number of extra bits.
     constexpr std::array<std::uint16_t, 29> LENGTH_BASES      { 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258 };
@@ -21,7 +25,7 @@ namespace
 
     // The code lengths of the Huffman codes the DEFLATE standard fixes, for literals and lengths, and for
     // distances.
-    constexpr std::array<std::uint8_t, 288> FIXED_LITERAL_LENGTHS = []
+    constexpr auto FIXED_LITERAL_LENGTHS = []
     {
         std::array<std::uint8_t, 288> lengths { };
 
@@ -33,7 +37,7 @@ namespace
         return lengths;
     }();
 
-    constexpr std::array<std::uint8_t, 30> FIXED_DISTANCE_LENGTHS = []
+    constexpr auto FIXED_DISTANCE_LENGTHS = []
     {
         std::array<std::uint8_t, 30> lengths { };
         lengths.fill(5);
@@ -238,18 +242,25 @@ namespace
             // Codes of each length follow on from the shorter ones, in symbol order.
             std::array<std::uint32_t, MAXIMUM_CODE_LENGTH + 1> next_code { };
 
-            std::uint32_t code = 0;
-            counts[0]          = 0;
+            std::uint32_t code  = 0;
+            std::uint32_t place = 0;
+            counts[0]           = 0;
 
             for (int length = 1; length <= MAXIMUM_CODE_LENGTH; ++length)
             {
                 code              = (code + static_cast<std::uint32_t>(counts[length - 1])) << 1;
                 next_code[length] = code;
+
+                m_groups[length] = { .first_code = code, .count = static_cast<std::uint32_t>(counts[length]), .first_place = place };
+                place           += m_groups[length].count;
             }
 
-            // A table of every m_longest bit pattern: a code shorter than that fills every entry that starts
-            // with it.
-            m_table.resize(std::size_t { 1 } << m_longest);
+            m_symbols.resize(place);
+
+            // A table of every bit pattern of the longest code it holds: a code shorter than that fills every entry
+            // that starts with it.
+            m_table_bits = std::min(m_longest, TABLE_CODE_LENGTH);
+            m_table.resize(std::size_t { 1 } << m_table_bits);
 
             for (std::size_t symbol = 0; symbol < lengths.size(); ++symbol)
             {
@@ -260,7 +271,17 @@ namespace
                     continue;
                 }
 
-                const std::uint32_t reversed = reverse_bits(next_code[length]++, length);
+                const std::uint32_t symbol_code = next_code[length]++;
+                const group&        same_length = m_groups[length];
+
+                m_symbols[same_length.first_place + symbol_code - same_length.first_code] = static_cast<std::uint16_t>(symbol);
+
+                if (length > m_table_bits)
+                {
+                    continue;
+                }
+
+                const std::uint32_t reversed = reverse_bits(symbol_code, length);
 
                 for (std::size_t index = reversed; index < m_table.size(); index += std::size_t { 1 } << length)
                 {
@@ -271,11 +292,12 @@ namespace
 
         [[nodiscard]] std::uint16_t decode(BitReader& reader) const
         {
-            const entry& found = m_table[reader.peek_bits(m_longest)];
+            const std::uint32_t bits  = reader.peek_bits(m_longest);
+            const entry&        found = m_table[bits & ((std::uint32_t { 1 } << m_table_bits) - 1)];
 
             if (found.length == 0)
             {
-                throw std::runtime_error("The compressed data has a Huffman code that isn't in its table");
+                return decode_long(reader, bits);
             }
 
             reader.consume(found.length);
@@ -284,6 +306,29 @@ namespace
         }
 
     private:
+        // The symbol of a code too long for the table, from the next m_longest bits: tries each longer length, one
+        // bit at a time, until the code is one of that length's.
+        [[nodiscard]] std::uint16_t decode_long(BitReader& reader, const std::uint32_t bits) const
+        {
+            std::uint32_t code = reverse_bits(bits, m_table_bits);
+
+            for (int length = m_table_bits + 1; length <= m_longest; ++length)
+            {
+                code = code << 1 | (bits >> (length - 1) & 1);
+
+                const group& same_length = m_groups[length];
+
+                if (code >= same_length.first_code && code - same_length.first_code < same_length.count)
+                {
+                    reader.consume(length);
+
+                    return m_symbols[same_length.first_place + code - same_length.first_code];
+                }
+            }
+
+            throw std::runtime_error("The compressed data has a Huffman code that isn't in its table");
+        }
+
         struct entry
         {
             std::uint16_t symbol { };
@@ -292,8 +337,23 @@ namespace
             std::uint8_t length { };
         };
 
+        // The codes of one length, which follow on from each other.
+        struct group
+        {
+            std::uint32_t first_code { };
+            std::uint32_t count      { };
+
+            // Where their symbols start in m_symbols.
+            std::uint32_t first_place { };
+        };
+
         std::vector<entry> m_table;
-        int                m_longest { };
+        int                m_table_bits { };
+        int                m_longest    { };
+
+        // By code length, and the symbols in the order of their codes.
+        std::array<group, MAXIMUM_CODE_LENGTH + 1> m_groups { };
+        std::vector<std::uint16_t>                 m_symbols;
     };
 
     // Decompresses DEFLATE blocks one after another until the last one.

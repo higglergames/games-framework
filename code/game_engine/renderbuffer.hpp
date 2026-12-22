@@ -24,6 +24,8 @@ public:
         graphics::opengl::GLsize samples { 1 };
     };
 
+    // An image with undefined pixels until something is drawn into it. Throws if a side or the samples are 0 or
+    // less, or more than the graphics driver allows, which is at least 16384 on a side and 4 samples.
     Renderbuffer(const OpenGLFunctions& opengl, const settings& settings);
 
     [[nodiscard]] graphics::opengl::GLsize            width() const;

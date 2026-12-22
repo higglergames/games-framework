@@ -134,6 +134,9 @@ void TextField::set_text(const std::string_view text)
 {
     m_text = Utf8::decode(text);
 
+    // The same ones that typing drops: those below the space, and Delete.
+    std::erase_if(m_text, [](const char32_t character) { return character < U' ' || character == U'\x7F'; });
+
     if (m_text.size() > m_settings.maximum_length)
     {
         m_text.resize(m_settings.maximum_length);
@@ -308,19 +311,16 @@ float TextField::text_width(const std::size_t first, const std::size_t last) con
 
 std::size_t TextField::caret_index_at(const float x) const
 {
-    float left = text_position().x;
+    // How far into the whole text it is, with the characters scrolled out of view.
+    const float distance = x - text_position().x + m_character_starts[m_first_visible];
 
     for (std::size_t index = m_first_visible; index < m_text.size(); ++index)
     {
-        const float advance = m_style.font->glyph_for(m_text[index]).advance;
-
         // Before the middle of the character goes before it.
-        if (x < left + advance / 2.0f)
+        if (distance < std::midpoint(m_character_starts[index], m_character_starts[index + 1]))
         {
             return index;
         }
-
-        left += advance;
     }
 
     return m_text.size();
@@ -328,6 +328,9 @@ std::size_t TextField::caret_index_at(const float x) const
 
 void TextField::scroll()
 {
+    // Even with no room for text, as deleting some can leave the first visible character past its end.
+    m_first_visible = std::min(m_first_visible, m_caret);
+
     // Before the field is arranged it has no width, and every character would be scrolled past.
     if (text_space() <= 0.0f)
     {
@@ -339,11 +342,6 @@ void TextField::scroll()
     {
         m_first_visible = 0;
         return;
-    }
-
-    if (m_caret < m_first_visible)
-    {
-        m_first_visible = m_caret;
     }
 
     // The caret is drawn after the last character, so it needs its width too.
@@ -410,9 +408,13 @@ void TextField::keep_text()
     m_character_starts.resize(m_text.size() + 1);
     m_character_starts[0] = 0.0f;
 
+    // The font's advances are in its atlas's pixels. In interface pixels they are the same at every display scale,
+    // so the text needs no measuring again when it changes.
+    const float to_interface = 1.0f / m_style.font->display_scale();
+
     for (std::size_t index = 0; index < m_text.size(); ++index)
     {
-        m_character_starts[index + 1] = m_character_starts[index] + m_style.font->glyph_for(m_text[index]).advance;
+        m_character_starts[index + 1] = m_character_starts[index] + m_style.font->glyph_for(m_text[index]).advance * to_interface;
     }
 }
 

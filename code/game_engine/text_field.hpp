@@ -55,7 +55,7 @@ public:
 
     struct settings
     {
-        // What it starts with, in UTF-8. The field keeps it up to date as the text changes.
+        // What it starts with, in UTF-8, as set_text() takes it. The field keeps it up to date as the text changes.
         std::string text;
 
         // Shown in place of the text while it is empty and doesn't have the keyboard.
@@ -90,7 +90,8 @@ public:
     // The text, in UTF-8.
     [[nodiscard]] const std::string& text() const;
 
-    // Replaces the text and puts the caret at its end. Longer text is cut to the maximum length.
+    // Replaces the text and puts the caret at its end. Control characters, such as line breaks and tabs, are left
+    // out, as the field is a single line, and longer text is cut to the maximum length.
     void set_text(std::string_view text);
 
     // Whether Enter was pressed in it at the last update.
@@ -151,7 +152,7 @@ private:
 
     std::u32string m_text;
 
-    // Where each character starts, in pixels from the start of the text, and then where the text ends, so the
+    // Where each character starts, in interface pixels from the start of the text, and then where the text ends, so the
     // width of any run of characters is one subtraction.
     std::vector<float> m_character_starts;
 

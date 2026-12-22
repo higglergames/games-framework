@@ -18,12 +18,13 @@ public:
     [[nodiscard]] int sample_rate() const;
 
     // Decodes the next packet, adding its samples to the end of samples, one frame of all the channels after
-    // another, from -1 to 1. Returns how many frames it added, which can be 0, or nothing at the end of the stream.
-    // The first call decodes the whole first audio page, to leave out the samples before the stream's start, as its
-    // granule gives it, the way libvorbisfile does. A damaged packet doesn't fail. One that isn't audio, or names a
-    // mode the file lacks, is skipped: it adds nothing, and the next packet joins the one before it. One cut short
-    // is decoded as far as it goes, as the specification asks: a channel whose floor is cut off is silent for that
-    // packet, and the residue past the end is zero.
+    // another. They are meant to be from -1 to 1, but can pass it, as Vorbis doesn't keep the sound exactly, and
+    // a damaged file's can by far. They are always finite. Returns how many frames it added, which can be 0, or
+    // nothing at the end of the stream. The first call decodes the whole first audio page, to leave out the
+    // samples before the stream's start, as its granule gives it, the way libvorbisfile does. A damaged packet
+    // doesn't fail. One that isn't audio, or names a mode the file lacks, is skipped: it adds nothing, and the
+    // next packet joins the one before it. One cut short is decoded as far as it goes, as the specification asks:
+    // a channel whose floor is cut off is silent for that packet, and the residue past the end is zero.
     [[nodiscard]] std::optional<std::size_t> decode(std::vector<float>& samples);
 
     // Goes back to the start of the audio, as if just made.

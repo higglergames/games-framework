@@ -2,7 +2,7 @@
 
 namespace platform
 {
-    bool WindowInput::is_key_down(Key key) const
+    bool WindowInput::is_key_down(const Key key) const
     {
         return m_keys_down[std::to_underlying(key)];
     }
@@ -77,7 +77,7 @@ namespace platform
         return m_wheel_delta;
     }
 
-    void WindowInput::set_key_down(WPARAM virtual_key, bool down)
+    void WindowInput::set_key_down(const WPARAM virtual_key, const bool down)
     {
         if (virtual_key >= m_keys_down.size())
         {

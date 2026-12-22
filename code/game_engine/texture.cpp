@@ -1,12 +1,14 @@
 #include "texture.hpp"
 
+#include "graphics/opengl/context.hpp"
+
 namespace
 {
     // How update() takes the pixels of a format.
     struct pixel_layout
     {
-        graphics::opengl::GLenum      format          { };
-        std::size_t bytes_per_pixel { };
+        graphics::opengl::GLenum format { };
+        std::size_t     bytes_per_pixel { };
     };
 
     // Nothing for the formats update() doesn't fill, which are filled by drawing into them instead.
@@ -43,6 +45,15 @@ Texture::Texture(const OpenGLFunctions& opengl, const settings& settings)
     if (m_settings.width <= 0 || m_settings.height <= 0)
     {
         throw std::runtime_error(std::format("A texture can't be {} x {}", m_settings.width, m_settings.height));
+    }
+
+    graphics::opengl::GLint maximum_size = 0;
+    graphics::opengl::Context::get_integer(graphics::opengl::context_state::max_texture_size, &maximum_size);
+
+    // OpenGL would only report this as GL_INVALID_VALUE and leave the texture without storage.
+    if (m_settings.width > maximum_size || m_settings.height > maximum_size)
+    {
+        throw std::runtime_error(std::format("A texture can't be {} x {}: the graphics driver allows up to {} on a side", m_settings.width, m_settings.height, maximum_size));
     }
 
     // Halving the larger side until it reaches 1 takes as many steps as it has binary digits.
@@ -113,6 +124,11 @@ graphics::opengl::GLsize Texture::height() const
 TextureFormat Texture::format() const
 {
     return m_settings.format;
+}
+
+bool Texture::has_mipmaps() const
+{
+    return m_settings.mipmaps;
 }
 
 graphics::opengl::GLuint Texture::create(const OpenGLFunctions& opengl)

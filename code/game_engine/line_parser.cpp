@@ -76,9 +76,26 @@ float LineParser::parse_float(const std::string_view text) const
         fail("A number is missing");
     }
 
+    const char* const text_end = text.data() + text.size();
+
     float value { };
 
-    if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value); error != std::errc { } || end != text.data() + text.size())
+    auto [end, error] = std::from_chars(text.data(), text_end, value);
+
+    // Out of range is also what a number too small for a float gives, such as 1e-60, which programs that write out
+    // doubles can produce. It is read as the closest float, which is 0 or the smallest there is.
+    if (error == std::errc::result_out_of_range)
+    {
+        double precise { };
+
+        if (std::from_chars(text.data(), text_end, precise).ec == std::errc { } && std::abs(precise) < 1.0)
+        {
+            value = static_cast<float>(precise);
+            error = std::errc { };
+        }
+    }
+
+    if (error != std::errc { } || end != text_end)
     {
         fail(std::format("'{}' is not a valid number", text));
     }

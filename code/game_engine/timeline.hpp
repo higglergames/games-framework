@@ -47,9 +47,14 @@ public:
     }
 
     // Adds a key, kept in order of time. Keys at the same time stay in the order they were added, which makes a
-    // jump from one value to the next.
+    // jump from one value to the next. Throws if its time isn't finite, as it would have no place among the others.
     void add(const key& key)
     {
+        if (!std::isfinite(key.time.count()))
+        {
+            throw std::runtime_error(std::format("A timeline can't have a key at the time {}", key.time.count()));
+        }
+
         const auto after = std::ranges::upper_bound(m_keys, key.time, { }, &Timeline::key::time);
 
         m_keys.insert(after, key);

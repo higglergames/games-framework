@@ -15,11 +15,6 @@ TextFile::TextFile(const std::filesystem::path& path)
     }
 }
 
-std::string_view TextFile::without_byte_order_mark(const std::string_view text)
-{
-    return text.starts_with(BYTE_ORDER_MARK) ? text.substr(BYTE_ORDER_MARK.size()) : text;
-}
-
 const std::filesystem::path& TextFile::path() const
 {
     return m_path;

@@ -9,6 +9,8 @@
 #include "text_file.hpp"
 #include "utf8.hpp"
 #include "platforms/file_replacer.hpp"
+#include "platforms/file_system.hpp"
+#include "platforms/windows_error.hpp"
 
 namespace
 {
@@ -25,7 +27,7 @@ namespace
     // The version of the cache files this class makes. Raise it whenever the code places or changes the images
     // differently, or the text file changes, so older cache files are packed again rather than used. The padding
     // is part of the images' fingerprint, so changing it packs them again by itself.
-    constexpr int CACHE_VERSION = 1;
+    constexpr int CACHE_VERSION = 2;
 
     // What sprite files end in, in small letters. Capitals count too, such as .PNG.
     constexpr std::string_view IMAGE_EXTENSION = ".png";
@@ -112,9 +114,8 @@ namespace
         {
             std::string version;
             std::string sources_fingerprint;
-
-            // Empty in a text file from before it was added, which then compares by sources.
             std::string files_fingerprint;
+            std::string picture_fingerprint;
             int         width  { };
             int         height { };
 
@@ -160,6 +161,10 @@ namespace
             else if (keyword == "files")
             {
                 m_result.files_fingerprint = std::string { take_word(line) };
+            }
+            else if (keyword == "picture")
+            {
+                m_result.picture_fingerprint = std::string { take_word(line) };
             }
             else if (keyword == "size")
             {
@@ -268,24 +273,32 @@ std::vector<SpriteAtlas::source> SpriteAtlas::find_sources(const std::filesystem
 {
     std::vector<source> sources;
 
-    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator { images_directory })
+    try
     {
-        if (!entry.is_regular_file() || !is_image_file(entry.path()))
+        for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator { images_directory })
         {
-            continue;
+            if (!entry.is_regular_file() || !is_image_file(entry.path()))
+            {
+                continue;
+            }
+
+            // In UTF-8, as the framework keeps its strings, whatever the machine's code page.
+            std::string name = Utf8::from_path(std::filesystem::relative(entry.path(), images_directory).replace_extension().generic_wstring());
+
+            // The text file's comments start with #, and its lines end at a line feed.
+            if (name.contains('#') || name.contains('\n') || name.starts_with(' ') || name.ends_with(' '))
+            {
+                throw std::runtime_error(std::format("The sprite '{}' can't be in an atlas: its name has a # or a line feed, or starts or ends with a space", name));
+            }
+
+            // The size and time come with the folder's listing, so the file isn't opened.
+            sources.push_back({ .name = std::move(name), .path = entry.path(), .size = entry.file_size(), .modified = entry.last_write_time().time_since_epoch().count() });
         }
-
-        // In UTF-8, as the framework keeps its strings, whatever the machine's code page.
-        std::string name = Utf8::from_path(std::filesystem::relative(entry.path(), images_directory).replace_extension().generic_wstring());
-
-        // The text file's comments start with #, and its lines end at a line feed.
-        if (name.contains('#') || name.contains('\n') || name.starts_with(' ') || name.ends_with(' '))
-        {
-            throw std::runtime_error(std::format("The sprite '{}' can't be in an atlas: its name has a # or a line feed, or starts or ends with a space", name));
-        }
-
-        // The size and time come with the folder's listing, so the file isn't opened.
-        sources.push_back({ .name = std::move(name), .path = entry.path(), .size = entry.file_size(), .modified = entry.last_write_time().time_since_epoch().count() });
+    }
+    // Its own text is in the PC's code page, and so are its paths.
+    catch (const std::filesystem::filesystem_error& error)
+    {
+        throw std::runtime_error(std::format("Couldn't list the images in '{}': {}", Utf8::from_path(images_directory), platform::WindowsError::message(error.code())));
     }
 
     if (sources.empty())
@@ -331,6 +344,15 @@ std::string SpriteAtlas::sources_fingerprint(const std::span<const source> sourc
     return fingerprint.to_string();
 }
 
+std::string SpriteAtlas::picture_fingerprint(const Image& image)
+{
+    Fingerprint fingerprint;
+
+    fingerprint.add(image.pixels());
+
+    return fingerprint.to_string();
+}
+
 SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path)
 {
     const std::vector<source> sources = find_sources(images_directory);
@@ -370,7 +392,7 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
 
 std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::path& cache_path, const std::span<const source> sources, fingerprints& fingerprints)
 {
-    if (!std::filesystem::exists(cache_path) || !std::filesystem::exists(text_path(cache_path)))
+    if (!platform::FileSystem::exists(cache_path) || !platform::FileSystem::exists(text_path(cache_path)))
     {
         return std::nullopt;
     }
@@ -405,6 +427,13 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
     if (png.image().width() != cache.width || png.image().height() != cache.height)
     {
         fail(std::format("its image is {} x {} pixels, but its text file says {} x {}", png.image().width(), png.image().height(), cache.width, cache.height));
+    }
+
+    // The two files are replaced one after the other, so when one of the writes fails, or two copies of the app write
+    // at once, the text file of one set of images can end up beside the picture of another.
+    if (picture_fingerprint(png.image()) != cache.picture_fingerprint)
+    {
+        fail("its image isn't the one its text file was made for");
     }
 
     for (const sprite& sprite : cache.sprites)
@@ -456,10 +485,7 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
 
 void SpriteAtlas::save(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints)
 {
-    if (cache_path.has_parent_path())
-    {
-        std::filesystem::create_directories(cache_path.parent_path());
-    }
+    platform::FileSystem::make_folder_of(cache_path);
 
     PngFile::write(contents.image, cache_path, { });
 
@@ -468,7 +494,7 @@ void SpriteAtlas::save(const contents& contents, const std::filesystem::path& ca
 
 void SpriteAtlas::save_text(const contents& contents, const std::filesystem::path& cache_path, const fingerprints& fingerprints)
 {
-    std::string text = std::format("version {}\nsources {}\nfiles {}\nsize {} {}\n", CACHE_VERSION, fingerprints.sources, fingerprints.files, contents.image.width(), contents.image.height());
+    std::string text = std::format("version {}\nsources {}\nfiles {}\npicture {}\nsize {} {}\n", CACHE_VERSION, fingerprints.sources, fingerprints.files, picture_fingerprint(contents.image), contents.image.width(), contents.image.height());
 
     for (const sprite& sprite : contents.sprites)
     {

@@ -31,9 +31,9 @@ namespace
     // The only compression method zTXt chunks have: zlib.
     constexpr std::byte ZLIB_COMPRESSION { 0 };
 
-    // The longest a compressed text decompresses to, 16 MiB, far beyond a font atlas's glyph table. A longer one
-    // is skipped, as a damaged one is.
-    constexpr std::size_t MAXIMUM_TEXT_SIZE = std::size_t { 16 } << 20;
+    // The most a file's compressed texts may decompress to together, 16 MiB, far beyond a font atlas's glyph table.
+    // One that goes past it is skipped, as a damaged one is.
+    constexpr std::size_t MAXIMUM_TEXTS_SIZE = std::size_t { 16 } << 20;
 
     // A chunk whose type starts with a lowercase letter can be skipped. One with a capital is needed to show the
     // image right.
@@ -232,7 +232,9 @@ namespace
                 reader.skip(length);
 
                 // The checksum covers the type and the content.
-                if (reader.read_uint32() != crc32(data.subspan(start, length + std::size_t { 4 })))
+                const bool damaged = reader.read_uint32() != crc32(data.subspan(start, length + std::size_t { 4 }));
+
+                if (damaged && !(type & ANCILLARY_BIT))
                 {
                     throw std::runtime_error(std::format("Its {} chunk is damaged", type_name(type)));
                 }
@@ -248,6 +250,12 @@ namespace
                 }
 
                 first = false;
+
+                // Left out rather than failing the whole file, as the image can be shown without it.
+                if (damaged)
+                {
+                    continue;
+                }
 
                 if (type == HEADER)
                 {
@@ -421,12 +429,17 @@ namespace
 
                 try
                 {
-                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1), 0, MAXIMUM_TEXT_SIZE);
+                    const std::vector<std::byte> decompressed = Zlib::decompress(rest.subspan(1), 0, m_text_bytes_left);
+
+                    m_text_bytes_left -= decompressed.size();
 
                     text.content.assign(reinterpret_cast<const char*>(decompressed.data()), decompressed.size());
                 }
                 catch (const std::runtime_error&)
                 {
+                    // It may have decompressed almost all that was left before it failed. Halved, any number of
+                    // them take no more work than two texts of the full size, and one still leaves plenty.
+                    m_text_bytes_left /= 2;
                     return;
                 }
             }
@@ -671,6 +684,9 @@ namespace
         std::vector<std::byte>     m_compressed;
         std::vector<std::byte>     m_pixels;
         std::vector<PngFile::text> m_texts;
+
+        // How much more the compressed texts may decompress to.
+        std::size_t m_text_bytes_left { MAXIMUM_TEXTS_SIZE };
     };
 
     // Builds a PNG file's bytes, chunk by chunk.

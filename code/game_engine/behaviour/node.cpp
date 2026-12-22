@@ -12,6 +12,9 @@ namespace behaviour
         if (!m_running)
         {
             on_start(context);
+
+            // Before the tick, so if that throws, abort() still reaches this node and the children it started.
+            m_running = true;
         }
 
         const node_status status = on_tick(context);

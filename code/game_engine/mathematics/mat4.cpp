@@ -38,10 +38,10 @@ namespace math
         return result;
     }
 
-    mat4 mat4::rotation_y(float angle)
+    mat4 mat4::rotation_y(const float angle)
     {
-        const float cosine = std::cos(angle);
-        const float sine   = std::sin(angle);
+        const auto cosine = std::cos(angle);
+        const auto sine   = std::sin(angle);
 
         mat4 result;
 
@@ -79,9 +79,9 @@ namespace math
         return result;
     }
 
-    mat4 mat4::perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane)
+    mat4 mat4::perspective(const float field_of_view, const float aspect_ratio, const float near_plane, const float far_plane)
     {
-        const float focal_length = 1.0f / std::tan(field_of_view / 2.0f);
+        const auto focal_length = 1.0f / std::tan(field_of_view / 2.0f);
 
         mat4 result;
 

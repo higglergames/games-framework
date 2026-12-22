@@ -55,7 +55,7 @@ namespace platform
         };
     }
 
-    Window::Window(const std::wstring& title, int width, int height)
+    Window::Window(const std::wstring& title, const int width, const int height)
         : m_instance(GetModuleHandleW(nullptr))
     {
         // Before anything is made, since a size of 0 or less would divide by 0 when fitting it to the monitor.

@@ -33,8 +33,9 @@ else()
 endif()
 
 # The repository's folder, so tools in the app, such as recording the showcase's camera keys, can write to its
-# files rather than to the copies next to the executable.
-target_compile_definitions(${PROJECT_NAME} PRIVATE "SOURCE_DIRECTORY=\"${PROJECT_SOURCE_DIR}\"")
+# files rather than to the copies next to the executable. Only in Debug: the other builds are for players, whose PCs
+# don't have it, so there it is empty and those tools are off.
+target_compile_definitions(${PROJECT_NAME} PRIVATE "SOURCE_DIRECTORY=\"$<$<CONFIG:Debug>:${PROJECT_SOURCE_DIR}>\"")
 
 # Copy the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to the executable on every build, so edited files are picked up.
 add_custom_target(${PROJECT_NAME}_assets ALL

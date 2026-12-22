@@ -62,8 +62,8 @@ public:
     virtual void collect_focusable(std::vector<Control*>& controls);
 
     // Uses a key pressed, or repeating, while it has the keyboard focus, such as Enter clicking a button, during
-    // its layout group's update after its own. Returns whether it used the key: one it doesn't use, such as Right
-    // on a button, moves the focus instead.
+    // its layout group's update after its own. Enter and Space come once per press, without repeats. Returns
+    // whether it used the key: one it doesn't use, such as Right on a button, moves the focus instead.
     virtual bool use_key(platform::Key key);
 
     // Whether it has the keyboard focus. It looks as it does with the mouse over it.

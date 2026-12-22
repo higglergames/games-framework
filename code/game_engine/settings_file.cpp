@@ -4,6 +4,7 @@
 #include "text_file.hpp"
 #include "utf8.hpp"
 #include "platforms/file_replacer.hpp"
+#include "platforms/file_system.hpp"
 
 namespace
 {
@@ -25,22 +26,35 @@ namespace
 SettingsFile::SettingsFile(std::filesystem::path path)
     : m_path(std::move(path))
 {
-    std::ifstream file { m_path, std::ios::binary };
-
-    if (!file)
+    try
     {
-        return;
+        read(TextFile { m_path }.content());
     }
+    catch (const std::runtime_error& error)
+    {
+        // Only a file that surely isn't there is no settings yet. Any other can't be read, such as while another
+        // program holds it.
+        std::error_code ignored;
 
-    std::string line;
+        if (std::filesystem::status(m_path, ignored).type() != std::filesystem::file_type::not_found)
+        {
+            m_unreadable = true;
+
+            Logger::error("{}, so the settings take their defaults, and the file is left as it is", error.what());
+        }
+    }
+}
+
+void SettingsFile::read(const std::string_view content)
+{
     std::size_t line_number = 0;
 
-    while (std::getline(file, line))
+    for (const auto& part : std::views::split(content, '\n'))
     {
         ++line_number;
 
-        const std::string_view whole = line_number == 1 ? TextFile::without_byte_order_mark(line) : std::string_view { line };
-        const std::string_view text  = trim(whole.substr(0, whole.find('#')));
+        const std::string_view line { part };
+        const std::string_view text = trim(line.substr(0, line.find('#')));
 
         if (text.empty())
         {
@@ -120,6 +134,12 @@ void SettingsFile::set_float(const std::string_view name, const float value)
 
 bool SettingsFile::save() const
 {
+    if (m_unreadable)
+    {
+        Logger::error("The settings weren't saved to {}, as the ones in it couldn't be read and would be lost", Utf8::from_path(m_path));
+        return false;
+    }
+
     std::string contents = "# Games Framework settings\n";
 
     for (const auto& [name, value] : m_values)
@@ -129,11 +149,7 @@ bool SettingsFile::save() const
 
     try
     {
-        if (m_path.has_parent_path())
-        {
-            std::filesystem::create_directories(m_path.parent_path());
-        }
-
+        platform::FileSystem::make_folder_of(m_path);
         platform::FileReplacer { m_path }.replace(contents);
     }
     catch (const std::exception& exception)

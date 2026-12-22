@@ -19,7 +19,7 @@ void Camera::set_target(const math::vec3& target)
     m_settings.target = target;
 }
 
-void Camera::set_aspect_ratio(float aspect_ratio)
+void Camera::set_aspect_ratio(const float aspect_ratio)
 {
     m_settings.aspect_ratio = aspect_ratio;
 }

@@ -12,9 +12,10 @@
 // folder without .png, with forward slashes, such as "ui/heart". The atlas is kept as two cache files: a PNG of
 // the texture, and a text file with the same name and .txt that says where each image is in it:
 //
-//     version 1
+//     version 2
 //     sources 9ad0c4b3e5f16a72
 //     files 51e07f2c9b8d43a0
+//     picture c27d90be4413f58e
 //     size 256 128
 //     sprite 1 1 32 32 ui/heart
 //
@@ -23,7 +24,8 @@
 // made from the images' contents, and files from their names, sizes and modification times, which are known
 // without opening them. While files matches, the images aren't read at all. When it doesn't, such as after a
 // checkout gives the files new times, the images are read and compared by sources, and if they are the same
-// the cache is used, and its text file is given the new files.
+// the cache is used, and its text file is given the new files. picture is made from the PNG's pixels, and shows
+// that the two cache files belong together.
 class SpriteAtlas
 {
 public:
@@ -112,6 +114,9 @@ private:
 
     // From the sources' names and contents, and the padding, reading them one at a time.
     [[nodiscard]] static std::string sources_fingerprint(std::span<const source> sources);
+
+    // From the atlas's pixels.
+    [[nodiscard]] static std::string picture_fingerprint(const Image& image);
 
     // The cache files' contents if they were made from the sources, with the padding this class has now, or packs
     // the sources and saves them.

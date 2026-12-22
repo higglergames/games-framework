@@ -6,8 +6,9 @@
 // The showcase: the camera flying along cinematics/showcase.txt, with only the scene on the screen, as a demo reel
 // of the framework.
 //
-// Outside the showcase, the camera where it is can be recorded as a key at the end of the repository's copy of the
-// file, and of the one beside the executable, so the showcase plays it without building again.
+// Outside the showcase, in Debug builds, the camera where it is can be recorded as a key at the end of the
+// repository's copy of the file, and of the one beside the executable, so the showcase plays it without building
+// again.
 class Showcase
 {
 public:
@@ -21,11 +22,13 @@ public:
     // doesn't loop has ended.
     [[nodiscard]] bool update(std::chrono::duration<float> elapsed, Camera& camera);
 
-    // Adds the camera where it is as a key, a gap after the last one, and says what happened.
+    // Adds the camera where it is as a key, a gap after the last one, and says what happened. Only in Debug builds,
+    // as the others don't know where the repository is.
     void record(const Camera& camera) const;
 
 private:
-    // The file the showcase plays, beside the executable, and the repository's copy, which keys are recorded into.
+    // The file the showcase plays, beside the executable, and the repository's copy, which keys are recorded into in
+    // Debug builds.
     std::filesystem::path m_path;
     std::filesystem::path m_source_path;
 

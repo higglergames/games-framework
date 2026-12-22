@@ -19,12 +19,14 @@ public:
     explicit Framebuffer(const OpenGLFunctions& opengl);
 
     // Sends the fragment shader's output at layout(location = index) into this image. Throws for a depth format,
-    // or for an image of a different size than those already attached.
+    // or for an image of a different size than those already attached. A texture must be made without mipmaps, as
+    // only its largest level is drawn into.
     void attach_color(graphics::opengl::GLuint index, const Texture& texture);
     void attach_color(graphics::opengl::GLuint index, const Renderbuffer& renderbuffer);
 
     // Uses this image as the depth buffer, and also as the stencil buffer for the Depth24Stencil8 formats.
-    // Throws for a color format, or for an image of a different size than those already attached.
+    // Throws for a color format, or for an image of a different size than those already attached. A texture must be
+    // made without mipmaps, as for attach_color.
     void attach_depth(const Texture& texture);
     void attach_depth(const Renderbuffer& renderbuffer);
 
@@ -37,14 +39,17 @@ public:
     // Draws into the window again, with the viewport covering width x height.
     static void bind_window(const OpenGLFunctions& opengl, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
 
-    // Copies the lowest color attachment into target's color attachments, stretched to target's size. This also
-    // averages the samples of a multisampled framebuffer into one color per pixel, which needs the same size.
-    // Throws if target is multisampled, which OpenGL can't blit into, or if a multisampled framebuffer would be
-    // stretched.
+    // Copies the lowest color attachment into target's color attachments, stretched to target's size. From a
+    // multisampled framebuffer into one that isn't, it averages the samples into one color per pixel, and the other
+    // way round, every sample gets the pixel's color. Throws if both are multisampled with different numbers of
+    // samples, or if either is and the sizes differ, as OpenGL can't blit those.
+    //
+    // Colors are converted between linear and sRGB images. For that it turns GL_FRAMEBUFFER_SRGB on and leaves it
+    // on, so apply a PipelineState before drawing again.
     void blit_to(const Framebuffer& target) const;
 
-    // Like blit_to, into the window, whose drawing area is width x height. The window must then be created
-    // without multisampling (samples 1), with the anti-aliasing done in a multisampled framebuffer instead.
+    // Like blit_to, into the window, whose drawing area is width x height. If the window is multisampled, a
+    // multisampled framebuffer needs the same number of samples as it.
     void blit_to_window(graphics::opengl::GLsize width, graphics::opengl::GLsize height) const;
 
     // The size of the attachments, or 0 x 0 before anything is attached.
@@ -66,8 +71,8 @@ private:
 
     void blit(graphics::opengl::GLuint target, graphics::opengl::GLsize target_width, graphics::opengl::GLsize target_height) const;
 
-    // True if framebuffer has more than one sample per pixel. Framebuffer 0 is the window.
-    [[nodiscard]] bool is_multisampled(graphics::opengl::GLuint framebuffer) const;
+    // How many samples per pixel framebuffer has, or 0 if it isn't multisampled. Framebuffer 0 is the window.
+    [[nodiscard]] graphics::opengl::GLint samples_of(graphics::opengl::GLuint framebuffer) const;
 
     std::array<bool, MAX_COLOR_ATTACHMENTS> m_color_attached { };
 

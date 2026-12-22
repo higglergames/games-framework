@@ -32,8 +32,8 @@ public:
 private:
     struct binding
     {
-        std::string_view name;
-        graphics::opengl::GLuint           index;
+        std::string_view         name  { };
+        graphics::opengl::GLuint index { };
     };
 
     static constexpr std::array BLOCKS
@@ -101,5 +101,5 @@ private:
     // The binding points held now. OpenGL is only used from the main thread.
     static std::vector<graphics::opengl::GLuint>& claimed();
 
-    graphics::opengl::GLuint m_binding;
+    graphics::opengl::GLuint m_binding { };
 };

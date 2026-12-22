@@ -2,7 +2,6 @@
 
 namespace
 {
-    // Packet types.
     // The highest sample rate accepted, as audio files go up to. A damaged header can claim billions, which
     // would have the mixer decode a large part of the file for every buffer it plays.
     constexpr int MAXIMUM_SAMPLE_RATE = 192000;
@@ -11,6 +10,7 @@ namespace
     // time however little the file holds, so a file of a kilobyte could otherwise take a gigabyte.
     constexpr int MAXIMUM_CHANNELS = 8;
 
+    // Packet types.
     constexpr std::uint32_t IDENTIFICATION_PACKET = 1;
     constexpr std::uint32_t COMMENT_PACKET        = 3;
     constexpr std::uint32_t SETUP_PACKET          = 5;
@@ -35,6 +35,11 @@ namespace
     // have some thousands: a file from libvorbis has 44 codebooks of 5,015 entries in all, the largest of 625.
     // This many, about 200 times that, take at most some megabytes and milliseconds.
     constexpr std::size_t MAXIMUM_CODEBOOK_ENTRIES = std::size_t { 1 } << 20;
+
+    // The largest a codebook's value may be, either side of 0. Decoding adds and multiplies the values some thousands
+    // of times, so a damaged header's larger ones could go past a float and give samples that are infinite or not
+    // numbers. Real files' values are far smaller.
+    constexpr float LARGEST_CODEBOOK_VALUE = 1.0e15f;
 
     // Floor 1's amplitude range for each of its multipliers.
     constexpr std::array<int, 4> FLOOR_RANGES { 256, 128, 86, 64 };
@@ -703,6 +708,9 @@ VorbisDecoder::codebook VorbisDecoder::read_codebook(BitReader& reader, const st
             // entry its own.
             const std::size_t offset = lookup_type == 1 ? (entry / divisor) % static_cast<std::size_t>(lookup_values) : entry * dimensions + dimension;
             const float       value  = static_cast<float>(multiplicands[offset]) * delta + minimum + last;
+
+            // Not a number fails this too.
+            check(std::abs(value) <= LARGEST_CODEBOOK_VALUE, "a codebook's values are damaged");
 
             book.values[entry * dimensions + dimension] = value;
 

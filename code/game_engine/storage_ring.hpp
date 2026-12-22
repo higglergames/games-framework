@@ -76,7 +76,7 @@ private:
         m_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_per_frame * sizeof(Element)), graphics::opengl::buffer_flags::dynamic);
     }
 
-    graphics::opengl::GLuint m_binding;
+    graphics::opengl::GLuint m_binding { };
 
     // How many elements each frame's part holds, which part is this frame's, and how many it has written.
     std::size_t m_per_frame { FIRST_PER_FRAME };

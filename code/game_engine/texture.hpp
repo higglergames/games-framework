@@ -47,11 +47,13 @@ public:
         TextureFormat format { TextureFormat::Srgb8Alpha8 };
 
         // Smaller copies of the texture, each half the size of the one before, down to 1 x 1. They keep the
-        // texture from shimmering when it is drawn small or far away, for a third more memory.
+        // texture from shimmering when it is drawn small or far away, for a third more memory. Turn them off for a
+        // texture a Framebuffer draws into.
         bool mipmaps { true };
     };
 
-    // An empty texture, with undefined texels until something is drawn into it or update() fills it.
+    // An empty texture, with undefined texels until something is drawn into it or update() fills it. Throws if a
+    // side is 0 or less, or longer than the graphics driver allows, which is at least 16384.
     Texture(const OpenGLFunctions& opengl, const settings& settings);
 
     // A texture filled with pixels. See update() for how they are laid out.
@@ -72,6 +74,9 @@ public:
     [[nodiscard]] graphics::opengl::GLsize  width() const;
     [[nodiscard]] graphics::opengl::GLsize height() const;
     [[nodiscard]] TextureFormat            format() const;
+
+    // Whether it was made with mipmaps.
+    [[nodiscard]] bool has_mipmaps() const;
 
 private:
     friend class OpenGLObject<Texture>;

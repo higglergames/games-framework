@@ -9,11 +9,12 @@
 //     window.fullscreen true
 //
 // A missing file is no settings yet, and lines that can't be read are skipped, so a damaged file never stops the
-// game: those settings take their defaults.
+// game: those settings take their defaults. So do all of them when the file is there but can't be read, such as
+// while another program holds it, and it is then never saved over, so the player's settings aren't lost.
 class SettingsFile
 {
 public:
-    // Reads the file, if it is there.
+    // Reads the file, if it is there. Logs a message if it is but can't be read.
     explicit SettingsFile(std::filesystem::path path);
 
     // The setting's value, or fallback if it isn't set or isn't a number.
@@ -28,14 +29,21 @@ public:
 
     // Writes the settings, in order of name, making the file's folders if needed. It writes another file first,
     // flushed to the disk, and then puts it in place, so a crash or power cut leaves the old settings or the new
-    // ones. Returns false, with a message, if it couldn't, leaving the old file as it was.
+    // ones. Returns false, with a message, if it couldn't, or if the file couldn't be read at the start, leaving
+    // the old file as it was.
     bool save() const;
 
     [[nodiscard]] const std::filesystem::path& path() const;
 
 private:
+    // Takes the settings from the file's text.
+    void read(std::string_view content);
+
     std::filesystem::path m_path;
 
     // Each setting's value as it is written in the file.
     std::map<std::string, std::string, std::less<>> m_values;
+
+    // The file was there, but couldn't be read.
+    bool m_unreadable { };
 };

@@ -14,7 +14,7 @@
 // Text is gathered over the frame with add() and drawn all at once by draw(), in one draw call for each font,
 // since each glyph's color is in its vertices. The glyphs come from TextLayouts, laid out once, so adding text is
 // only copying its quads to where it goes. A frame can draw more than once, such as for a menu over other text;
-// when a draw has the same text as the same draw of the last frame, nothing is uploaded either.
+// when a draw's text is still in the buffer from the same draw of an earlier frame, nothing is uploaded either.
 class TextRenderer
 {
 public:

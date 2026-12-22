@@ -4,6 +4,7 @@
 #include "text_file.hpp"
 #include "utf8.hpp"
 #include "platforms/file_replacer.hpp"
+#include "platforms/file_system.hpp"
 
 constexpr int FILE_VERSION = 1;
 
@@ -29,6 +30,9 @@ namespace
 
         struct result
         {
+            // Whether the file has a version line, which one that is empty or only has comments doesn't.
+            bool has_version { };
+
             TimelineCurve curve { TimelineCurve::Smooth };
             bool          loop  { };
             float         speed { 1.0f };
@@ -57,7 +61,7 @@ namespace
                 return;
             }
 
-            if (!m_has_version && keyword != "version")
+            if (!m_result.has_version && keyword != "version")
             {
                 fail("The first line isn't the version");
             }
@@ -69,7 +73,7 @@ namespace
                     fail(std::format("Version {} can't be read, only {}", version, FILE_VERSION));
                 }
 
-                m_has_version = true;
+                m_result.has_version = true;
             }
             else if (keyword == "curve")
             {
@@ -141,7 +145,6 @@ namespace
         }
 
         result m_result;
-        bool   m_has_version { };
     };
 
     CameraTimelineReader::result read(const std::filesystem::path& path)
@@ -210,8 +213,9 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
 {
     std::chrono::duration<float> time { };
     std::string                  text;
+    bool                         has_version { };
 
-    if (std::filesystem::exists(path))
+    if (platform::FileSystem::exists(path))
     {
         const CameraTimelineReader::result existing = read(path);
 
@@ -220,7 +224,8 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
             time = std::max(time, key.time + gap);
         }
 
-        text = TextFile { path }.content();
+        has_version = existing.has_version;
+        text        = TextFile { path }.content();
 
         if (!text.empty() && !text.ends_with('\n'))
         {
@@ -229,13 +234,13 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
     }
     else
     {
-        // A bare file name is in the current folder, which is there already: create_directories("") throws.
-        if (path.has_parent_path())
-        {
-            std::filesystem::create_directories(path.parent_path());
-        }
+        platform::FileSystem::make_folder_of(path);
+    }
 
-        text = std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
+    // Also into a file that is empty or only has comments, which are kept, as it can't be read without a version.
+    if (!has_version)
+    {
+        text += std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
     }
 
     const math::vec3& position = camera.position();

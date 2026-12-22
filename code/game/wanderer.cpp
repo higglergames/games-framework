@@ -210,9 +210,9 @@ namespace
     // A place it walks to, on the ground.
     struct spot
     {
-        std::string_view name;
-        float            x { };
-        float            z { };
+        std::string_view name { };
+        float            x    { };
+        float            z    { };
     };
 
     // Around the front and both sides of the house, through the gaps the trees in the yard's corners leave, and
@@ -317,7 +317,8 @@ private:
     Wanderer& m_wanderer;
 };
 
-// Turns one way, then the other, then back to where it faced.
+// Turns one way, then the other, then back to where it faced. If something more important stops it half way, that
+// goes on from the way it faces by then.
 class Wanderer::LookAround : public behaviour::ActionNode
 {
 public:
@@ -342,13 +343,6 @@ protected:
         m_wanderer.place(m_wanderer.feet());
 
         return progress >= 1.0f ? behaviour::node_status::success : behaviour::node_status::running;
-    }
-
-    // Faces where it did, if something more important stops it half way.
-    void on_abort() override
-    {
-        m_wanderer.m_heading = m_start_heading;
-        m_wanderer.place(m_wanderer.feet());
     }
 
 private:
@@ -449,6 +443,8 @@ void Wanderer::set_threat(const std::optional<math::vec3>& point)
 
 void Wanderer::update(const std::chrono::duration<float> elapsed, const bool held)
 {
+    const bool let_go = m_held && !held;
+
     m_held = held;
 
     if (held)
@@ -460,6 +456,12 @@ void Wanderer::update(const std::chrono::duration<float> elapsed, const bool hel
 
         m_tree.abort();
         return;
+    }
+
+    // Upright again, if the gizmo tipped it over, as not everything the tree does places it, such as resting.
+    if (let_go)
+    {
+        place(feet());
     }
 
     const seconds step = std::min(elapsed, LONGEST_STEP);

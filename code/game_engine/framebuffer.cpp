@@ -1,6 +1,7 @@
 #include "framebuffer.hpp"
 
 #include "graphics/opengl/commands.hpp"
+#include "graphics/opengl/pipeline.hpp"
 
 namespace
 {
@@ -76,6 +77,8 @@ Framebuffer::Framebuffer(const OpenGLFunctions& opengl)
 
 void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Texture& texture)
 {
+    assert(!texture.has_mipmaps() && "only the largest level is drawn into, so shaders would read undefined smaller ones");
+
     if (kind_of(texture.format()) != AttachmentKind::Color)
     {
         throw std::runtime_error("A depth texture can't be attached as color");
@@ -100,6 +103,8 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Rende
 
 void Framebuffer::attach_depth(const Texture& texture)
 {
+    assert(!texture.has_mipmaps() && "only the largest level is drawn into, so shaders would read undefined smaller ones");
+
     const graphics::opengl::GLenum attachment = depth_attachment(kind_of(texture.format()));
 
     prepare_size(texture.width(), texture.height());
@@ -226,29 +231,34 @@ void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::op
 {
     const bool same_size = target_width == m_width && target_height == m_height;
 
+    const graphics::opengl::GLint samples        = samples_of(id());
+    const graphics::opengl::GLint target_samples = samples_of(target);
+
     // OpenGL would only report these as GL_INVALID_OPERATION and copy nothing.
-    if (is_multisampled(target))
+    if (samples > 0 && target_samples > 0 && samples != target_samples)
     {
-        throw std::runtime_error(target == 0
-            ? "Can't blit into the window while it is multisampled. Create it with 1 sample and use a multisampled framebuffer instead"
-            : "Can't blit into a multisampled framebuffer");
+        throw std::runtime_error(std::format("A framebuffer with {} samples per pixel can't be blitted into one with {}", samples, target_samples));
     }
 
-    if (is_multisampled(id()) && !same_size)
+    if ((samples > 0 || target_samples > 0) && !same_size)
     {
-        throw std::runtime_error(std::format("A multisampled {} x {} framebuffer can only be blitted at the same size, not {} x {}", m_width, m_height, target_width, target_height));
+        throw std::runtime_error(std::format("A multisampled blit can't stretch {} x {} to {} x {}", m_width, m_height, target_width, target_height));
     }
 
     // Stretching blends neighbouring pixels. At the same size, nearest copies each pixel exactly.
     const graphics::opengl::GLenum filter = same_size ? graphics::opengl::GL_NEAREST : graphics::opengl::GL_LINEAR;
 
+    // Without this, a blit copies the values as they are, so a linear image would come out dark in an sRGB target.
+    // It only changes how sRGB images are read and written.
+    graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::framebuffer_srgb);
+
     opengl().blit_named_framebuffer(id(), target, 0, 0, m_width, m_height, 0, 0, target_width, target_height, graphics::opengl::GL_COLOR_BUFFER_BIT, filter);
 }
 
-bool Framebuffer::is_multisampled(const graphics::opengl::GLuint framebuffer) const
+graphics::opengl::GLint Framebuffer::samples_of(const graphics::opengl::GLuint framebuffer) const
 {
-    graphics::opengl::GLint sample_buffers = 0;
-    opengl().get_named_framebuffer_parameter_iv(framebuffer, graphics::opengl::GL_SAMPLE_BUFFERS, &sample_buffers);
+    graphics::opengl::GLint samples = 0;
+    opengl().get_named_framebuffer_parameter_iv(framebuffer, graphics::opengl::GL_SAMPLES, &samples);
 
-    return sample_buffers > 0;
+    return samples;
 }

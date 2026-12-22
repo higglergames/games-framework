@@ -6,8 +6,8 @@
 // OpenGL 4.3), in place of glGetError checks after each call.
 //
 // It only does anything on a debug context, which WindowManager creates in Debug builds. The messages are
-// synchronous, so the callback runs inside the call that caused it: with a debugger attached, errors break
-// there, and the call stack shows the line at fault.
+// synchronous, so the callback runs inside the call that caused it. An error stops the program there: a debugger
+// shows the line at fault, and without one the program ends, with the message as its last line.
 class OpenGLDebugOutput
 {
 public:

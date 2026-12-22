@@ -4,9 +4,6 @@
 class Zlib
 {
 public:
-    // Only static functions: there is nothing to create.
-    Zlib() = delete;
-
     // Compresses data by finding repeated runs of bytes (LZ77) and coding them with DEFLATE's fixed Huffman
     // codes, or stores it as it is when that would be smaller, so the result is never more than a few bytes
     // larger than the data.
@@ -19,4 +16,6 @@ public:
     // throws as soon as the data decompresses to more than maximum_size bytes, so a small file can't fill the
     // memory with a run repeated millions of times.
     [[nodiscard]] static std::vector<std::byte> decompress(std::span<const std::byte> data, std::size_t expected_size, std::size_t maximum_size);
+
+    Zlib() = delete;
 };

@@ -20,8 +20,8 @@ namespace platform
         m_width  = client_rect.right - client_rect.left;
         m_height = client_rect.bottom - client_rect.top;
 
-        // The window is already shown, and active unless another app's window came in front meanwhile. Later
-        // changes come with WM_ACTIVATEAPP.
+        // WindowManager makes this while the window is still hidden, so it starts inactive. Showing the window makes
+        // it active, which comes with WM_ACTIVATEAPP, as later changes do.
         m_active = GetForegroundWindow() == m_handle;
 
         m_input.set_display_scale(display_scale(GetDpiForWindow(m_handle)));
@@ -139,7 +139,7 @@ namespace platform
         return m_height;
     }
 
-    LRESULT CALLBACK WindowEvents::window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
+    LRESULT CALLBACK WindowEvents::window_procedure(const HWND window, const UINT message, const WPARAM w_param, const LPARAM l_param)
     {
         const auto events = reinterpret_cast<WindowEvents*>(GetWindowLongPtrW(window, GWLP_USERDATA));
 
@@ -190,7 +190,7 @@ namespace platform
         m_tracking_mouse_leave = TrackMouseEvent(&request) != FALSE;
     }
 
-    LRESULT WindowEvents::handle_message(UINT message, WPARAM w_param, LPARAM l_param)
+    LRESULT WindowEvents::handle_message(const UINT message, const WPARAM w_param, const LPARAM l_param)
     {
         switch (message)
         {

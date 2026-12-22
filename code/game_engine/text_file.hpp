@@ -7,9 +7,6 @@ class TextFile
 public:
     explicit TextFile(const std::filesystem::path& path);
 
-    // The text without the UTF-8 byte order mark at its start, if it has one.
-    [[nodiscard]] static std::string_view without_byte_order_mark(std::string_view text);
-
     [[nodiscard]] const std::filesystem::path& path() const;
     [[nodiscard]] const std::string&        content() const;
 

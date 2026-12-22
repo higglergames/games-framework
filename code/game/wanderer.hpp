@@ -46,8 +46,9 @@ public:
     void set_threat(const std::optional<math::vec3>& point);
 
     // Runs the tree a step, elapsed after the last update. While held, such as while the gizmo drags it, the tree
-    // is stopped and starts again from the beginning once it is let go. When lifted off the ground, it falls back,
-    // and when left outside the yard or in the house, it walks back to where it can stand first.
+    // is stopped and starts again from the beginning once it is let go. It then stands upright at once, facing the
+    // way it was turned. When lifted off the ground, it falls back, and when left outside the yard or in the house,
+    // it walks back to where it can stand first.
     void update(std::chrono::duration<float> elapsed, bool held);
 
     // What it is doing, as the names of the running nodes from the top of the tree down, such as

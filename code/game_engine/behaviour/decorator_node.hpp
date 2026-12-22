@@ -10,7 +10,8 @@ namespace behaviour
     public:
         using Node::Node;
 
-        // Makes the child, replacing the one there was, which is aborted first if it is running.
+        // Makes the child, replacing the one there was, which is aborted first if it is running. Not from inside a
+        // tick of the tree, as the one there was may be in the middle of its own.
         template <typename T, typename... Arguments>
         T& set_child(Arguments&&... arguments)
         {

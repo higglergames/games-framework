@@ -7,6 +7,7 @@
 #include "png_file.hpp"
 #include "rectangle_packer.hpp"
 #include "utf8.hpp"
+#include "platforms/file_system.hpp"
 
 namespace
 {
@@ -278,7 +279,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
 
 std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& cache_path, const std::string_view font_fingerprint, const float pixel_size)
 {
-    if (!std::filesystem::exists(cache_path))
+    if (!platform::FileSystem::exists(cache_path))
     {
         return std::nullopt;
     }
@@ -396,10 +397,7 @@ void FontAtlas::save(const contents& contents, const std::filesystem::path& cach
         text += std::format("character {} {}\n", static_cast<std::uint32_t>(character), glyph_index);
     }
 
-    if (cache_path.has_parent_path())
-    {
-        std::filesystem::create_directories(cache_path.parent_path());
-    }
+    platform::FileSystem::make_folder_of(cache_path);
 
     const std::array<PngFile::text, 1> texts { PngFile::text { .keyword = std::string { CACHE_KEYWORD }, .content = std::move(text) } };
 

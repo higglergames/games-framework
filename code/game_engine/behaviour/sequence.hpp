@@ -14,7 +14,7 @@ namespace behaviour
         {
             // Checks the children from the first one again on every tick, rather than going on from the one
             // running, so a condition at the front that stops holding stops the rest at once, such as "while
-            // the player is in sight, chase them".
+            // the player is in sight, chase them". The rest is aborted after the tick that says so.
             //
             // The children before the running one have finished, so each tick starts them again from the
             // beginning. Put only quick checks there, such as conditions, that finish in the tick they start. A

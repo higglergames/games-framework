@@ -105,6 +105,7 @@ private:
     [[nodiscard]] core::vec2 from_along_and_across(float along, float across) const;
 
     // Moves the focus by the keys pressed or repeating at the last update, or lets the focused control use them.
+    // Enter and Space only count when pressed, not while they repeat.
     void move_focus(const platform::WindowInput& input);
 
     // Gives the focus to the control, or to none.

@@ -2,6 +2,7 @@
 
 #include "logger.hpp"
 #include "utf8.hpp"
+#include "platforms/file_system.hpp"
 
 namespace
 {
@@ -11,7 +12,7 @@ namespace
 
 Showcase::Showcase(const std::filesystem::path& app_directory, const bool playing)
     : m_path(app_directory / "cinematics" / "showcase.txt")
-    , m_source_path((std::filesystem::path { SOURCE_DIRECTORY } / "cinematics" / "showcase.txt").make_preferred())
+    , m_source_path((Utf8::to_path(SOURCE_DIRECTORY) / "cinematics" / "showcase.txt").make_preferred())
 {
     if (playing)
     {
@@ -49,16 +50,19 @@ bool Showcase::update(const std::chrono::duration<float> elapsed, Camera& camera
 
 void Showcase::record(const Camera& camera) const
 {
+    if (std::string_view { SOURCE_DIRECTORY }.empty())
+    {
+        Logger::info("Only Debug builds record showcase keys");
+
+        return;
+    }
+
     try
     {
         const std::chrono::duration<float> time = CameraTimeline::record(m_source_path, camera, RECORDED_KEY_GAP);
 
-        if (m_path.has_parent_path())
-        {
-            std::filesystem::create_directories(m_path.parent_path());
-        }
-
-        std::filesystem::copy_file(m_source_path, m_path, std::filesystem::copy_options::overwrite_existing);
+        platform::FileSystem::make_folder_of(m_path);
+        platform::FileSystem::copy_file(m_source_path, m_path);
 
         Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), Utf8::from_path(m_source_path));
     }

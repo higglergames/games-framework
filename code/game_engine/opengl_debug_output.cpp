@@ -55,8 +55,9 @@ void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum sourc
     // through.
     Logger::error("OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
 
-    // Stop at the call that caused an error, while it is still on the call stack.
-    if ((type == graphics::opengl::GL_DEBUG_TYPE_ERROR || severity == graphics::opengl::GL_DEBUG_SEVERITY_HIGH) && IsDebuggerPresent())
+    // Stop at the call that caused an error, while it is still on the call stack. Without a debugger this ends the
+    // program, so a mistake can't go unnoticed.
+    if (type == graphics::opengl::GL_DEBUG_TYPE_ERROR || severity == graphics::opengl::GL_DEBUG_SEVERITY_HIGH)
     {
         __debugbreak();
     }

@@ -106,6 +106,13 @@ void LayoutGroup::move_focus(const platform::WindowInput& input)
             continue;
         }
 
+        // Once per press, so holding one doesn't click a control again and again. The other keys repeat, such as
+        // Right moving a slider.
+        if ((*key == platform::Key::Enter || *key == platform::Key::Space) && !input.was_key_pressed(*key))
+        {
+            continue;
+        }
+
         const bool tab = *key == platform::Key::Tab;
 
         if (m_focused != nullptr && !tab && m_focused->use_key(*key))
@@ -148,7 +155,7 @@ void LayoutGroup::move_focus(const platform::WindowInput& input)
     }
 }
 
-void LayoutGroup::focus(Control* control)
+void LayoutGroup::focus(Control* const control)
 {
     if (m_focused != nullptr)
     {

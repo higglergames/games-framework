@@ -24,7 +24,8 @@ namespace behaviour
     public:
         explicit Tree(std::string name);
 
-        // Makes the root node, replacing the one there was, which is aborted first if it is running.
+        // Makes the root node, replacing the one there was, which is aborted first if it is running. Not from inside
+        // a tick, as it destroys the nodes being ticked.
         template <typename T, typename... Arguments>
         T& set_root(Arguments&&... arguments)
         {
@@ -43,9 +44,15 @@ namespace behaviour
 
         // Runs the root a step, elapsed after the last tick. An elapsed that is negative or not a number counts as
         // no time. Failure if there is no root.
+        //
+        // What a node throws comes out of here, such as when the blackboard has no value asked for, and leaves the
+        // nodes that were being ticked running, part-way through their step. A game that catches it and goes on must
+        // call abort() before the next tick, so they start from the beginning.
         node_status tick(std::chrono::duration<float> elapsed);
 
-        // Stops whatever is running, so the next tick starts from the beginning.
+        // Stops whatever is running, so the next tick starts from the beginning. Not from inside a tick, as the nodes
+        // being ticked go on with it afterwards. A node that wants this can leave a value on the blackboard for the
+        // game to act on once tick() returns.
         void abort();
 
         [[nodiscard]] Blackboard&       blackboard();

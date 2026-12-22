@@ -42,17 +42,17 @@ Run the executable. After the splash screen, the scene shows with the demo inter
 | Left click | Selects the object under the mouse |
 | Drag a gizmo handle | Moves or turns the selected object |
 | W / E | Switches the gizmo to moving / turning |
-| K | Adds the camera's place as a key at the end of the showcase |
+| K | In Debug builds: adds the camera's place as a key at the end of the showcase |
 | Escape | Opens and closes the options menu |
 | Tab / arrows, Enter / Space | In the options menu: moves between its controls, clicks; Left and Right move a slider |
 | F11, or Alt + Enter | Switches between a window and fullscreen |
 
 The panel in the top right corner controls the turning star in the bottom right one. The game writes to its own folder,
 `%LOCALAPPDATA%\Games Framework`, so it also runs from a folder it can't write to, such as Program Files. Only the
-showcase keys recorded with K go elsewhere (see below). The player's settings, such as the volumes and fullscreen, are
-saved in the game's folder, in `settings.txt`. Fonts and sprites are packed into atlases the first time, and cached in
-`cache/` there. Without a console, as in Release, the messages and warnings the app prints go to `log.txt` there
-instead, written anew each run.
+showcase keys recorded with K in Debug builds go elsewhere (see below). The player's settings, such as the volumes and
+fullscreen, are saved in the game's folder, in `settings.txt`. Fonts and sprites are packed into atlases the first time,
+and cached in `cache/` there. Without a console, as in Release, the messages and warnings the app prints go to `log.txt`
+there instead, written anew each run.
 
 ### The showcase
 
@@ -61,8 +61,8 @@ games_framework.exe --showcase
 ```
 
 plays `cinematics/showcase.txt`: the camera flies along its keys, with only the scene on the screen, as a demo reel.
-Escape quits it. The file describes its own format. K in the normal mode adds keys to it, both to the repository's
-copy and to the one next to the executable, so the next `--showcase` plays them without building again.
+Escape quits it. The file describes its own format. In Debug builds, K in the normal mode adds keys to it, both to the
+repository's copy and to the one next to the executable, so the next `--showcase` plays them without building again.
 
 ## Layout
 

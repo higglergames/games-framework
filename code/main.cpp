@@ -1,6 +1,7 @@
 #include "game/game.hpp"
 
 #include "logger.hpp"
+#include "platforms/windows_error.hpp"
 
 // INFO on laptops with two GPUs, NVIDIA Optimus and AMD switchable graphics start an app on the power-saving
 // integrated one unless its exe exports these, which their drivers look up by name when it starts. Their names
@@ -32,11 +33,20 @@ namespace
         }
     }
 
+    // Where the game writes its files.
+    struct user_folder
+    {
+        std::filesystem::path path;
+
+        // Why it isn't the user's own folder, or empty when it is.
+        std::string problem;
+    };
+
     // Where the game writes its settings, caches and log: its own folder in the user's %LOCALAPPDATA%, made if it
     // isn't there, as Windows expects. The folder beside the executable can't be written under Program Files,
     // and a 64-bit program gets no file virtualisation there. If the user's folder can't be found or made, it
-    // is the app's folder after all, with a warning.
-    std::filesystem::path user_directory(const std::filesystem::path& app_directory)
+    // is the app's folder after all, and says why. It logs nothing itself, as the log is in the folder it finds.
+    user_folder find_user_folder(const std::filesystem::path& app_directory)
     {
         PWSTR local_app_data = nullptr;
 
@@ -56,12 +66,10 @@ namespace
 
         if (!directory.empty() && (std::filesystem::create_directories(directory, error), !error))
         {
-            return directory;
+            return { .path = directory, .problem = { } };
         }
 
-        Logger::error("Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", SUCCEEDED(found) ? error.message() : std::format("error {:#010x}", static_cast<std::uint32_t>(found)));
-
-        return app_directory;
+        return { .path = app_directory, .problem = SUCCEEDED(found) ? platform::WindowsError::message(error) : std::format("error {:#010x}", static_cast<std::uint32_t>(found)) };
     }
 
     // A build without a console, such as Release opened from Explorer, has no standard output or error, and
@@ -124,10 +132,16 @@ namespace
 int main(const int argc, char* argv[])
 {
     // The folder the app runs from, which the build copies its data next to, and the one it writes to.
-    const std::filesystem::path app_directory  = executable_directory();
-    const std::filesystem::path user_directory = ::user_directory(app_directory);
+    const std::filesystem::path app_directory = executable_directory();
+    const user_folder           user          = find_user_folder(app_directory);
 
-    log_output_without_console(user_directory);
+    log_output_without_console(user.path);
+
+    // Only now that the log is open.
+    if (!user.problem.empty())
+    {
+        Logger::error("Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", user.problem);
+    }
 
     try
     {
@@ -135,7 +149,7 @@ int main(const int argc, char* argv[])
         // reel of the framework.
         const std::vector<std::string_view> arguments(argv + 1, argv + argc);
 
-        Game game { app_directory, user_directory, std::ranges::contains(arguments, std::string_view { "--showcase" }) };
+        Game game { app_directory, user.path, std::ranges::contains(arguments, std::string_view { "--showcase" }) };
 
         game.run();
     }

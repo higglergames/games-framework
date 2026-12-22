@@ -17,6 +17,10 @@ namespace
     // default output changed.
     constexpr std::chrono::seconds RETRY_INTERVAL { 2 };
 
+    // The most sound made at once while there is no output. The clock goes on while the PC sleeps, so there could
+    // otherwise be hours of it to make when it wakes.
+    constexpr std::chrono::seconds LONGEST_CATCH_UP { 1 };
+
     void check(const HRESULT result, const std::string_view action)
     {
         if (FAILED(result))
@@ -83,7 +87,7 @@ namespace
         {
         }
 
-        HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override
+        HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** const object) override
         {
             if (id == __uuidof(IUnknown) || id == __uuidof(IMMNotificationClient))
             {
@@ -348,6 +352,10 @@ namespace platform
         // Every output after the first plays at the first one's rate, which the render function makes sound for.
         const int sample_rate = output->sample_rate();
 
+        // Why there is no output, as last logged, or empty while there is one. It is tried again every
+        // RETRY_INTERVAL, and the same reason each time would bury the rest of the log.
+        std::string logged_reason;
+
         // Opens the default output again, or leaves none if there is none.
         const auto reopen = [&]
         {
@@ -358,15 +366,21 @@ namespace platform
                 output.emplace(*enumerator.Get(), wants_more->handle(), sample_rate, m_settings.latency);
 
                 Logger::info("Playing audio through the default output again");
+                logged_reason.clear();
             }
             catch (const std::exception& exception)
             {
-                Logger::error("{}, so there is no sound until there is an output", exception.what());
+                if (logged_reason != exception.what())
+                {
+                    Logger::error("{}, so there is no sound until there is an output", exception.what());
+                    logged_reason = exception.what();
+                }
             }
         };
 
         // While there is no output, the sound is still made, as fast as it would be played, and thrown away, so
-        // sounds and music go on rather than wait and all start at once when an output comes back.
+        // sounds and music go on rather than wait and all start at once when an output comes back. After a gap
+        // longer than LONGEST_CATCH_UP, such as the PC sleeping, they go on from about where they were.
         std::vector<float>                    unheard;
         std::chrono::steady_clock::time_point unheard_until = std::chrono::steady_clock::now();
         std::chrono::steady_clock::time_point last_retry    = unheard_until;
@@ -414,6 +428,8 @@ namespace platform
                     reopen();
                     last_retry = now;
                 }
+
+                unheard_until = std::max(unheard_until, now - LONGEST_CATCH_UP);
 
                 const auto frames = static_cast<std::size_t>(std::chrono::duration<double>(now - unheard_until).count() * sample_rate);
 

@@ -14,7 +14,8 @@ namespace behaviour
         {
             // Tries the children from the first one again on every tick, rather than going on with the one
             // running, so a more important child that can run now takes over at once and the one that was
-            // running is aborted, such as attacking as soon as the player shows up while patrolling.
+            // running is aborted, such as attacking as soon as the player shows up while patrolling. The abort comes
+            // after the first tick of the child that takes over, as only that tick tells whether it can run.
             //
             // The children before the running one have finished, so each tick starts them again from the
             // beginning. Put only quick checks there, such as conditions, that finish in the tick they start. A

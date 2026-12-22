@@ -122,7 +122,8 @@ private:
         std::size_t   quads      { };
     };
 
-    // What one draw of a frame left in the vertex buffer: its vertices, from first_quad on.
+    // What one draw of a frame has in the vertex buffer: its vertices, from first_quad on, or none when another
+    // draw has written over them.
     struct uploaded_draw
     {
         std::size_t         first_quad { };
@@ -146,7 +147,7 @@ private:
             m_uploaded.resize(m_frame_draws + 1);
         }
 
-        // Quads that are the same as this draw's at the last frame, in the same place, are already in the buffer.
+        // Quads that are the same as what this draw last uploaded, in the same place, are already in the buffer.
         uploaded_draw& uploaded = m_uploaded[m_frame_draws];
 
         if (uploaded.first_quad == first_quad && uploaded.vertices.size() == m_vertices.size() && std::memcmp(uploaded.vertices.data(), m_vertices.data(), m_vertices.size() * sizeof(Vertex)) == 0)
@@ -158,6 +159,22 @@ private:
 
         uploaded.first_quad = first_quad;
         uploaded.vertices   = m_vertices;
+
+        forget_later_draws(first_quad + m_vertices.size() / ScreenQuads::VERTICES_PER_QUAD);
+    }
+
+    // Forgets what the draws after this one uploaded in earlier frames where this one, which ends at end_quad, has
+    // written over it. They may not draw again for many frames, such as a closed menu's, and would then skip their
+    // upload over another draw's vertices.
+    void forget_later_draws(const std::size_t end_quad)
+    {
+        for (uploaded_draw& later : m_uploaded | std::views::drop(m_frame_draws + 1))
+        {
+            if (later.first_quad < end_quad)
+            {
+                later.vertices.clear();
+            }
+        }
     }
 
     // Makes the buffers hold at least this many quads, doubling their size until they do.
@@ -202,8 +219,8 @@ private:
     std::vector<Vertex> m_vertices;
     std::vector<run>    m_runs;
 
-    // What each draw of the last frame left in the vertex buffer, to skip uploading the same vertices again.
-    // Only kept for WhenChanged.
+    // What each draw of a frame, by its place in the frame, last uploaded and is still in the vertex buffer, to skip
+    // uploading the same vertices again. Only kept for WhenChanged.
     std::vector<uploaded_draw> m_uploaded;
 
     // How many quads and draws this frame has drawn so far.

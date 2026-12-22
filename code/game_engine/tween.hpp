@@ -89,14 +89,22 @@ public:
     // How far through its time it is, from 0 to 1, before easing.
     [[nodiscard]] float progress() const
     {
+        // Exactly 1 at the end, as taking the delay off again can round to just under the duration.
+        if (finished())
+        {
+            return 1.0f;
+        }
+
+        // Still waiting for the delay, with no duration to divide by.
         if (m_settings.duration.count() <= 0.0f)
         {
-            return m_elapsed >= m_settings.delay ? 1.0f : 0.0f;
+            return 0.0f;
         }
 
         return std::clamp((m_elapsed - m_settings.delay) / m_settings.duration, 0.0f, 1.0f);
     }
 
+    // Whether it has got to the end, where progress() is 1 and value() is exactly to().
     [[nodiscard]] bool finished() const
     {
         return m_elapsed >= m_settings.delay + m_settings.duration;

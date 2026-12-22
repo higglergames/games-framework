@@ -35,7 +35,7 @@ namespace platform
     // each one, and so never draws faster than the screen shows them.
     constexpr int SWAP_INTERVAL = 1;
 
-    WindowContext::WindowContext(const Window& window, int major_version, int minor_version, int samples, bool debug)
+    WindowContext::WindowContext(const Window& window, const int major_version, const int minor_version, const int samples, const bool debug)
         : m_window(window.handle())
     {
         const wgl_functions wgl = load_wgl_functions();
@@ -164,7 +164,7 @@ namespace platform
         return wgl;
     }
 
-    void WindowContext::set_pixel_format(HDC device_context, const wgl_functions& wgl, int samples)
+    void WindowContext::set_pixel_format(const HDC device_context, const wgl_functions& wgl, const int samples)
     {
         std::vector<int> attributes
         {
@@ -205,7 +205,7 @@ namespace platform
         }
     }
 
-    HGLRC WindowContext::create_context(HDC device_context, const wgl_functions& wgl, int major_version, int minor_version, bool debug)
+    HGLRC WindowContext::create_context(const HDC device_context, const wgl_functions& wgl, const int major_version, const int minor_version, const bool debug)
     {
         const int attributes[]
         {

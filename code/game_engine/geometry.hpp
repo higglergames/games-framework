@@ -50,7 +50,8 @@ public:
 
     // A copy moved, turned or scaled by matrix, with its normals turned to match, such as to put a small sphere
     // on a larger one when making a shape from several. A mirroring matrix also has its triangles' corners
-    // reversed, so they still go counter-clockwise seen from outside.
+    // reversed, so they still go counter-clockwise seen from outside. Don't mirror lines, such as box_edges: their
+    // indices go in pairs, so reversing them as triangles would join the wrong points.
     [[nodiscard]] Geometry transformed(const math::mat4& matrix) const;
 
     [[nodiscard]] const std::vector<vertex>&        vertices() const;

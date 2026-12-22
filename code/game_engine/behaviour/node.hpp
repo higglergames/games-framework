@@ -43,10 +43,13 @@ namespace behaviour
         Node(const Node&)            = delete;
         Node& operator=(const Node&) = delete;
 
-        // Runs it a step: on_start first if it wasn't running, then on_tick, then on_finish if it is done.
+        // Runs it a step: on_start first if it wasn't running, then on_tick, then on_finish if it is done. If on_tick
+        // throws, the node counts as running until it is aborted, and if on_start does, as not started.
         node_status tick(const tick_context& context);
 
-        // Stops it if it is running, calling on_abort, so it starts again from the beginning next time.
+        // Stops it if it is running, calling on_abort, so it starts again from the beginning next time. A node may
+        // stop its children this way, but not itself or a node above it from inside a tick, as they go on with
+        // theirs afterwards and count as running again.
         void abort();
 
         [[nodiscard]] bool running() const;
@@ -67,8 +70,12 @@ namespace behaviour
         // After the tick that said Success or Failure.
         virtual void on_finish(const tick_context& context, node_status status);
 
-        // When it is stopped while running, to undo what it started, such as stopping a walk. A node with children
-        // aborts the ones running.
+        // When it is stopped while running, to undo what it started, such as stopping a sound of its own. A node with
+        // children aborts the ones running.
+        //
+        // When a reactive Selector or Sequence stops it, the child that takes over has already had its first tick, so
+        // it must only undo its own state: stopping a walk here, for example, would also stop one that child has
+        // just started.
         virtual void on_abort();
 
     private:

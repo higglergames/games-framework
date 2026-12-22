@@ -9,7 +9,8 @@
 // It reads every standard PNG: gray, gray with alpha, RGB, RGBA and palette images, with 1 to 16 bits per
 // channel, interlaced or not, and transparency from a tRNS chunk. 16-bit channels are rounded to 8 bits. Color
 // profiles and gamma (iCCP, gAMA, sRGB and others) are skipped, so the pixels are taken as sRGB, as almost every
-// PNG is.
+// PNG is. A damaged chunk that isn't needed to show the image is left out, which includes tRNS: the image then loads
+// without its transparency.
 //
 // It also reads and writes text: pieces of Latin-1 text, each under a keyword, that image viewers ignore. They
 // let a file carry data about its image, such as where each glyph is in a font atlas.
@@ -30,7 +31,8 @@ public:
 
     [[nodiscard]] const Image& image() const;
 
-    // Every piece of text, in the order the file has them. Damaged ones are left out.
+    // Every piece of text, in the order the file has them. Damaged ones are left out, and compressed ones past
+    // 16 MiB in all.
     [[nodiscard]] std::span<const text> texts() const;
 
     // The content of the first piece of text with the keyword, if there is one.
