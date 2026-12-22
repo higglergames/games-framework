@@ -2,7 +2,7 @@
 
 #include "logger.hpp"
 
-#include "mathematics/angles.hpp"
+#include "core/functions.hpp"
 
 // The world's axes, in the order the handles use them.
 constexpr std::array<math::vec3, 3> AXES
@@ -129,7 +129,7 @@ std::string Gizmo::drag_amount::label() const
     }
 
     // The degree sign spelled out in UTF-8, so it doesn't depend on how the compiler reads this file.
-    return std::format("{} {:+.1f}\xC2\xB0", AXIS_NAMES[axis], math::radians_to_degrees(amount));
+    return std::format("{} {:+.1f}\xC2\xB0", AXIS_NAMES[axis], core::degrees(amount));
 }
 
 std::optional<Gizmo::drag_amount> Gizmo::dragged(const Camera& camera, const SceneObject& object) const
@@ -427,6 +427,6 @@ void Gizmo::end_drag(const SceneObject& object)
     }
     else
     {
-        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), math::radians_to_degrees(finished.angle), AXIS_NAMES[finished.axis]);
+        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), core::degrees(finished.angle), AXIS_NAMES[finished.axis]);
     }
 }

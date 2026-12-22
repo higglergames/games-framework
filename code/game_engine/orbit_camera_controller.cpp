@@ -1,6 +1,7 @@
 #include "orbit_camera_controller.hpp"
 
-#include "mathematics/angles.hpp"
+#include "core/constants.hpp"
+
 #include "mathematics/view_axes.hpp"
 
 constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
@@ -12,7 +13,7 @@ OrbitCameraController::OrbitCameraController(const Camera& camera, const setting
     : m_settings(settings)
     , m_target(camera.target())
 {
-    const math::vec3 offset = camera.position() - m_target;
+    const auto offset = camera.position() - m_target;
 
     m_distance = std::clamp(offset.length(), m_settings.minimum_distance, m_settings.maximum_distance);
     m_yaw      = std::atan2(offset.x, offset.z);
@@ -45,7 +46,7 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
             // this controller's own view, which the camera only gets at the end of the update.
             const auto [forward, right, up] = math::view_axes::looking(offset() * -1.0f, WORLD_UP);
 
-            const float pan_scale = m_settings.pan_speed * m_distance;
+            const auto pan_scale = m_settings.pan_speed * m_distance;
 
             m_target = m_target + right * (-delta_x * pan_scale) + up * (delta_y * pan_scale);
         }

@@ -1,6 +1,6 @@
 #include "geometry.hpp"
 
-#include "mathematics/angles.hpp"
+#include "core/constants.hpp"
 
 namespace
 {
