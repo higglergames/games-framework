@@ -30,7 +30,7 @@ namespace platform
             // Creates a debug context, so the driver checks every OpenGL call and reports mistakes through the
             // debug message callback. It slows the driver down, so it is only on by default in Debug builds.
 #ifdef NDEBUG
-            bool debug_context { false };
+            bool debug_context { };
 #else
             bool debug_context { true };
 #endif

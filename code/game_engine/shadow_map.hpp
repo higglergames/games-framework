@@ -21,6 +21,7 @@ public:
     };
 
     ShadowMap(const OpenGLFunctions& opengl, const settings& settings);
+    ~ShadowMap();
 
     // It owns its texture and framebuffer, which can't be copied.
     ShadowMap(const ShadowMap&)            = delete;

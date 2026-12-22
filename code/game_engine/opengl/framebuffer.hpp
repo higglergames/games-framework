@@ -24,7 +24,7 @@ public:
     void attach_color(graphics::opengl::GLuint index, const Texture& texture);
     void attach_color(graphics::opengl::GLuint index, const Renderbuffer& renderbuffer);
 
-    // Uses this image as the depth buffer, and also as the stencil buffer for the Depth24Stencil8 formats.
+    // Uses this image as the depth buffer, and also as the stencil buffer for depth24_stencil8.
     // Throws for a color format, or for an image of a different size than those already attached. A texture must be
     // made without mipmaps, as for attach_color.
     void attach_depth(const Texture& texture);

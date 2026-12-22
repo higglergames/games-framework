@@ -21,9 +21,6 @@ namespace
     // The largest atlas, in pixels on a side. Every GPU with OpenGL 4.5 takes textures of at least twice this.
     constexpr int MAXIMUM_SIZE = 8192;
 
-    // Sprites are drawn at their size or close to it, so the texture needs no smaller copies.
-    constexpr bool ATLAS_MIPMAPS = false;
-
     // The version of the cache files this class makes. Raise it whenever the code places or changes the images
     // differently, or the text file changes, so older cache files are packed again rather than used. The padding
     // is part of the images' fingerprint, so changing it packs them again by itself.
@@ -217,9 +214,12 @@ SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const
     , m_width(contents.image.width())
     , m_height(contents.image.height())
     , m_loaded_from_cache(contents.from_cache)
-    , m_texture(opengl, { .width = m_width, .height = m_height, .format = TextureFormat::Srgb8Alpha8, .mipmaps = ATLAS_MIPMAPS }, contents.image.pixels())
     , m_sampler(opengl, { .filter = settings.filter, .wrap = TextureWrap::ClampToEdge })
 {
+    m_texture.create();
+    m_texture.allocate({ .width = m_width, .height = m_height, .format = graphics::opengl::texture_format::srgb8_alpha8 });
+    m_texture.update(contents.image.pixels());
+
     // The rows are uploaded from the top, so the texture's v goes down the image like y does.
     const float texture_width  = static_cast<float>(m_width);
     const float texture_height = static_cast<float>(m_height);
@@ -229,6 +229,11 @@ SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const
         sprite.texture_minimum = { static_cast<float>(sprite.x) / texture_width, static_cast<float>(sprite.y) / texture_height };
         sprite.texture_maximum = { static_cast<float>(sprite.x + sprite.width) / texture_width, static_cast<float>(sprite.y + sprite.height) / texture_height };
     }
+}
+
+SpriteAtlas::~SpriteAtlas()
+{
+    m_texture.destroy();
 }
 
 const SpriteAtlas::sprite& SpriteAtlas::find(const std::string_view name) const
@@ -330,7 +335,7 @@ std::string SpriteAtlas::files_fingerprint(const std::span<const source> sources
 std::string SpriteAtlas::sources_fingerprint(const std::span<const source> sources)
 {
     // Changes whenever an image is added, removed, renamed or changed, or the padding around them does. The
-    // largest size only decides whether they fit, and the mipmaps aren't in the cache, so neither is part of it.
+    // largest size only decides whether they fit, so it isn't part of it.
     Fingerprint fingerprint;
 
     for (const source& source : sources)

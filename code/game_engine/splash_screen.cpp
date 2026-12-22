@@ -7,25 +7,20 @@
 // Two triangles.
 constexpr graphics::opengl::GLsize QUAD_VERTICES = 6;
 
-namespace
-{
-    Texture load_logo(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path)
-    {
-        const PngFile file { BinaryFile { logo_path } };
-        const Image&  image = file.image();
-
-        return Texture { opengl, { .width = image.width(), .height = image.height(), .format = TextureFormat::Srgb8Alpha8, .mipmaps = true }, image.pixels() };
-    }
-}
-
 SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings)
     : m_settings(settings)
     , m_logo_opacity(0.0f, 1.0f, { .duration = settings.fade_in, .easing = settings.easing })
     , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
-    , m_logo(load_logo(opengl, logo_path))
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
     , m_splash_buffer(ShaderBindings::SPLASH_BLOCK)
 {
+    const PngFile file { BinaryFile { logo_path } };
+    const Image&  image = file.image();
+
+    m_logo.create();
+    m_logo.allocate({ .width = image.width(), .height = image.height(), .format = graphics::opengl::texture_format::srgb8_alpha8 });
+    m_logo.update(image.pixels());
+
     // The splash draws without vertex buffers, but OpenGL still needs a vertex array bound to draw.
     m_vertex_array.create();
 }
@@ -33,6 +28,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
 SplashScreen::~SplashScreen()
 {
     m_vertex_array.destroy();
+    m_logo.destroy();
 }
 
 void SplashScreen::set_viewport_size(const int width, const int height)

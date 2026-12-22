@@ -59,6 +59,11 @@ public:
     // the font, fills its glyphs and saves the atlas to the cache file, making its folder if needed. A damaged
     // cache file, or one that can't be saved, is reported and the atlas made without it.
     FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path);
+    ~FontAtlas();
+
+    // It owns its texture, which can't be copied.
+    FontAtlas(const FontAtlas&)            = delete;
+    FontAtlas& operator=(const FontAtlas&) = delete;
 
     // The image for the character, or the missing glyph's for characters the atlas doesn't hold.
     [[nodiscard]] const glyph_image& glyph_for(char32_t character) const;

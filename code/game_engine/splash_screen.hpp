@@ -1,13 +1,13 @@
 #pragma once
 
 #include "tween.hpp"
+#include "core/rgb.hpp"
+#include "core/vec2.hpp"
+#include "graphics/opengl/vertex_array.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
 #include "opengl/texture_sampler.hpp"
 #include "opengl/uniform_buffer.hpp"
-#include "core/rgb.hpp"
-#include "core/vec2.hpp"
-#include "graphics/opengl/vertex_array.hpp"
 #include "platforms/window_input.hpp"
 
 // Where a SplashScreen is in its showing.

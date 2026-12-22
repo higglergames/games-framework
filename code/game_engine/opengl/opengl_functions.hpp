@@ -13,9 +13,7 @@ public:
     OpenGLFunctions();
 
     // OpenGL 1.1.
-    void                             (APIENTRY *delete_textures)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* textures);
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
-    void                             (APIENTRY *pixel_store_i)(graphics::opengl::GLenum name, graphics::opengl::GLint value);
 
     graphics::opengl::GLuint (APIENTRY *create_shader)(graphics::opengl::GLenum type);
     void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLsize count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);
@@ -32,12 +30,6 @@ public:
     void   (APIENTRY *get_program_info_log)(graphics::opengl::GLuint program, graphics::opengl::GLsize size, graphics::opengl::GLsize* length, graphics::opengl::GLchar* log);
     void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *delete_program)(graphics::opengl::GLuint program);
-
-    void   (APIENTRY *create_textures)(graphics::opengl::GLenum target, graphics::opengl::GLsize count, graphics::opengl::GLuint* textures);
-    void   (APIENTRY *texture_storage_2d)(graphics::opengl::GLuint texture, graphics::opengl::GLsize levels, graphics::opengl::GLenum internal_format, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
-    void   (APIENTRY *texture_sub_image_2d)(graphics::opengl::GLuint texture, graphics::opengl::GLint level, graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLsize width, graphics::opengl::GLsize height, graphics::opengl::GLenum format, graphics::opengl::GLenum type, const void* pixels);
-    void   (APIENTRY *generate_texture_mipmap)(graphics::opengl::GLuint texture);
-    void   (APIENTRY *bind_texture_unit)(graphics::opengl::GLuint unit, graphics::opengl::GLuint texture);
 
     void   (APIENTRY *create_samplers)(graphics::opengl::GLsize count, graphics::opengl::GLuint* samplers);
     void   (APIENTRY *sampler_parameter_i)(graphics::opengl::GLuint sampler, graphics::opengl::GLenum name, graphics::opengl::GLint value);

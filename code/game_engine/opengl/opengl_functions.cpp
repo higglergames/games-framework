@@ -34,9 +34,7 @@ namespace
 
 OpenGLFunctions::OpenGLFunctions()
 {
-    load(delete_textures, "glDeleteTextures");
     load(get_string,      "glGetString");
-    load(pixel_store_i,   "glPixelStorei");
 
     load(create_shader,        "glCreateShader");
     load(shader_source,        "glShaderSource");
@@ -53,12 +51,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(get_program_info_log, "glGetProgramInfoLog");
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
-
-    load(create_textures,         "glCreateTextures");
-    load(texture_storage_2d,      "glTextureStorage2D");
-    load(texture_sub_image_2d,    "glTextureSubImage2D");
-    load(generate_texture_mipmap, "glGenerateTextureMipmap");
-    load(bind_texture_unit,       "glBindTextureUnit");
 
     load(create_samplers,     "glCreateSamplers");
     load(sampler_parameter_i, "glSamplerParameteri");

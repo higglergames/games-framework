@@ -13,15 +13,15 @@ namespace
         DepthStencil
     };
 
-    [[nodiscard]] AttachmentKind kind_of(const TextureFormat format)
+    [[nodiscard]] AttachmentKind kind_of(const graphics::opengl::texture_format format)
     {
         switch (format)
         {
-            case TextureFormat::Depth24:
-            case TextureFormat::Depth32F:
+            case graphics::opengl::texture_format::depth24:
+            case graphics::opengl::texture_format::depth32f:
                 return AttachmentKind::Depth;
 
-            case TextureFormat::Depth24Stencil8:
+            case graphics::opengl::texture_format::depth24_stencil8:
                 return AttachmentKind::DepthStencil;
 
             default:
@@ -85,7 +85,7 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Textu
     }
 
     prepare_color(index, texture.width(), texture.height());
-    opengl().named_framebuffer_texture(id(), graphics::opengl::GL_COLOR_ATTACHMENT0 + index, texture.id(), 0);
+    opengl().named_framebuffer_texture(id(), graphics::opengl::GL_COLOR_ATTACHMENT0 + index, texture.handle(), 0);
     update_draw_buffers();
 }
 
@@ -108,7 +108,7 @@ void Framebuffer::attach_depth(const Texture& texture)
     const graphics::opengl::GLenum attachment = depth_attachment(kind_of(texture.format()));
 
     prepare_size(texture.width(), texture.height());
-    opengl().named_framebuffer_texture(id(), attachment, texture.id(), 0);
+    opengl().named_framebuffer_texture(id(), attachment, texture.handle(), 0);
 }
 
 void Framebuffer::attach_depth(const Renderbuffer& renderbuffer)

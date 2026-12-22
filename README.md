@@ -79,7 +79,7 @@ repository's copy and to the one next to the executable, so the next `--showcase
 | Module | Holds |
 |---|---|
 | `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Object`, `Buffer`, `VertexArray`, `Commands`, `Pipeline` and `Context` classes |
-| `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `core::pi` |
+| `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `math::pi` |
 | `platforms`, `physics`, `resources` | Placeholders for later, not built yet |
 
 The modules are header-only libraries, each with its own precompiled header for the standard library. The engine is

@@ -29,7 +29,7 @@ public:
 
     struct settings
     {
-        float minimum { 0.0f };
+        float minimum { };
         float maximum { 1.0f };
         float value   { };
 

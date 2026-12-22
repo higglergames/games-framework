@@ -58,6 +58,11 @@ public:
     // or ones that can't be saved, are reported and the atlas packed without them. Throws if the folder holds
     // no PNG files, or one can't be read.
     SpriteAtlas(const OpenGLFunctions& opengl, const std::filesystem::path& images_directory, const std::filesystem::path& cache_path, const settings& settings);
+    ~SpriteAtlas();
+
+    // It owns its texture, which can't be copied.
+    SpriteAtlas(const SpriteAtlas&)            = delete;
+    SpriteAtlas& operator=(const SpriteAtlas&) = delete;
 
     // The sprite with the name. Throws if there is none.
     [[nodiscard]] const sprite& find(std::string_view name) const;

@@ -3,12 +3,19 @@
 #include "graphics/opengl/commands.hpp"
 
 ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
-    : m_depth(opengl, { .width = settings.size, .height = settings.size, .format = TextureFormat::Depth32F, .mipmaps = false })
-    , m_framebuffer(opengl)
+    : m_framebuffer(opengl)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge, .compare_depth = true })
 {
+    m_depth.create();
+    m_depth.allocate({ .width = settings.size, .height = settings.size, .format = graphics::opengl::texture_format::depth32f });
+
     m_framebuffer.attach_depth(m_depth);
     m_framebuffer.check_complete();
+}
+
+ShadowMap::~ShadowMap()
+{
+    m_depth.destroy();
 }
 
 void ShadowMap::fit(const directional_light& light, const math::aabb& bounds)

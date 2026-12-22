@@ -23,9 +23,6 @@ namespace
     constexpr char32_t FIRST_CONTROL_CHARACTER = 127;
     constexpr char32_t LAST_CONTROL_CHARACTER  = 159;
 
-    // Text is drawn at the size the glyphs were filled at, so the texture needs no smaller copies.
-    constexpr bool ATLAS_MIPMAPS = false;
-
     // The serial of the last atlas made.
     std::uint64_t last_serial = 0;
 
@@ -177,13 +174,16 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
     , m_display_scale(display_scale)
     , m_serial(++last_serial)
     , m_loaded_from_cache(contents.from_cache)
-    , m_texture(opengl, { .width = contents.width, .height = contents.height, .format = TextureFormat::R8, .mipmaps = ATLAS_MIPMAPS }, contents.pixels)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
 {
     if (!(display_scale > 0.0f))
     {
         throw std::runtime_error(std::format("A font can't be drawn at a display scale of {}", display_scale));
     }
+
+    m_texture.create();
+    m_texture.allocate({ .width = contents.width, .height = contents.height, .format = graphics::opengl::texture_format::r8 });
+    m_texture.update(contents.pixels);
 
     const float texture_width  = static_cast<float>(contents.width);
     const float texture_height = static_cast<float>(contents.height);
@@ -193,6 +193,11 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
         image.texture_minimum = { static_cast<float>(image.x) / texture_width, static_cast<float>(image.y) / texture_height };
         image.texture_maximum = { static_cast<float>(image.x + image.width) / texture_width, static_cast<float>(image.y + image.height) / texture_height };
     }
+}
+
+FontAtlas::~FontAtlas()
+{
+    m_texture.destroy();
 }
 
 const FontAtlas::glyph_image& FontAtlas::glyph_for(const char32_t character) const
@@ -237,7 +242,7 @@ bool FontAtlas::loaded_from_cache() const
 FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::filesystem::path& cache_path)
 {
     // Changes whenever the font file does, or a setting the glyphs are filled or placed with. The largest size
-    // only decides whether they fit, and the mipmaps aren't in the cache, so neither is part of it.
+    // only decides whether they fit, so it isn't part of it.
     Fingerprint fingerprint;
 
     fingerprint.add(font_file.content());
