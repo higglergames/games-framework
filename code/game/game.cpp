@@ -1,8 +1,8 @@
 #include "game.hpp"
 
-#include "framebuffer.hpp"
 #include "logger.hpp"
 #include "utf8.hpp"
+#include "opengl/framebuffer.hpp"
 
 #include "graphics/opengl/context.hpp"
 #include "graphics/opengl/functions.hpp"

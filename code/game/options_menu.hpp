@@ -1,11 +1,11 @@
 #pragma once
 
 #include "audio.hpp"
-#include "button.hpp"
-#include "checkbox.hpp"
-#include "label.hpp"
-#include "layout_group.hpp"
-#include "slider.hpp"
+#include "controls/button.hpp"
+#include "controls/checkbox.hpp"
+#include "controls/label.hpp"
+#include "controls/layout_group.hpp"
+#include "controls/slider.hpp"
 
 // The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
 // music and sound effect volumes, which change the Audio as they move, a fullscreen checkbox, and buttons to go

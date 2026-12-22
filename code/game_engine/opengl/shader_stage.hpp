@@ -2,7 +2,7 @@
 
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
-#include "text_file.hpp"
+#include "files/text_file.hpp"
 
 // TODO move this inside the graphics module
 enum class ShaderStageType : graphics::opengl::GLenum

@@ -1,10 +1,10 @@
 #include "model.hpp"
 
 #include "logger.hpp"
-#include "mtl_file.hpp"
-#include "obj_file.hpp"
-#include "text_file.hpp"
 #include "utf8.hpp"
+#include "files/mtl_file.hpp"
+#include "files/obj_file.hpp"
+#include "files/text_file.hpp"
 
 Model::part::part(const Geometry& geometry, const material& surface)
     : mesh(geometry)

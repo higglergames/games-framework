@@ -2,9 +2,9 @@
 
 #include "quad_batch.hpp"
 #include "sprite_atlas.hpp"
-#include "uniform_buffer.hpp"
-#include "core/vec2.hpp"
 #include "mathematics/mat4.hpp"
+#include "opengl/uniform_buffer.hpp"
+#include "core/vec2.hpp"
 
 // Draws sprites from SpriteAtlases flat on the screen, placed in interface pixels (see Control), as one textured
 // quad each. A sprite is drawn display scale times its size in the atlas, so at 150% and more it is stretched. Use it

@@ -1,9 +1,9 @@
 #include "yard.hpp"
 
-#include "framebuffer.hpp"
 #include "logger.hpp"
-#include "shader_bindings.hpp"
 #include "utf8.hpp"
+#include "opengl/framebuffer.hpp"
+#include "opengl/shader_bindings.hpp"
 #include "graphics/opengl/commands.hpp"
 
 namespace

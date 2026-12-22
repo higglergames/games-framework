@@ -1,6 +1,6 @@
 #include "easing.hpp"
 
-#include "core/constants.hpp"
+#include "math/constants.hpp"
 
 namespace
 {
@@ -12,7 +12,7 @@ namespace
 
     // How fast ElasticOut swings: the sine turns this many radians for every 0.1 of t, so each swing takes 0.3
     // of the whole ease.
-    constexpr float ELASTIC_FREQUENCY = 2.0f * core::pi / 3.0f;
+    constexpr float ELASTIC_FREQUENCY = 2.0f * math::pi / 3.0f;
 
     constexpr std::array<std::pair<Easing, std::string_view>, 16> NAMES
     {{
@@ -50,9 +50,9 @@ float Ease::apply(const Easing easing, const float t)
         case Easing::Linear:     return x;
         case Easing::Smoothstep: return x * x * (3.0f - 2.0f * x);
 
-        case Easing::SineIn:     return 1.0f - std::cos(x * core::pi / 2.0f);
-        case Easing::SineOut:    return std::sin(x * core::pi / 2.0f);
-        case Easing::SineInOut:  return (1.0f - std::cos(x * core::pi)) / 2.0f;
+        case Easing::SineIn:     return 1.0f - std::cos(x * math::pi / 2.0f);
+        case Easing::SineOut:    return std::sin(x * math::pi / 2.0f);
+        case Easing::SineInOut:  return (1.0f - std::cos(x * math::pi)) / 2.0f;
 
         case Easing::QuadIn:     return x * x;
         case Easing::QuadOut:    return 1.0f - (1.0f - x) * (1.0f - x);

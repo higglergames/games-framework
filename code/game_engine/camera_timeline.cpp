@@ -1,8 +1,8 @@
 #include "camera_timeline.hpp"
 
-#include "line_parser.hpp"
-#include "text_file.hpp"
 #include "utf8.hpp"
+#include "files/line_parser.hpp"
+#include "files/text_file.hpp"
 #include "platforms/file_replacer.hpp"
 #include "platforms/file_system.hpp"
 

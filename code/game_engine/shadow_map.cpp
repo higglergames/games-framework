@@ -44,7 +44,7 @@ void ShadowMap::begin()
 
 void ShadowMap::bind(const graphics::opengl::GLuint unit) const
 {
-    m_depth.bind(unit);
+      m_depth.bind(unit);
     m_sampler.bind(unit);
 }
 

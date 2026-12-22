@@ -6,13 +6,13 @@
 #include "mesh.hpp"
 #include "scene.hpp"
 #include "shadow_map.hpp"
-#include "storage_ring.hpp"
-#include "uniform_buffer.hpp"
-#include "uniform_ring.hpp"
-#include "core/rgb.hpp"
-#include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
+#include "opengl/storage_ring.hpp"
+#include "opengl/uniform_buffer.hpp"
+#include "opengl/uniform_ring.hpp"
+#include "core/rgb.hpp"
+#include "graphics/opengl/commands.hpp"
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
 // Camera, Model, Light and Material binding points in ShaderBindings. Each draw's Model and Material blocks get a

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vorbis_decoder.hpp"
+#include "files/vorbis_decoder.hpp"
 
 // A sound held whole in memory, for effects such as clicks and footsteps, played by Audio as often as needed, even
 // over itself. Made from a WAV file, or an OGG Vorbis one, which is decoded whole when it is loaded.

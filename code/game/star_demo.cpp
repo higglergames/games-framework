@@ -2,7 +2,7 @@
 
 #include "logger.hpp"
 
-#include "core/constants.hpp"
+#include "math/constants.hpp"
 
 namespace
 {
@@ -152,7 +152,7 @@ void StarDemo::update(const platform::WindowInput& input, const std::chrono::dur
 
     if (m_spinning)
     {
-        m_angle = std::fmod(m_angle + m_direction * elapsed.count() * m_speed * 2.0f * core::pi, 2.0f * core::pi);
+        m_angle = std::fmod(m_angle + m_direction * elapsed.count() * m_speed * 2.0f * math::pi, 2.0f * math::pi);
     }
 
     // From the star, which moves with the bottom right corner of the window.

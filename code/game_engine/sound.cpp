@@ -1,9 +1,9 @@
 #include "sound.hpp"
 
-#include "binary_file.hpp"
 #include "stereo_downmix.hpp"
 #include "utf8.hpp"
-#include "wav_file.hpp"
+#include "files/binary_file.hpp"
+#include "files/wav_file.hpp"
 
 namespace
 {

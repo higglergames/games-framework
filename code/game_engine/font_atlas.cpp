@@ -2,11 +2,11 @@
 
 #include "fingerprint.hpp"
 #include "glyph_rasterizer.hpp"
-#include "line_parser.hpp"
 #include "logger.hpp"
-#include "png_file.hpp"
 #include "rectangle_packer.hpp"
 #include "utf8.hpp"
+#include "files/line_parser.hpp"
+#include "files/png_file.hpp"
 #include "platforms/file_system.hpp"
 
 namespace

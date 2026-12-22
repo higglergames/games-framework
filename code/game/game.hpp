@@ -2,12 +2,12 @@
 
 #include "audio.hpp"
 #include "demo.hpp"
-#include "opengl_debug_output.hpp"
-#include "opengl_functions.hpp"
-#include "pipeline_state.hpp"
-#include "settings_file.hpp"
-#include "shader_program.hpp"
 #include "splash_screen.hpp"
+#include "files/settings_file.hpp"
+#include "opengl/opengl_debug_output.hpp"
+#include "opengl/opengl_functions.hpp"
+#include "opengl/pipeline_state.hpp"
+#include "opengl/shader_program.hpp"
 #include "platforms/window_manager.hpp"
 
 // The framework's demo as a whole: its window, the player's settings, the splash screen, which shows while the

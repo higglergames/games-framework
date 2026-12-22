@@ -1,9 +1,9 @@
 #pragma once
 
 #include "image.hpp"
-#include "opengl_functions.hpp"
-#include "texture.hpp"
-#include "texture_sampler.hpp"
+#include "opengl/opengl_functions.hpp"
+#include "opengl/texture.hpp"
+#include "opengl/texture_sampler.hpp"
 #include "core/vec2.hpp"
 
 // Images packed side by side into one texture, so many sprites can be drawn with one texture in few draw calls.

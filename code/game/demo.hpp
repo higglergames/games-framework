@@ -5,10 +5,8 @@
 #include "interface_font.hpp"
 #include "options_menu.hpp"
 #include "orbit_camera_controller.hpp"
-#include "pipeline_state.hpp"
 #include "renderer.hpp"
 #include "selection.hpp"
-#include "shader_program.hpp"
 #include "showcase.hpp"
 #include "sprite_atlas.hpp"
 #include "sprite_renderer.hpp"
@@ -16,6 +14,8 @@
 #include "status_text.hpp"
 #include "text_renderer.hpp"
 #include "yard.hpp"
+#include "opengl/pipeline_state.hpp"
+#include "opengl/shader_program.hpp"
 
 // What the framework's demo shows once it has loaded: the yard, which the mouse picks objects in and the gizmo
 // moves them, the camera, which the middle mouse button orbits, the star's demo of the interface, the status text,

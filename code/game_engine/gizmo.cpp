@@ -2,7 +2,7 @@
 
 #include "logger.hpp"
 
-#include "core/functions.hpp"
+#include "math/functions.hpp"
 
 // The world's axes, in the order the handles use them.
 constexpr std::array<math::vec3, 3> AXES
@@ -129,7 +129,7 @@ std::string Gizmo::drag_amount::label() const
     }
 
     // The degree sign spelled out in UTF-8, so it doesn't depend on how the compiler reads this file.
-    return std::format("{} {:+.1f}\xC2\xB0", AXIS_NAMES[axis], core::degrees(amount));
+    return std::format("{} {:+.1f}\xC2\xB0", AXIS_NAMES[axis], math::degrees(amount));
 }
 
 std::optional<Gizmo::drag_amount> Gizmo::dragged(const Camera& camera, const SceneObject& object) const
@@ -197,10 +197,10 @@ math::mat4 Gizmo::orientation(const std::size_t axis)
     switch (axis)
     {
         // A quarter turn clockwise around z takes y to x.
-        case 0: return math::mat4::rotation(AXES[2], -core::pi / 2.0f);
+        case 0: return math::mat4::rotation(AXES[2], -math::pi / 2.0f);
 
         // A quarter turn counter-clockwise around x takes y to z.
-        case 2: return math::mat4::rotation(AXES[0], core::pi / 2.0f);
+        case 2: return math::mat4::rotation(AXES[0], math::pi / 2.0f);
 
         default: return math::mat4::identity();
     }
@@ -248,7 +248,7 @@ float Gizmo::distance_to_ring(const math::ray& ray, const math::vec3& centre, co
 
     for (std::uint32_t segment = 1; segment <= RING_PICK_SEGMENTS; ++segment)
     {
-        const float      angle = 2.0f * core::pi * static_cast<float>(segment) / static_cast<float>(RING_PICK_SEGMENTS);
+        const float      angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(RING_PICK_SEGMENTS);
         const math::vec3 point = centre + across * std::cos(angle) + along * std::sin(angle);
 
         closest  = std::min(closest, ray.distance_to_segment(previous, point));
@@ -427,6 +427,6 @@ void Gizmo::end_drag(const SceneObject& object)
     }
     else
     {
-        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), core::degrees(finished.angle), AXIS_NAMES[finished.axis]);
+        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), math::degrees(finished.angle), AXIS_NAMES[finished.axis]);
     }
 }

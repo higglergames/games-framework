@@ -1,14 +1,14 @@
 #pragma once
 
 #include "audio.hpp"
-#include "button.hpp"
-#include "checkbox.hpp"
-#include "label.hpp"
-#include "layout_group.hpp"
 #include "sprite_particle_system.hpp"
 #include "sprite_renderer.hpp"
-#include "text_field.hpp"
 #include "text_renderer.hpp"
+#include "controls/button.hpp"
+#include "controls/checkbox.hpp"
+#include "controls/label.hpp"
+#include "controls/layout_group.hpp"
+#include "controls/text_field.hpp"
 
 // The demo of the interface and the sprites: a panel of icons in the bottom left corner, a star turning in the
 // bottom right one and throwing sparkles, and a panel in the top right corner that controls the star. That panel

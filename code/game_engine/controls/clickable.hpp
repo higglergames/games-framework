@@ -55,6 +55,7 @@ private:
     // Does what a click does: to the control, then the actions.
     void click();
 
+    // TODO some enum for this?
     bool m_hovered { }; // Over the control at the last update.
     bool m_held    { }; // The left mouse button went down on the control and hasn't been released since.
     bool m_clicked { };

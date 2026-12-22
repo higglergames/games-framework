@@ -3,14 +3,14 @@
 #include "camera.hpp"
 #include "directional_light.hpp"
 #include "model.hpp"
-#include "opengl_functions.hpp"
 #include "particle_system.hpp"
-#include "pipeline_state.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
-#include "shader_program.hpp"
 #include "shadow_map.hpp"
 #include "wanderer.hpp"
+#include "opengl/opengl_functions.hpp"
+#include "opengl/pipeline_state.hpp"
+#include "opengl/shader_program.hpp"
 
 // The world the demo shows: the house in its yard, the wanderer walking around it, and snow falling over it all,
 // lit by the sun and shadowed.

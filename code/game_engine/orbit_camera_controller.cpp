@@ -1,13 +1,13 @@
 #include "orbit_camera_controller.hpp"
 
-#include "core/constants.hpp"
+#include "math/constants.hpp"
 
 #include "mathematics/view_axes.hpp"
 
 constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
 // Keeps the camera just short of straight above or below the target, where the view would flip.
-constexpr auto MAXIMUM_PITCH = core::pi / 2.0f - 0.01f;
+constexpr auto MAXIMUM_PITCH = math::pi / 2.0f - 0.01f;
 
 OrbitCameraController::OrbitCameraController(const Camera& camera, const settings& settings)
     : m_settings(settings)

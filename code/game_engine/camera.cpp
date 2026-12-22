@@ -1,6 +1,6 @@
 #include "camera.hpp"
 
-#include "core/functions.hpp"
+#include "math/functions.hpp"
 
 constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
@@ -51,14 +51,14 @@ math::view_axes Camera::axes() const
 
 core::vec2 Camera::half_size_at_unit_depth() const
 {
-    const auto half_height = std::tan(core::radians(m_settings.field_of_view) / 2.0f);
+    const auto half_height = std::tan(math::radians(m_settings.field_of_view) / 2.0f);
 
     return { half_height * m_settings.aspect_ratio, half_height };
 }
 
 math::mat4 Camera::projection() const
 {
-    return math::mat4::perspective(core::radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
+    return math::mat4::perspective(math::radians(m_settings.field_of_view), m_settings.aspect_ratio, m_settings.near_plane, m_settings.far_plane);
 }
 
 math::ray Camera::ray_through(const float x, const float y) const

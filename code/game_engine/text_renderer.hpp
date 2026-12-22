@@ -2,10 +2,10 @@
 
 #include "quad_batch.hpp"
 #include "text_layout.hpp"
-#include "uniform_buffer.hpp"
+#include "mathematics/mat4.hpp"
+#include "opengl/uniform_buffer.hpp"
 #include "core/rgb.hpp"
 #include "core/vec2.hpp"
-#include "mathematics/mat4.hpp"
 
 // Draws text flat on the screen, placed in interface pixels (see Control), as one textured quad per glyph. Use it with the text
 // shaders, and a PipelineState with alpha blending, no depth test and no sRGB framebuffer, after the scene: the

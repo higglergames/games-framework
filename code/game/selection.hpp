@@ -3,12 +3,12 @@
 #include "camera.hpp"
 #include "gizmo.hpp"
 #include "mesh.hpp"
-#include "opengl_functions.hpp"
-#include "pipeline_state.hpp"
 #include "ray_hit.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
-#include "shader_program.hpp"
+#include "opengl/opengl_functions.hpp"
+#include "opengl/pipeline_state.hpp"
+#include "opengl/shader_program.hpp"
 
 // Picking objects in the scene with the mouse: the object under the mouse is outlined in yellow, a left click
 // selects it, outlined in white, and the gizmo then moves or turns the selected object.

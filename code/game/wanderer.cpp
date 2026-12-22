@@ -1,6 +1,6 @@
 #include "wanderer.hpp"
 
-#include "core/constants.hpp"
+#include "math/constants.hpp"
 
 namespace
 {
@@ -56,7 +56,7 @@ namespace
     // The same direction as an angle between -pi and pi, so turning takes the short way round.
     float wrapped(const float angle)
     {
-        return std::remainder(angle, 2.0f * core::pi);
+        return std::remainder(angle, 2.0f * math::pi);
     }
 
     // The nearest place to point, on the ground, where it can stand: in the yard, and out of the house, which it
@@ -339,7 +339,7 @@ protected:
     {
         const float progress = std::min(static_cast<float>((context.time - m_started) / LOOK_AROUND_TIME), 1.0f);
 
-        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * core::pi * progress);
+        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * math::pi * progress);
         m_wanderer.place(m_wanderer.feet());
 
         return progress >= 1.0f ? behaviour::node_status::success : behaviour::node_status::running;

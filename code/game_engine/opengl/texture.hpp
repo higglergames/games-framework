@@ -4,7 +4,6 @@
 #include "opengl_object.hpp"
 
 // TODO move this into the graphics module
-// How the texture stores each texel.
 enum class TextureFormat : graphics::opengl::GLenum
 {
     // 8-bit red only, used as it is. For one channel masks, such as how much of each pixel a font glyph covers.

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "binary_file.hpp"
-#include "opengl_functions.hpp"
-#include "texture.hpp"
-#include "texture_sampler.hpp"
-#include "ttf_file.hpp"
+#include "files/binary_file.hpp"
+#include "files/ttf_file.hpp"
+#include "opengl/opengl_functions.hpp"
+#include "opengl/texture.hpp"
+#include "opengl/texture_sampler.hpp"
 #include "core/vec2.hpp"
 
 // A font's glyphs filled into one texture at one pixel size, ready to draw text with. Each texel is how much

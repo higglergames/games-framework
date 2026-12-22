@@ -1,7 +1,7 @@
 #include "splash_screen.hpp"
 
-#include "binary_file.hpp"
-#include "png_file.hpp"
+#include "files/binary_file.hpp"
+#include "files/png_file.hpp"
 #include "graphics/opengl/commands.hpp"
 
 // Two triangles.

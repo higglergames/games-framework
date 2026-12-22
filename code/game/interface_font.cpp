@@ -1,8 +1,8 @@
 #include "interface_font.hpp"
 
-#include "binary_file.hpp"
 #include "logger.hpp"
 #include "utf8.hpp"
+#include "files/binary_file.hpp"
 
 namespace
 {
