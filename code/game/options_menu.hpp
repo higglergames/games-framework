@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio.hpp"
+#include "tween.hpp"
 #include "controls/button.hpp"
 #include "controls/checkbox.hpp"
 #include "controls/label.hpp"
@@ -39,8 +40,8 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb title_color { 1.0f, 0.85f, 0.3f };
-        core::rgb text_color  { 1.0f, 1.0f, 1.0f };
+        math::rgb title_color { 1.0f, 0.85f, 0.3f };
+        math::rgb text_color  { 1.0f, 1.0f, 1.0f };
     };
 
     struct settings
@@ -67,6 +68,7 @@ public:
     OptionsMenu(const OptionsMenu&)            = delete;
     OptionsMenu& operator=(const OptionsMenu&) = delete;
 
+    // The panel grows and fades into place, and can be used at once. Closing hides it at once.
     void open();
     void close();
 
@@ -118,11 +120,17 @@ private:
     // Arranges the panel in the middle of the window.
     void place_panel(const core::vec2& window_size);
 
+    // Shows the panel as far into place as it has got since opening.
+    void show_growth();
+
     Audio&   m_audio;
     style    m_style;
     settings m_settings;
 
     LayoutGroup m_panel;
+
+    // How far the panel has got into place since opening: 0 at the start, 1 in place.
+    Tween<float> m_growth;
 
     // Every row's names, sliders and values, the same height, with the names and values the same width.
     float m_row_height  { };

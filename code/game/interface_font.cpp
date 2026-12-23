@@ -10,14 +10,14 @@ namespace
     constexpr float FONT_SIZE = 20.0f;
 }
 
-InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, const float display_scale)
+InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, const float interface_scale)
     : m_opengl(opengl)
     , m_font_path(app_directory / "fonts" / "default.ttf")
     , m_cache_directory(cache_directory)
 {
     if (exists(m_font_path))
     {
-        make(display_scale);
+        make(interface_scale);
     }
     else
     {
@@ -30,22 +30,22 @@ const FontAtlas* InterfaceFont::atlas() const
     return m_atlas ? &*m_atlas : nullptr;
 }
 
-void InterfaceFont::set_display_scale(const float display_scale)
+void InterfaceFont::set_interface_scale(const float interface_scale)
 {
-    if (m_atlas && m_atlas->display_scale() != display_scale)
+    if (m_atlas && m_atlas->interface_scale() != interface_scale)
     {
-        make(display_scale);
+        make(interface_scale);
     }
 }
 
-void InterfaceFont::make(const float display_scale)
+void InterfaceFont::make(const float interface_scale)
 {
-    const FontAtlas::settings settings { .pixel_size = FONT_SIZE, .display_scale = display_scale };
+    const FontAtlas::settings settings { .pixel_size = FONT_SIZE, .interface_scale = interface_scale };
 
     // Made from the font's name as a path, not as text, so any character in it is kept.
     std::filesystem::path cache_name = m_font_path.stem();
 
-    cache_name += std::format("_{}px.png", settings.pixel_size * display_scale);
+    cache_name += std::format("_{}px.png", settings.pixel_size * interface_scale);
 
     const std::filesystem::path cache_path = m_cache_directory / cache_name;
 
@@ -57,6 +57,6 @@ void InterfaceFont::make(const float display_scale)
     }
     else
     {
-        Logger::info("Made the atlas of font {} at a display scale of {:g}", Utf8::from_path(m_font_path), display_scale);
+        Logger::info("Made the atlas of font {} at an interface scale of {:g}", Utf8::from_path(m_font_path), interface_scale);
     }
 }

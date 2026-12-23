@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 
 // A control to type a line of text in. Clicking it gives it the keyboard (focus), with a blinking caret where
 // typing goes; clicking elsewhere or Escape takes the keyboard away again.
@@ -40,8 +40,8 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb text_color        { 1.0f, 1.0f, 1.0f };
-        core::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
+        math::rgb text_color        { 1.0f, 1.0f, 1.0f };
+        math::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
 
         // The space between the text and the field's edges, across and down, in pixels.
         core::vec2 padding { 10.0f, 6.0f };
@@ -84,9 +84,6 @@ public:
     void cancel_input() override;
     [[nodiscard]] bool has_keyboard() const override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override;
-    void draw_text(TextRenderer& renderer) const override;
-
     // The text, in UTF-8.
     [[nodiscard]] const std::string& text() const;
 
@@ -105,6 +102,9 @@ public:
     void unfocus();
 
 private:
+    void add_sprites(SpriteRenderer& renderer) const override;
+    void add_text(TextRenderer& renderer) const override;
+
     // Follows the editing keys and typed text while it has the keyboard.
     void edit(const platform::WindowInput& input);
 

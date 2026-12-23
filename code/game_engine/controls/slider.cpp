@@ -128,7 +128,7 @@ bool Slider::use_key(const platform::Key key)
     }
 }
 
-void Slider::draw_sprites(SpriteRenderer& renderer) const
+void Slider::add_sprites(SpriteRenderer& renderer) const
 {
     const SpriteAtlas::sprite& handle = *(has_mouse() || focused() ? m_style.handle_hovered : m_style.handle);
 

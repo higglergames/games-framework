@@ -74,6 +74,14 @@ math::ray Camera::ray_through(const float x, const float y) const
     return { .origin = m_settings.position, .direction = direction.normalized() };
 }
 
+math::ray Camera::ray_through_pixel(const int x, const int y, const int width, const int height) const
+{
+    const float across = (static_cast<float>(x) + 0.5f) / static_cast<float>(width);
+    const float down   = (static_cast<float>(y) + 0.5f) / static_cast<float>(height);
+
+    return ray_through(across * 2.0f - 1.0f, 1.0f - down * 2.0f);
+}
+
 std::optional<core::vec2> Camera::screen_point(const math::vec3& point) const
 {
     // ray_through turned around: how far the point is forward, and across and up for each step forward.

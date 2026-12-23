@@ -7,13 +7,27 @@ namespace platform
         // The timer that draws frames while the window is moved or resized. Windows fires timers no more often
         // than its clock ticks, about 64 times a second, so asking for its shortest gives that.
         constexpr UINT_PTR MOVING_TIMER = 1;
+
+        // The interface shrinks in steps of a sixteenth, as the fonts are made again for each scale: resizing the
+        // window would otherwise make them again, and keep another file of them, for every pixel it moves.
+        constexpr float FIT_STEPS = 16.0f;
+
+        // The smallest it shrinks to. Text is long unreadable there, so in a smaller window it is cut off.
+        constexpr float SMALLEST_FIT = 0.25f;
     }
 
-    WindowEvents::WindowEvents(const Window& window, WindowInput& input)
+    WindowEvents::WindowEvents(const Window& window, WindowInput& input, const int design_width, const int design_height)
         : m_window(window)
         , m_handle(window.handle())
         , m_input(input)
+        , m_design_width(design_width)
+        , m_design_height(design_height)
     {
+        if (design_width < 0 || design_height < 0)
+        {
+            throw std::invalid_argument(std::format("An interface can't be designed for {} x {}", design_width, design_height));
+        }
+
         RECT client_rect { };
         GetClientRect(m_handle, &client_rect);
 
@@ -25,6 +39,7 @@ namespace platform
         m_active = GetForegroundWindow() == m_handle;
 
         m_input.set_display_scale(display_scale(GetDpiForWindow(m_handle)));
+        fit_interface();
 
         // Store this instance on the window so the static procedure can forward messages to it.
         SetWindowLongPtrW(m_handle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
@@ -231,6 +246,8 @@ namespace platform
                 {
                     m_width  = width;
                     m_height = height;
+
+                    fit_interface();
                 }
 
                 return 0;
@@ -244,6 +261,8 @@ namespace platform
                 // Before the window is resized for it, so the new size comes with the new scale. Both halves of
                 // w_param hold the new DPI.
                 m_input.set_display_scale(display_scale(LOWORD(w_param)));
+                fit_interface();
+
                 if ((GetWindowLongPtrW(m_handle, GWL_STYLE) & WS_CAPTION) != 0)
                 {
                     const RECT& suggested = *reinterpret_cast<const RECT*>(l_param);
@@ -370,5 +389,27 @@ namespace platform
     float WindowEvents::display_scale(const UINT dpi)
     {
         return dpi > 0 ? static_cast<float>(dpi) / static_cast<float>(USER_DEFAULT_SCREEN_DPI) : 1.0f;
+    }
+
+    void WindowEvents::fit_interface()
+    {
+        const float scale = m_input.display_scale();
+
+        float fit = 1.0f;
+
+        if (m_design_width > 0)
+        {
+            fit = std::min(fit, static_cast<float>(m_width) / (static_cast<float>(m_design_width) * scale));
+        }
+
+        if (m_design_height > 0)
+        {
+            fit = std::min(fit, static_cast<float>(m_height) / (static_cast<float>(m_design_height) * scale));
+        }
+
+        // Down to a step, so the design size always fits.
+        fit = std::max(std::floor(fit * FIT_STEPS) / FIT_STEPS, SMALLEST_FIT);
+
+        m_input.set_interface_scale(scale * fit);
     }
 }

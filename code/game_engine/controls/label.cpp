@@ -16,7 +16,7 @@ core::vec2 Label::preferred_size() const
     };
 }
 
-void Label::draw_text(TextRenderer& renderer) const
+void Label::add_text(TextRenderer& renderer) const
 {
     // Text wider than the label starts at its left edge, whatever the alignment.
     const float space = std::max(size().x - m_layout.size().x, 0.0f);
@@ -40,6 +40,23 @@ void Label::set_text(const std::string_view text)
 {
     m_settings.text = text;
     m_layout.set_text(text);
+}
+
+void Label::set_style(const style& style)
+{
+    m_layout.set_font(font_of(style));
+    m_style = style;
+}
+
+void Label::set_alignment(const text_alignment alignment)
+{
+    m_settings.alignment = alignment;
+    m_layout.set_alignment(alignment);
+}
+
+void Label::set_minimum_size(const core::vec2& minimum_size)
+{
+    m_settings.minimum_size = minimum_size;
 }
 
 const FontAtlas& Label::font_of(const style& style)

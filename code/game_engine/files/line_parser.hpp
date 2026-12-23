@@ -57,6 +57,9 @@ protected:
 
     [[nodiscard]] const std::filesystem::path& path() const;
 
+    // The line being read, from 1.
+    [[nodiscard]] std::size_t line_number() const;
+
 private:
     // Where the line's comment starts, or npos if it has none.
     [[nodiscard]] static std::size_t comment_start(std::string_view line);

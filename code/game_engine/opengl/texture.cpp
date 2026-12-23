@@ -42,8 +42,7 @@ void Texture::allocate(const settings& settings)
     }
 
     // TODO we need to cache this somewhere to not call it everytime on each texture
-    graphics::opengl::GLint maximum_size = 0;
-    graphics::opengl::Context::get_integer(graphics::opengl::context_state::max_texture_size, &maximum_size);
+    const auto maximum_size = graphics::opengl::Context::query(graphics::opengl::context_state::max_texture_size);
 
     // OpenGL would only report this as GL_INVALID_VALUE and leave the texture without storage.
     if (settings.width > maximum_size || settings.height > maximum_size)
@@ -99,12 +98,12 @@ void Texture::bind(const graphics::opengl::GLuint unit) const
     graphics::opengl::glBindTextureUnit(unit, _handle);
 }
 
-graphics::opengl::GLsize Texture::width() const
+graphics::opengl::GLint Texture::width() const
 {
     return m_settings.width;
 }
 
-graphics::opengl::GLsize Texture::height() const
+graphics::opengl::GLint Texture::height() const
 {
     return m_settings.height;
 }

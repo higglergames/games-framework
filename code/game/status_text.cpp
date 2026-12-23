@@ -6,8 +6,8 @@ namespace
     constexpr std::chrono::duration<float> FRAME_RATE_PERIOD { 0.5f };
 
     // In linear color.
-    constexpr core::rgb TEXT_COLOR   { 1.0f, 1.0f, 1.0f };
-    constexpr core::rgb SHADOW_COLOR { 0.0f, 0.0f, 0.0f };
+    constexpr math::rgb TEXT_COLOR   { 1.0f, 1.0f, 1.0f };
+    constexpr math::rgb SHADOW_COLOR { 0.0f, 0.0f, 0.0f };
 
     constexpr core::vec2 STATUS_POSITION { 16.0f, 12.0f };
     constexpr core::vec2 SHADOW_OFFSET   { 1.0f, 1.0f };
@@ -27,20 +27,20 @@ StatusText::StatusText(const FontAtlas* font)
 
 void StatusText::count_frame(const std::chrono::steady_clock::time_point now)
 {
+    if (!m_count_start)
+    {
+        m_count_start = now;
+        return;
+    }
+
     ++m_frame_count;
 
-    if (const std::chrono::duration<float> counted = now - m_count_start; counted >= FRAME_RATE_PERIOD)
+    if (const std::chrono::duration<float> counted = now - *m_count_start; counted >= FRAME_RATE_PERIOD)
     {
         m_frames_per_second = static_cast<float>(m_frame_count) / counted.count();
         m_frame_count       = 0;
         m_count_start       = now;
     }
-}
-
-void StatusText::restart_count(const std::chrono::steady_clock::time_point now)
-{
-    m_count_start = now;
-    m_frame_count = 0;
 }
 
 void StatusText::add_status(TextRenderer& renderer, const std::string_view lines)

@@ -1,13 +1,13 @@
 #pragma once
 
 #include "directional_light.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "mathematics/aabb.hpp"
 #include "mathematics/mat4.hpp"
 #include "opengl/framebuffer.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
 #include "opengl/texture_sampler.hpp"
-#include "graphics/opengl/commands.hpp"
 
 // The scene's depth as seen from a directional light. Drawing the scene into it first, then comparing each
 // pixel's distance from the light with it, shows which pixels something else hides from the light.
@@ -17,7 +17,7 @@ public:
     struct settings
     {
         // The width and height in texels. More gives sharper shadows, for more memory and drawing time.
-        graphics::opengl::GLsize size { 2048 };
+        graphics::opengl::GLint size { 2048 };
     };
 
     ShadowMap(const OpenGLFunctions& opengl, const settings& settings);

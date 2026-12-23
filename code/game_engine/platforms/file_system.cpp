@@ -9,7 +9,7 @@ namespace platform
     {
         std::error_code error;
 
-        const bool found = std::filesystem::exists(path, error);
+        const auto found = std::filesystem::exists(path, error);
 
         if (error)
         {
@@ -29,7 +29,7 @@ namespace platform
 
         std::error_code error;
 
-        std::filesystem::create_directories(file.parent_path(), error);
+        create_directories(file.parent_path(), error);
 
         if (error)
         {
@@ -47,5 +47,20 @@ namespace platform
         {
             throw std::runtime_error(std::format("Couldn't copy '{}' to '{}': {}", Utf8::from_path(from), Utf8::from_path(to), WindowsError::message(error)));
         }
+    }
+
+    bool FileSystem::is_settled(const std::filesystem::path& file)
+    {
+        // Not sharing it for writing makes this fail while another program writes.
+        const HANDLE handle = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+        if (handle == INVALID_HANDLE_VALUE)
+        {
+            return false;
+        }
+
+        CloseHandle(handle);
+
+        return true;
     }
 }

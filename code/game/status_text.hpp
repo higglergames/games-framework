@@ -13,11 +13,8 @@ public:
     // The font must outlive it. Without one, there is no text to add.
     explicit StatusText(const FontAtlas* font);
 
-    // Counts a frame shown at now, for the frame rate.
+    // Counts a frame shown at now, for the frame rate, from the first one on.
     void count_frame(std::chrono::steady_clock::time_point now);
-
-    // Counts from now again, such as when the scene first shows.
-    void restart_count(std::chrono::steady_clock::time_point now);
 
     // Adds the frame rate and then the lines to the renderer, in the top left corner. It is laid out again only
     // when it changes, such as when the frame rate is counted twice a second.
@@ -35,7 +32,9 @@ private:
     std::optional<TextLayout> m_label;
 
     // Frames are counted for a while at a time, which keeps the number steady enough to read.
-    std::chrono::steady_clock::time_point m_count_start { std::chrono::steady_clock::now() };
-    int                                   m_frame_count       { };
-    float                                 m_frames_per_second { };
+    // Nothing before the first one.
+    std::optional<std::chrono::steady_clock::time_point> m_count_start;
+
+    int   m_frame_count       { };
+    float m_frames_per_second { };
 };

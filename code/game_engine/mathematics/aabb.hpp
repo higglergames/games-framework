@@ -14,7 +14,7 @@ namespace math
         // Grows the box just enough to hold point.
         void include(const vec3& point);
 
-        [[nodiscard]] vec3 size() const;
+        [[nodiscard]] vec3   size() const;
         [[nodiscard]] vec3 centre() const;
 
         // The smallest box around this one once matrix has moved, rotated or scaled it. A rotated box needs a

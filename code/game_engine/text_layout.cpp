@@ -9,7 +9,7 @@ namespace
 }
 
 TextLayout::TextLayout(const FontAtlas& font, const std::string_view text, const text_alignment alignment)
-    : m_font(font)
+    : m_font(&font)
     , m_text(text)
     , m_alignment(alignment)
 {
@@ -27,6 +27,28 @@ void TextLayout::set_text(const std::string_view text)
     lay_out();
 }
 
+void TextLayout::set_font(const FontAtlas& font)
+{
+    if (&font == m_font)
+    {
+        return;
+    }
+
+    m_font = &font;
+    lay_out();
+}
+
+void TextLayout::set_alignment(const text_alignment alignment)
+{
+    if (alignment == m_alignment)
+    {
+        return;
+    }
+
+    m_alignment = alignment;
+    lay_out();
+}
+
 const std::string& TextLayout::text() const
 {
     return m_text;
@@ -34,7 +56,7 @@ const std::string& TextLayout::text() const
 
 const FontAtlas& TextLayout::font() const
 {
-    return m_font;
+    return *m_font;
 }
 
 const core::vec2& TextLayout::size() const
@@ -53,7 +75,7 @@ std::span<const TextLayout::glyph_quad> TextLayout::quads() const
 
 void TextLayout::follow_font() const
 {
-    if (m_font.serial() != m_font_serial)
+    if (m_font->serial() != m_font_serial)
     {
         lay_out();
     }
@@ -62,22 +84,22 @@ void TextLayout::follow_font() const
 void TextLayout::lay_out() const
 {
     m_quads.clear();
-    m_font_serial = m_font.serial();
+    m_font_serial = m_font->serial();
 
     // Laid out in the atlas's pixels, then turned into interface pixels.
-    const float scale        = m_font.display_scale();
+    const float scale        = m_font->interface_scale();
     const float to_interface = 1.0f / scale;
-    const float line_height  = m_font.line_height() * scale;
+    const float line_height  = m_font->line_height() * scale;
 
     // The pen moves along the baseline, from the top left corner. Glyphs start on whole pixels, so they line up
     // with the screen's pixels as they did when they were filled, as long as the text is drawn on whole pixels.
-    core::vec2 pen { 0.0f, m_font.ascent() * scale };
+    core::vec2 pen { 0.0f, m_font->ascent() * scale };
 
     // Each line's width, and where its quads start, to move them across once the widest line is known.
     std::vector<float>       line_widths;
     std::vector<std::size_t> line_starts { 0 };
 
-    const float tab_stop = TAB_STOP_SPACES * m_font.glyph_for(U' ').advance;
+    const float tab_stop = TAB_STOP_SPACES * m_font->glyph_for(U' ').advance;
 
     for (const char32_t character : Utf8::decode(m_text))
     {
@@ -102,7 +124,7 @@ void TextLayout::lay_out() const
             continue;
         }
 
-        const FontAtlas::glyph_image& image = m_font.glyph_for(character);
+        const FontAtlas::glyph_image& image = m_font->glyph_for(character);
 
         if (image.width > 0)
         {

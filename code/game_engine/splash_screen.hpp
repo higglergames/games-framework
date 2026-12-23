@@ -1,7 +1,7 @@
 #pragma once
 
 #include "tween.hpp"
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 #include "core/vec2.hpp"
 #include "graphics/opengl/vertex_array.hpp"
 #include "opengl/opengl_functions.hpp"
@@ -38,7 +38,7 @@ public:
     struct settings
     {
         // Behind the logo, in linear color: white, which the logo's dark lettering shows on.
-        core::rgb background { 1.0f, 1.0f, 1.0f };
+        math::rgb background { 1.0f, 1.0f, 1.0f };
 
         std::chrono::duration<float> fade_in { 0.5f };
 
@@ -110,7 +110,7 @@ private:
     static_assert(offsetof(splash_block, textured)  == 32);
 
     // Draws a quad over the rectangle, in pixels from the window's top left corner.
-    void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, float opacity, bool textured);
+    void draw_quad(const core::vec2& minimum, const core::vec2& maximum, const math::rgb& color, float opacity, bool textured);
 
     settings m_settings;
 

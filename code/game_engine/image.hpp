@@ -10,7 +10,7 @@ public:
     // if the image has no pixels.
     Image(int width, int height, std::vector<std::byte> pixels);
 
-    [[nodiscard]] int                        width() const;
+    [[nodiscard]] int                         width() const;
     [[nodiscard]] int                        height() const;
     [[nodiscard]] std::span<const std::byte> pixels() const;
 

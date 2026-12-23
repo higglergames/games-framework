@@ -10,8 +10,9 @@
 // A font's glyphs filled into one texture at one pixel size, ready to draw text with. Each texel is how much
 // of that pixel the glyph covers, so text is drawn by using it as alpha.
 //
-// It holds the characters 32 to 255 (Latin-1: English and most Western European letters) and the font's
-// missing glyph, which every other character gets.
+// It holds the characters 32 to 255 (Latin-1: English and most Western European letters), those it is told to hold
+// besides them, such as the letters of the player's language, and the font's missing glyph, which every other character
+// gets.
 //
 // It can be kept in a cache file: a PNG of the texture, with where each glyph is stored as text inside it. Loading
 // it skips reading the font and filling its glyphs, which takes far longer than the atlas itself.
@@ -24,12 +25,16 @@ public:
         // the top of an h.
         float pixel_size { 20.0f };
 
-        // The display scale it is drawn at (see WindowInput::display_scale). The glyphs are filled at pixel_size
+        // The interface scale it is drawn at (see WindowInput::interface_scale). The glyphs are filled at pixel_size
         // times it, so each texel covers one of the window's pixels and the text stays sharp at any scale.
-        float display_scale { 1.0f };
+        float interface_scale { 1.0f };
+
+        // The characters to hold besides 32 to 255, in any order, such as LanguageTexts::characters(). It doesn't matter
+        // if some are among those already, or there twice. The font must have them all, or making the atlas throws.
+        std::u32string characters { };
     };
 
-    // Where a glyph is in the texture, and where to draw it, in the atlas's pixels: display_scale() of them make
+    // Where a glyph is in the texture, and where to draw it, in the atlas's pixels: interface_scale() of them make
     // an interface pixel.
     struct glyph_image
     {
@@ -55,7 +60,8 @@ public:
     // Fills the font's glyphs.
     FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings);
 
-    // Loads the atlas from the cache file if it was made from the same font file at the same size. Otherwise reads
+    // Loads the atlas from the cache file if it was made from the same font file at the same size, with the same
+    // characters. Otherwise reads
     // the font, fills its glyphs and saves the atlas to the cache file, making its folder if needed. A damaged
     // cache file, or one that can't be saved, is reported and the atlas made without it.
     FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path);
@@ -74,11 +80,11 @@ public:
     // From one line's baseline to the next one's, in interface pixels.
     [[nodiscard]] float line_height() const;
 
-    // How many of the atlas's pixels make an interface pixel: the display scale it was made for.
-    [[nodiscard]] float display_scale() const;
+    // How many of the atlas's pixels make an interface pixel: the interface scale it was made for.
+    [[nodiscard]] float interface_scale() const;
 
     // Different for every atlas made, so text laid out in one can tell when another took its place, such as one
-    // made again for a new display scale, and lay itself out again.
+    // made again for a new interface scale, and lay itself out again.
     [[nodiscard]] std::uint64_t serial() const;
 
     // Makes the texture and its sampler available to the shaders on this unit.
@@ -106,15 +112,19 @@ private:
         bool from_cache { };
     };
 
-    FontAtlas(const OpenGLFunctions& opengl, contents contents, float display_scale);
+    FontAtlas(const OpenGLFunctions& opengl, contents contents, float interface_scale);
 
-    // Fills the glyph of each character the atlas holds, and the missing glyph, and packs them into the smallest
-    // texture they fit in. Throws if they don't fit in the largest one.
-    [[nodiscard]] static contents fill(const TtfFile& font, float pixel_size);
+    // Fills the glyph of each character the atlas holds, 32 to 255 and the others, and the missing glyph, and packs them
+    // into the smallest texture they fit in. Throws if they don't fit in the largest one, or the font has no glyph for
+    // one of the others.
+    [[nodiscard]] static contents fill(const TtfFile& font, float pixel_size, std::u32string_view others);
 
-    // The cache file's contents if it was made from the font file at the size, with the settings this class and the
-    // rasterizer have now, or fills the glyphs and saves them to it.
-    [[nodiscard]] static contents load_or_fill(const BinaryFile& font_file, float pixel_size, const std::filesystem::path& cache_path);
+    // The cache file's contents if it was made from the font file at the size, with the same other characters and the
+    // settings this class and the rasterizer have now, or fills the glyphs and saves them to it.
+    [[nodiscard]] static contents load_or_fill(const BinaryFile& font_file, float pixel_size, std::u32string_view others, const std::filesystem::path& cache_path);
+
+    // The characters that aren't among 32 to 255, each once and in order.
+    [[nodiscard]] static std::u32string others_in(std::u32string_view characters);
 
     // The cache file's contents, or nothing if there is no file, or it was made from another font file, at another
     // size or by an older version of this class. Throws if the file is damaged.
@@ -130,7 +140,7 @@ private:
     float m_ascent      { };
     float m_line_height { };
 
-    float         m_display_scale { };
+    float         m_interface_scale { };
     std::uint64_t m_serial        { };
 
     bool m_loaded_from_cache { };

@@ -12,7 +12,9 @@ namespace platform
     class WindowEvents
     {
     public:
-        WindowEvents(const Window& window, WindowInput& input);
+        // design_width and design_height are the smallest size the interface fits in, in interface pixels, as in
+        // WindowManager::settings. Throws if one is below 0.
+        WindowEvents(const Window& window, WindowInput& input, int design_width, int design_height);
         ~WindowEvents();
 
         // The window sends its messages to this object's address, so a copy would never receive them.
@@ -48,6 +50,9 @@ namespace platform
         // The display scale for a DPI: 96 DPI is 100%.
         [[nodiscard]] static float display_scale(UINT dpi);
 
+        // Works out the interface's scale from the display scale and the window's size, for when either changes.
+        void fit_interface();
+
         static LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w_param, LPARAM l_param);
 
         LRESULT handle_message(UINT message, WPARAM w_param, LPARAM l_param);
@@ -74,6 +79,8 @@ namespace platform
         bool          m_active          { };
         int           m_width           { };
         int           m_height          { };
+        int           m_design_width    { };
+        int           m_design_height   { };
 
         // Whether a WM_MOUSELEAVE is asked for. Windows forgets the request once it sends one.
         bool m_tracking_mouse_leave { };

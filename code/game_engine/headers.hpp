@@ -34,6 +34,7 @@
 #include <print>
 #include <random>
 #include <ranges>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <stop_token>

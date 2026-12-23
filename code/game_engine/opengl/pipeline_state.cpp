@@ -51,3 +51,8 @@ void PipelineState::apply() const
         graphics::opengl::Pipeline::disable(graphics::opengl::pipeline_option::blend);
     }
 }
+
+PipelineState::settings PipelineState::overlay_settings()
+{
+    return { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = false, .alpha_blending = true };
+}

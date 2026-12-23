@@ -7,8 +7,8 @@ class Texture final : public graphics::opengl::Object
 public:
     struct settings
     {
-        graphics::opengl::GLsize width  { 1 };
-        graphics::opengl::GLsize height { 1 };
+        graphics::opengl::GLint width  { 1 };
+        graphics::opengl::GLint height { 1 };
 
         graphics::opengl::texture_format format { graphics::opengl::texture_format::srgb8_alpha8 };
 
@@ -43,8 +43,8 @@ public:
     // Bind a TextureSampler to the same unit to set how it is read.
     void bind(graphics::opengl::GLuint unit) const;
 
-    [[nodiscard]] graphics::opengl::GLsize          width() const;
-    [[nodiscard]] graphics::opengl::GLsize         height() const;
+    [[nodiscard]] graphics::opengl::GLint           width() const;
+    [[nodiscard]] graphics::opengl::GLint          height() const;
     [[nodiscard]] graphics::opengl::texture_format format() const;
 
     [[nodiscard]] bool has_mipmaps() const;

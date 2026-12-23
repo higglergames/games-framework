@@ -4,8 +4,7 @@
 #include "files/png_file.hpp"
 #include "graphics/opengl/commands.hpp"
 
-// Two triangles.
-constexpr graphics::opengl::GLsize QUAD_VERTICES = 6;
+constexpr auto QUAD_VERTICES = 6;
 
 SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings)
     : m_settings(settings)
@@ -126,7 +125,7 @@ void SplashScreen::draw()
     draw_quad(corner, corner + size, { 1.0f, 1.0f, 1.0f }, opacity * logo_opacity, true);
 }
 
-void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured)
+void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const math::rgb& color, const float opacity, const bool textured)
 {
     // From pixels down from the top left corner to -1 to 1 with y going up.
     const auto x = [this](const float pixels) { return pixels / static_cast<float>(m_viewport_width) * 2.0f - 1.0f; };

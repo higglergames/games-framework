@@ -19,7 +19,7 @@ class TextLayout
 {
 public:
     // A glyph's quad, in interface pixels from the text's top left corner, on whole pixels of the window at the
-    // font's display scale.
+    // font's interface scale.
     struct glyph_quad
     {
         core::vec2 minimum { };
@@ -37,6 +37,10 @@ public:
     // Lays the text out again if it differs from the current one.
     void set_text(std::string_view text);
 
+    // Lays the text out again in another font, which must outlive the layout, or aligned another way.
+    void set_font(const FontAtlas& font);
+    void set_alignment(text_alignment alignment);
+
     [[nodiscard]] const std::string& text() const;
     [[nodiscard]] const FontAtlas&   font() const;
 
@@ -48,13 +52,14 @@ public:
     [[nodiscard]] std::span<const glyph_quad> quads() const;
 
 private:
-    // Lays the text out again if the font was made again since, such as for a new display scale, as its glyphs
+    // Lays the text out again if the font was made again since, such as for a new interface scale, as its glyphs
     // are then elsewhere in its texture and of another size.
     void follow_font() const;
 
     void lay_out() const;
 
-    const FontAtlas& m_font;
+    // Never null.
+    const FontAtlas* m_font { };
 
     std::string m_text;
 

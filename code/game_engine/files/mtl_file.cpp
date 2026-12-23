@@ -1,7 +1,7 @@
 #include "mtl_file.hpp"
 
 #include "line_parser.hpp"
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 
 // The lowest shininess used, since Blender writes 0 for its roughest surfaces.
 constexpr float MINIMUM_SHININESS = 1.0f;
@@ -58,7 +58,7 @@ namespace
             }
             else if (keyword == "Ks")
             {
-                const core::rgb specular = take_color(line);
+                const math::rgb specular = take_color(line);
 
                 current().specular = { specular.r * BLENDER_SPECULAR_SCALE, specular.g * BLENDER_SPECULAR_SCALE, specular.b * BLENDER_SPECULAR_SCALE };
             }
@@ -111,7 +111,7 @@ namespace
 
         // Red, green and blue, as Kd and Ks hold. The MTL format lets green and blue be left out, for a grey
         // whose three are the red.
-        [[nodiscard]] core::rgb take_color(std::string_view& text) const
+        [[nodiscard]] math::rgb take_color(std::string_view& text) const
         {
             const float red = parse_float(take_word(text));
 

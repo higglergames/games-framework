@@ -15,11 +15,17 @@ namespace platform
         {
             std::wstring title;
 
-            // The size of the client area in interface pixels, without the title bar and borders: at a display
+            // The size of the client area at a display scale of 100%, without the title bar and borders: at a
             // scale of 150%, 1280 x 720 makes 1920 x 1080 of the monitor's pixels. It shrinks, keeping its shape,
             // if the window wouldn't fit on its monitor.
             int width  { 1280 };
             int height { 720 };
+
+            // The size the interface is designed for, in interface pixels. In a window smaller than this, across or
+            // down, the whole interface shrinks so that much of it still fits: see WindowInput::interface_scale().
+            // It never grows in a larger one. 0 doesn't shrink it for that direction.
+            int design_width  { };
+            int design_height { };
 
             int opengl_major_version { 4 };
             int opengl_minor_version { 6 };
@@ -46,6 +52,9 @@ namespace platform
         [[nodiscard]] WindowInput&   input();
         [[nodiscard]] WindowEvents&  events();
         [[nodiscard]] WindowContext& context();
+
+        [[nodiscard]] const Window&      window() const;
+        [[nodiscard]] const WindowInput& input() const;
 
     private:
         // Members are created in this order and destroyed in reverse: the context and events go before

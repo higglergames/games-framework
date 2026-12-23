@@ -40,6 +40,8 @@ public:
 
     explicit TtfFile(const BinaryFile& file);
 
+    [[nodiscard]] const std::filesystem::path& path() const;
+
     // The glyph for the character, or the font's missing glyph (often an empty box) if it has none. Read from
     // the font each time, as read_glyph does.
     [[nodiscard]] glyph glyph_for(char32_t character) const;

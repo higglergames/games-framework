@@ -15,7 +15,7 @@ constexpr std::array<math::vec3, 3> AXES
 constexpr std::array AXIS_NAMES { 'x', 'y', 'z' };
 
 // Red, green and blue, in linear color.
-constexpr std::array<core::rgb, 3> AXIS_COLORS
+constexpr std::array<math::rgb, 3> AXIS_COLORS
 {{
     { 0.8f, 0.05f, 0.05f },
     { 0.1f, 0.6f,  0.05f },
@@ -23,7 +23,7 @@ constexpr std::array<core::rgb, 3> AXIS_COLORS
 }};
 
 // Yellow, in linear color, like the outline of the object under the mouse.
-constexpr core::rgb HIGHLIGHT_COLOR { 1.0f, 0.75f, 0.0f };
+constexpr math::rgb HIGHLIGHT_COLOR { 1.0f, 0.75f, 0.0f };
 
 // Objects closer than this in front of the camera, or behind it, are sized as if they were this far, which
 // keeps the size above 0.
@@ -115,7 +115,7 @@ void Gizmo::draw(Renderer& renderer, const Camera& camera, const SceneObject& ob
 
     for (std::size_t axis = 0; axis < AXES.size(); ++axis)
     {
-        const core::rgb& color = highlighted == axis ? HIGHLIGHT_COLOR : AXIS_COLORS[axis];
+        const math::rgb& color = highlighted == axis ? HIGHLIGHT_COLOR : AXIS_COLORS[axis];
 
         renderer.draw_unlit(mesh, graphics::opengl::command_primitive::triangles, color, placement * orientation(axis));
     }

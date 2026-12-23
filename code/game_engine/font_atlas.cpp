@@ -157,28 +157,28 @@ namespace
 }
 
 FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings)
-    : FontAtlas(opengl, fill(font, settings.pixel_size * settings.display_scale), settings.display_scale)
+    : FontAtlas(opengl, fill(font, settings.pixel_size * settings.interface_scale, others_in(settings.characters)), settings.interface_scale)
 {
 }
 
 FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path)
-    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size * settings.display_scale, cache_path), settings.display_scale)
+    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size * settings.interface_scale, others_in(settings.characters), cache_path), settings.interface_scale)
 {
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const float display_scale)
+FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const float interface_scale)
     : m_images(std::move(contents.images))
     , m_glyph_indices(std::move(contents.glyph_indices))
     , m_ascent(contents.ascent)
     , m_line_height(contents.line_height)
-    , m_display_scale(display_scale)
+    , m_interface_scale(interface_scale)
     , m_serial(++last_serial)
     , m_loaded_from_cache(contents.from_cache)
     , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
 {
-    if (!(display_scale > 0.0f))
+    if (!(interface_scale > 0.0f))
     {
-        throw std::runtime_error(std::format("A font can't be drawn at a display scale of {}", display_scale));
+        throw std::runtime_error(std::format("A font can't be drawn at an interface scale of {}", interface_scale));
     }
 
     m_texture.create();
@@ -210,17 +210,17 @@ const FontAtlas::glyph_image& FontAtlas::glyph_for(const char32_t character) con
 
 float FontAtlas::ascent() const
 {
-    return m_ascent / m_display_scale;
+    return m_ascent / m_interface_scale;
 }
 
 float FontAtlas::line_height() const
 {
-    return m_line_height / m_display_scale;
+    return m_line_height / m_interface_scale;
 }
 
-float FontAtlas::display_scale() const
+float FontAtlas::interface_scale() const
 {
-    return m_display_scale;
+    return m_interface_scale;
 }
 
 std::uint64_t FontAtlas::serial() const
@@ -239,7 +239,7 @@ bool FontAtlas::loaded_from_cache() const
     return m_loaded_from_cache;
 }
 
-FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::filesystem::path& cache_path)
+FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const float pixel_size, const std::u32string_view others, const std::filesystem::path& cache_path)
 {
     // Changes whenever the font file does, or a setting the glyphs are filled or placed with. The largest size
     // only decides whether they fit, so it isn't part of it.
@@ -251,6 +251,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     fingerprint.add(LAST_CHARACTER);
     fingerprint.add(FIRST_CONTROL_CHARACTER);
     fingerprint.add(LAST_CONTROL_CHARACTER);
+    fingerprint.add(std::as_bytes(std::span { others }));
 
     GlyphRasterizer::add_settings(fingerprint);
 
@@ -268,7 +269,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
         Logger::info("{}, so the font atlas will be made again", error.what());
     }
 
-    contents filled = fill(TtfFile { font_file }, pixel_size);
+    contents filled = fill(TtfFile { font_file }, pixel_size, others);
 
     try
     {
@@ -409,7 +410,19 @@ void FontAtlas::save(const contents& contents, const std::filesystem::path& cach
     PngFile::write(Image { contents.width, contents.height, std::move(pixels) }, cache_path, texts);
 }
 
-FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
+std::u32string FontAtlas::others_in(const std::u32string_view characters)
+{
+    const auto is_other = [](const char32_t character)
+    {
+        return character < FIRST_CHARACTER || character > LAST_CHARACTER || (character >= FIRST_CONTROL_CHARACTER && character <= LAST_CONTROL_CHARACTER);
+    };
+
+    const std::set<char32_t> others { std::from_range, characters | std::views::filter(is_other) };
+
+    return { others.begin(), others.end() };
+}
+
+FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size, const std::u32string_view others)
 {
     if (pixel_size <= 0.0f)
     {
@@ -425,21 +438,41 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size)
     // The glyphs to fill, each once, starting with the missing glyph.
     std::vector<std::uint32_t> glyph_indices { 0 };
 
-    for (char32_t character = FIRST_CHARACTER; character <= LAST_CHARACTER; ++character)
+    const auto add_character = [&](const char32_t character, const std::uint32_t glyph_index)
     {
-        if (character >= FIRST_CONTROL_CHARACTER && character <= LAST_CONTROL_CHARACTER)
-        {
-            continue;
-        }
-
-        const std::uint32_t glyph_index = font.glyph_index(character);
-
         packed.glyph_indices.emplace(character, glyph_index);
 
         if (std::ranges::find(glyph_indices, glyph_index) == glyph_indices.end())
         {
             glyph_indices.push_back(glyph_index);
         }
+    };
+
+    for (char32_t character = FIRST_CHARACTER; character <= LAST_CHARACTER; ++character)
+    {
+        if (character < FIRST_CONTROL_CHARACTER || character > LAST_CONTROL_CHARACTER)
+        {
+            add_character(character, font.glyph_index(character));
+        }
+    }
+
+    std::string missing;
+
+    for (const char32_t character : others)
+    {
+        const std::uint32_t glyph_index = font.glyph_index(character);
+
+        if (glyph_index == 0)
+        {
+            missing += std::format(" {} (U+{:04X})", Utf8::encode({ &character, 1 }), static_cast<std::uint32_t>(character));
+        }
+
+        add_character(character, glyph_index);
+    }
+
+    if (!missing.empty())
+    {
+        throw std::runtime_error(std::format("The font '{}' has no glyph for{}", Utf8::from_path(font.path()), missing));
     }
 
     // Each glyph's image and coverage, before they are placed.

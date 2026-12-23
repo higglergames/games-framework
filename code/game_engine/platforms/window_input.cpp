@@ -47,9 +47,19 @@ namespace platform
         return m_display_scale;
     }
 
+    float WindowInput::interface_scale() const
+    {
+        return m_interface_scale;
+    }
+
     void WindowInput::set_display_scale(const float scale)
     {
         m_display_scale = scale;
+    }
+
+    void WindowInput::set_interface_scale(const float scale)
+    {
+        m_interface_scale = scale;
     }
 
     int WindowInput::mouse_x() const

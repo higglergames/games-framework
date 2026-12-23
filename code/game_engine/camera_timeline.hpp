@@ -1,11 +1,13 @@
 #pragma once
 
 #include "camera.hpp"
+#include "camera_pose.hpp"
 #include "mathematics/vec3.hpp"
 #include "timeline.hpp"
 
 // A camera's moves over time, read from a text file, for showcases and cutscenes: where the camera is and what it
-// looks at, at keys in time, with the camera gliding between them.
+// looks at, at keys in time, with the camera gliding between them. For one move around what it looks at, given in code,
+// see CameraMove.
 //
 //     # Comments start with #.
 //     version 1
@@ -22,12 +24,7 @@
 class CameraTimeline
 {
 public:
-    // Where the camera is and what it looks at.
-    struct pose
-    {
-        math::vec3 position { };
-        math::vec3 target   { };
-    };
+    using pose = camera_pose;
 
     // Reads the file. Throws if it can't be read, has a mistake, saying on which line, or has no keys.
     explicit CameraTimeline(const std::filesystem::path& path);

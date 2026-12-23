@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 
 // Values with +, - and * by a float, such as float, core::vec2 and math::vec3, that give the same type back. Whole
 // numbers don't: an int times a float is a float, and storing it in an int again would cut off its fraction.
@@ -13,7 +13,7 @@ concept HasBlendOperators = requires(const T a, const T b, const float amount)
 };
 
 // How Tween and Timeline add, subtract and scale values to blend them. Types with the operators work as they are;
-// others get a specialization with the same 3 functions, as core::rgb does below.
+// others get a specialization with the same 3 functions, as math::rgb does below.
 template <typename T>
 class Interpolation;
 
@@ -41,20 +41,20 @@ public:
 };
 
 template <>
-class Interpolation<core::rgb>
+class Interpolation<math::rgb>
 {
 public:
-    [[nodiscard]] static core::rgb add(const core::rgb& a, const core::rgb& b)
+    [[nodiscard]] static math::rgb add(const math::rgb& a, const math::rgb& b)
     {
         return { a.r + b.r, a.g + b.g, a.b + b.b };
     }
 
-    [[nodiscard]] static core::rgb subtract(const core::rgb& a, const core::rgb& b)
+    [[nodiscard]] static math::rgb subtract(const math::rgb& a, const math::rgb& b)
     {
         return { a.r - b.r, a.g - b.g, a.b - b.b };
     }
 
-    [[nodiscard]] static core::rgb scale(const core::rgb& value, const float amount)
+    [[nodiscard]] static math::rgb scale(const math::rgb& value, const float amount)
     {
         return { value.r * amount, value.g * amount, value.b * amount };
     }

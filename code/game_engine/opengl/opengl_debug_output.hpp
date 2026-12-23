@@ -12,7 +12,7 @@ class OpenGLDebugOutput
 {
 public:
     explicit OpenGLDebugOutput(const OpenGLFunctions& opengl);
-    ~OpenGLDebugOutput();
+            ~OpenGLDebugOutput();
 
     // The callback is installed once per context, so a copy would remove it twice.
     OpenGLDebugOutput(const OpenGLDebugOutput&)            = delete;
@@ -23,7 +23,7 @@ public:
 
 private:
     // The driver calls it from inside a C API, which an exception can't pass through, so it never throws.
-    static void APIENTRY on_message(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsize length, const graphics::opengl::GLchar* message, const void* user_parameter) noexcept;
+    static void APIENTRY on_message(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLint length, const graphics::opengl::GLchar* message, const void* user_parameter) noexcept;
 
     [[nodiscard]] static std::string_view source_name(graphics::opengl::GLenum source);
     [[nodiscard]] static std::string_view type_name(graphics::opengl::GLenum type);

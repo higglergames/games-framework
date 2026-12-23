@@ -21,5 +21,8 @@ namespace platform
 
         // Copies the file from one path to the other, replacing the one there. Throws if it couldn't.
         static void copy_file(const std::filesystem::path& from, const std::filesystem::path& to);
+
+        // Whether the file is there and can be read whole: no program has it open to write to it, as while saving it.
+        [[nodiscard]] static bool is_settled(const std::filesystem::path& file);
     };
 }

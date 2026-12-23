@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 
 // A control that is on or off, shown as a box that is ticked or not, with a label beside it. Clicking the box or
 // the label switches it, as Clickable says.
@@ -27,7 +27,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb label_color { 1.0f, 1.0f, 1.0f };
+        math::rgb label_color { 1.0f, 1.0f, 1.0f };
 
         // Between the box and the label, in pixels.
         float spacing { 8.0f };
@@ -50,9 +50,6 @@ public:
     // Letting go of the input also forgets a switch, so toggled() is false until it is switched again.
     void cancel_input() override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override; // TODO this should be done outside in a renderer?
-    void draw_text(TextRenderer& renderer) const override;      // TODO this should be done outside in a renderer?
-
     [[nodiscard]] bool checked() const;
 
     // Whether it was switched by a click or a key since the last update started: whether it is on or off
@@ -66,6 +63,9 @@ public:
     void set_label(std::string_view label);
 
 private:
+    void add_sprites(SpriteRenderer& renderer) const override; // TODO this should be done outside in a renderer?
+    void add_text(TextRenderer& renderer) const override;      // TODO this should be done outside in a renderer?
+
     // Switches it, before its click actions run, so they see the new state.
     void on_clicked() override;
 

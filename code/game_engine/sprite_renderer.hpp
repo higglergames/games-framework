@@ -1,5 +1,6 @@
 #pragma once
 
+#include "interface_transform.hpp"
 #include "quad_batch.hpp"
 #include "sprite_atlas.hpp"
 #include "mathematics/mat4.hpp"
@@ -7,7 +8,7 @@
 #include "core/vec2.hpp"
 
 // Draws sprites from SpriteAtlases flat on the screen, placed in interface pixels (see Control), as one textured
-// quad each. A sprite is drawn display scale times its size in the atlas, so at 150% and more it is stretched. Use it
+// quad each. A sprite is drawn interface scale times its size in the atlas, so at 150% and more it is stretched. Use it
 // with the sprite shaders, and a PipelineState with alpha blending, no depth test and no sRGB framebuffer: the
 // shaders write sRGB, so see-through sprites blend as in an art tool.
 //
@@ -54,9 +55,15 @@ public:
 
     explicit SpriteRenderer(const settings& settings);
 
-    // The size of the area drawn into, in the window's pixels, and the display scale, so everything added is in
+    // The size of the area drawn into, in the window's pixels, and the interface scale, so everything added is in
     // interface pixels. Call it when the window changes size or scale.
-    void set_viewport_size(int width, int height, float display_scale);
+    void set_viewport_size(int width, int height, float interface_scale);
+
+    // Moves, scales, turns and fades everything added from now on, until it is set again. A Control sets it for its
+    // look and puts the one before back.
+    void set_transform(const interface_transform& transform);
+
+    [[nodiscard]] const interface_transform& transform() const;
 
     // Adds one sprite of the atlas. The atlas must still be there at draw().
     void add(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const sprite_placement& placement);
@@ -100,10 +107,11 @@ private:
     static_assert(sizeof(sprite_vertex) == 5 * sizeof(float));
     static_assert(sizeof(sprite_block) == 16 * sizeof(float));
 
-    // Adds a quad from the atlas: its 4 corners, from the top left one clockwise on the screen, with their texture
+    // Adds a quad from the atlas, with the transform: its 4 corners, from the top left one clockwise on the screen, with their texture
     // coordinates, and how much it covers what is behind it.
     void add_quad(const SpriteAtlas& atlas, const std::array<core::vec2, 4>& positions, const std::array<core::vec2, 4>& texture_coordinates, float opacity);
 
+    interface_transform m_transform;
 
     // The sprites added since the last draw, one quad each, in runs from the same atlas.
     QuadBatch<sprite_vertex, SpriteAtlas> m_sprites;

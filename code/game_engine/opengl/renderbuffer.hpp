@@ -12,8 +12,8 @@ class Renderbuffer : public OpenGLObject<Renderbuffer>
 public:
     struct settings
     {
-        graphics::opengl::GLsize width  { 1 };
-        graphics::opengl::GLsize height { 1 };
+        graphics::opengl::GLint width  { 1 };
+        graphics::opengl::GLint height { 1 };
 
         // How it stores each sample, in the formats a texture has. Every OpenGL driver draws into r8, rgba8,
         // srgb8_alpha8, rgba16f and the depth formats. rgb8 and srgb8 are left to the driver.
@@ -21,15 +21,15 @@ public:
 
         // Samples per pixel for multisample anti-aliasing. 1 turns it off. Every attachment of a framebuffer
         // needs the same number.
-        graphics::opengl::GLsize samples { 1 };
+        graphics::opengl::GLint samples { 1 };
     };
 
     // An image with undefined pixels until something is drawn into it. Throws if a side or the samples are 0 or
     // less, or more than the graphics driver allows, which is at least 16384 on a side and 4 samples.
     Renderbuffer(const OpenGLFunctions& opengl, const settings& settings);
 
-    [[nodiscard]] graphics::opengl::GLsize         width() const;
-    [[nodiscard]] graphics::opengl::GLsize         height() const;
+    [[nodiscard]] graphics::opengl::GLint           width() const;
+    [[nodiscard]] graphics::opengl::GLint          height() const;
     [[nodiscard]] graphics::opengl::texture_format format() const;
 
 private:

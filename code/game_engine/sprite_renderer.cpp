@@ -16,10 +16,20 @@ SpriteRenderer::SpriteRenderer(const settings& settings)
 {
 }
 
-void SpriteRenderer::set_viewport_size(const int width, const int height, const float display_scale)
+void SpriteRenderer::set_viewport_size(const int width, const int height, const float interface_scale)
 {
     // Only here, as it changes only with the size or scale, rather than with every draw.
-    m_sprite_buffer.set({ .projection = ScreenQuads::projection(static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale) });
+    m_sprite_buffer.set({ .projection = ScreenQuads::projection(static_cast<float>(width) / interface_scale, static_cast<float>(height) / interface_scale) });
+}
+
+void SpriteRenderer::set_transform(const interface_transform& transform)
+{
+    m_transform = transform;
+}
+
+const interface_transform& SpriteRenderer::transform() const
+{
+    return m_transform;
 }
 
 void SpriteRenderer::add(const SpriteAtlas& atlas, const SpriteAtlas::sprite& sprite, const sprite_placement& placement)
@@ -153,9 +163,9 @@ void SpriteRenderer::add_quad(const SpriteAtlas& atlas, const std::array<core::v
 {
     m_sprites.add(atlas,
     {
-        sprite_vertex { .position = positions[0], .texture_coordinate = texture_coordinates[0], .opacity = opacity },
-        sprite_vertex { .position = positions[1], .texture_coordinate = texture_coordinates[1], .opacity = opacity },
-        sprite_vertex { .position = positions[2], .texture_coordinate = texture_coordinates[2], .opacity = opacity },
-        sprite_vertex { .position = positions[3], .texture_coordinate = texture_coordinates[3], .opacity = opacity }
+        sprite_vertex { .position = m_transform.apply(positions[0]), .texture_coordinate = texture_coordinates[0], .opacity = opacity * m_transform.opacity },
+        sprite_vertex { .position = m_transform.apply(positions[1]), .texture_coordinate = texture_coordinates[1], .opacity = opacity * m_transform.opacity },
+        sprite_vertex { .position = m_transform.apply(positions[2]), .texture_coordinate = texture_coordinates[2], .opacity = opacity * m_transform.opacity },
+        sprite_vertex { .position = m_transform.apply(positions[3]), .texture_coordinate = texture_coordinates[3], .opacity = opacity * m_transform.opacity }
     });
 }

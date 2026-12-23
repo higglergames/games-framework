@@ -1,7 +1,9 @@
 #pragma once
 
+#include "application.hpp"
 #include "audio.hpp"
 #include "camera.hpp"
+#include "game.hpp"
 #include "interface_font.hpp"
 #include "options_menu.hpp"
 #include "orbit_camera_controller.hpp"
@@ -23,67 +25,30 @@
 //
 // In the showcase, the camera flies along its timeline instead, with only the yard on the screen and nothing taking
 // the input.
-class Demo
+class Demo final : public Game
 {
 public:
-    // What a frame asks of the game around the demo.
-    struct requests
-    {
-        // Quit was clicked in the menu, or the showcase ended.
-        bool close { };
+    // Loads everything from the folders beside the app, keeping the font and sprite atlases in the user folder's cache
+    // folder, and starts the music, round and round, if there is any. The application must outlive it. Throws if a file
+    // it needs can't be read.
+    Demo(Application& application, bool showcase);
 
-        // The menu's fullscreen checkbox was clicked. It is clicked after the frame's size was set up, so the window
-        // switches at the start of the next frame, and this one is drawn at the size it started with.
-        std::optional<bool> fullscreen;
+    // The camera, the gizmo, the renderers, the interface's layout, and the font, made again for a new scale.
+    void resize(int width, int height, float interface_scale) override;
 
-        // The menu closed, so its volumes can be saved.
-        bool menu_closed { };
-    };
+    void update(platform::WindowInput& input, std::chrono::duration<float> elapsed) override;
 
-    // Loads everything from the folders beside the app, keeping the font and sprite atlases in user_directory's
-    // cache folder. The OpenGL functions and the audio must outlive it. The menu's fullscreen checkbox starts at
-    // fullscreen. Throws if a file it needs can't be read.
-    Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, float display_scale, bool fullscreen, bool showcase);
-
-    // Its parts refer to each other, so it stays where it is made.
-    Demo(const Demo&)            = delete;
-    Demo& operator=(const Demo&) = delete;
-
-    // Starts the music, round and round, if there is any.
-    void start_music();
-
-    // Sets everything up for a window of width by height pixels at the display scale: the camera, the gizmo, the
-    // renderers, the interface's layout, and the font, made again for a new scale.
-    void resize(int width, int height, float display_scale);
-
-    [[nodiscard]] bool showcase() const;
-
-    // Whether a text field has the keyboard, which keeps Escape for itself.
-    [[nodiscard]] bool has_keyboard() const;
-
-    [[nodiscard]] bool menu_open() const;
-
-    // Opens the options menu, or closes it when it is open.
-    void toggle_menu();
-
-    // Ticks the menu's fullscreen checkbox or not, such as when a shortcut switched the window.
-    void set_fullscreen(bool fullscreen);
-
-    // Counts the frame rate from now again, such as when the scene first shows.
-    void restart_frame_count(std::chrono::steady_clock::time_point now);
-
-    // Moves everything on by elapsed, a frame shown at now, following the input.
-    [[nodiscard]] requests update(platform::WindowInput& input, std::chrono::steady_clock::time_point now, std::chrono::duration<float> elapsed);
-
-    // Draws the yard, then the interface over it, into the window.
-    void draw();
-
-    // Sprites, text and the splash screen go over everything, with their partly covered edge pixels blended into
-    // what is behind. Their shaders write sRGB themselves, so they blend in sRGB, as in an art tool: a 59% black
-    // shade over white is the 105 it was drawn as, not the 172 blending in linear color gives.
-    [[nodiscard]] static PipelineState::settings overlay_settings();
+    // The yard, then the interface over it.
+    void draw() override;
 
 private:
+    // Escape opens the options menu, or closes it when it is open, unless it takes the keyboard away from a text field.
+    // The showcase has no menu, so there it quits.
+    void use_escape(const platform::WindowInput& input);
+
+    // Moves the options menu on, and does what was clicked in it.
+    void update_menu(const platform::WindowInput& input, std::chrono::duration<float> elapsed);
+
     [[nodiscard]] Button::style   button_style() const;
     [[nodiscard]] Checkbox::style checkbox_style() const;
 
@@ -97,8 +62,7 @@ private:
     // Adds the status and the gizmo's label to the text renderer.
     void add_status_text();
 
-    const OpenGLFunctions& m_opengl;
-    Audio&                 m_audio;
+    Application& m_application;
 
     Yard      m_yard;
     Selection m_selection;

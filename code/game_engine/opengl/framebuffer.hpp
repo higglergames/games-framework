@@ -1,5 +1,6 @@
 #pragma once
 
+#include "image.hpp"
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 #include "renderbuffer.hpp"
@@ -37,7 +38,12 @@ public:
     void bind() const;
 
     // Draws into the window again, with the viewport covering width x height.
-    static void bind_window(const OpenGLFunctions& opengl, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
+    static void bind_window(const OpenGLFunctions& opengl, graphics::opengl::GLint width, graphics::opengl::GLint height);
+
+    // What is drawn in the window so far, whose drawing area is width x height, opaque, with its samples averaged. Call
+    // it before the buffers are swapped, as they may be cleared after. It waits for the graphics card, so not every
+    // frame. It binds the window, as bind_window does.
+    [[nodiscard]] static Image read_window(const OpenGLFunctions& opengl, graphics::opengl::GLint width, graphics::opengl::GLint height);
 
     // Copies the lowest color attachment into target's color attachments, stretched to target's size. From a
     // multisampled framebuffer into one that isn't, it averages the samples into one color per pixel, and the other
@@ -50,11 +56,11 @@ public:
 
     // Like blit_to, into the window, whose drawing area is width x height. If the window is multisampled, a
     // multisampled framebuffer needs the same number of samples as it.
-    void blit_to_window(graphics::opengl::GLsize width, graphics::opengl::GLsize height) const;
+    void blit_to_window(graphics::opengl::GLint width, graphics::opengl::GLint height) const;
 
     // The size of the attachments, or 0 x 0 before anything is attached.
-    [[nodiscard]] graphics::opengl::GLsize width() const;
-    [[nodiscard]] graphics::opengl::GLsize height() const;
+    [[nodiscard]] graphics::opengl::GLint  width() const;
+    [[nodiscard]] graphics::opengl::GLint height() const;
 
 private:
     friend class OpenGLObject<Framebuffer>;
@@ -63,19 +69,19 @@ private:
     static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 
     // Checks the index and the size of the image, and remembers the size and that the index is used.
-    void prepare_color(graphics::opengl::GLuint index, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
-    void prepare_size(graphics::opengl::GLsize width, graphics::opengl::GLsize height);
+    void prepare_color(graphics::opengl::GLuint index, graphics::opengl::GLint width, graphics::opengl::GLint height);
+    void prepare_size(graphics::opengl::GLint width, graphics::opengl::GLint height);
 
     // Points the fragment shader's outputs at the attached colors, and the blit source at the lowest one.
     void update_draw_buffers();
 
-    void blit(graphics::opengl::GLuint target, graphics::opengl::GLsize target_width, graphics::opengl::GLsize target_height) const;
+    void blit(graphics::opengl::GLuint target, graphics::opengl::GLint target_width, graphics::opengl::GLint target_height) const;
 
     // How many samples per pixel framebuffer has, or 0 if it isn't multisampled. Framebuffer 0 is the window.
     [[nodiscard]] graphics::opengl::GLint samples_of(graphics::opengl::GLuint framebuffer) const;
 
     std::array<bool, MAX_COLOR_ATTACHMENTS> m_color_attached { };
 
-    graphics::opengl::GLsize m_width  { };
-    graphics::opengl::GLsize m_height { };
+    graphics::opengl::GLint m_width  { };
+    graphics::opengl::GLint m_height { };
 };

@@ -1008,6 +1008,11 @@ TtfFile::TtfFile(const BinaryFile& file)
     }
 }
 
+const std::filesystem::path& TtfFile::path() const
+{
+    return m_path;
+}
+
 TtfFile::glyph TtfFile::glyph_for(const char32_t character) const
 {
     return read_glyph(glyph_index(character));

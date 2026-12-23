@@ -9,6 +9,39 @@ namespace platform
         constexpr auto  WINDOW_CLASS_NAME = L"GamesFrameworkWindow";
         constexpr DWORD WINDOW_STYLE      = WS_OVERLAPPEDWINDOW;
 
+        // The number of the app's own icon in the executable, which app_icon.cmake gives it.
+        constexpr WORD APP_ICON = 1;
+
+        // The app's icon at a size, in pixels, or Windows' default one if it has none.
+        class AppIcon
+        {
+        public:
+            AppIcon(const HINSTANCE instance, const int width, const int height)
+                : m_own(static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(APP_ICON), IMAGE_ICON, width, height, LR_DEFAULTCOLOR)))
+            {
+            }
+
+            ~AppIcon()
+            {
+                if (m_own != nullptr)
+                {
+                    DestroyIcon(m_own);
+                }
+            }
+
+            AppIcon(const AppIcon&)            = delete;
+            AppIcon& operator=(const AppIcon&) = delete;
+
+            [[nodiscard]] HICON handle() const
+            {
+                // Windows' own is shared, and isn't destroyed.
+                return m_own != nullptr ? m_own : LoadIconW(nullptr, IDI_APPLICATION);
+            }
+
+        private:
+            HICON m_own { };
+        };
+
         // The window class every Window is made from, registered when the first one is made and unregistered when
         // the program ends, after the last one is gone, so any number of windows can share it.
         class WindowClass
@@ -16,6 +49,8 @@ namespace platform
         public:
             explicit WindowClass(const HINSTANCE instance)
                 : m_instance(instance)
+                , m_icon(instance, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON))
+                , m_small_icon(instance, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON))
             {
                 const WNDCLASSEXW window_class
                 {
@@ -23,10 +58,10 @@ namespace platform
                     .style         = CS_HREDRAW | CS_VREDRAW | CS_OWNDC,
                     .lpfnWndProc   = DefWindowProcW,
                     .hInstance     = m_instance,
-                    .hIcon         = LoadIconW(nullptr, IDI_APPLICATION),
+                    .hIcon         = m_icon.handle(),
                     .hCursor       = LoadCursorW(nullptr, IDC_ARROW),
                     .lpszClassName = WINDOW_CLASS_NAME,
-                    .hIconSm       = LoadIconW(nullptr, IDI_APPLICATION)
+                    .hIconSm       = m_small_icon.handle()
                 };
 
                 if (RegisterClassExW(&window_class) == 0)
@@ -52,6 +87,10 @@ namespace platform
 
         private:
             HINSTANCE m_instance { };
+
+            // In the taskbar and Alt+Tab, and in the window's title.
+            AppIcon m_icon;
+            AppIcon m_small_icon;
         };
     }
 

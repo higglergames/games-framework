@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/rgb.hpp"
+#include "math/rgb.hpp"
 
 // A control with a label that does something when it is clicked, as Clickable says.
 //
@@ -29,7 +29,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb label_color { 1.0f, 1.0f, 1.0f };
+        math::rgb label_color { 1.0f, 1.0f, 1.0f };
 
         // The space between the label and the button's edges, across and down, in pixels.
         core::vec2 padding { 16.0f, 8.0f };
@@ -51,12 +51,17 @@ public:
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override;
-    void draw_text(TextRenderer& renderer) const override;
-
     void set_label(std::string_view label);
 
+    // Changes its sprites, font and colors. Throws if the style is missing its atlas or a sprite.
+    void set_style(const style& style);
+
+    void set_minimum_size(const core::vec2& minimum_size);
+
 private:
+    void add_sprites(SpriteRenderer& renderer) const override;
+    void add_text(TextRenderer& renderer) const override;
+
     settings m_settings;
     style    m_style;
 

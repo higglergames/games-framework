@@ -52,6 +52,10 @@ public:
     // to 1, from the left to the right edge and from the bottom to the top edge.
     [[nodiscard]] math::ray ray_through(float x, float y) const;
 
+    // The ray from the camera through the centre of a pixel, counted from the top left corner of a window of width by
+    // height pixels, such as the one under the mouse.
+    [[nodiscard]] math::ray ray_through_pixel(int x, int y, int width, int height) const;
+
     // Where a point of the world shows on the screen, as ray_through takes it: x and y from -1 to 1, from the
     // left to the right edge and from the bottom to the top edge, or past them when it is off the screen. Nothing
     // if the point is level with the camera or behind it.

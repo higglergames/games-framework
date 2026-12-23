@@ -8,8 +8,7 @@
 OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
     : m_opengl(opengl)
 {
-    auto context_flags = 0;
-    graphics::opengl::Context::get_integer(graphics::opengl::context_state::context_flags, &context_flags);
+    const auto context_flags = graphics::opengl::Context::query(graphics::opengl::context_state::context_flags);
 
     m_enabled = (context_flags & graphics::opengl::GL_CONTEXT_FLAG_DEBUG_BIT) != 0;
 
@@ -46,7 +45,7 @@ bool OpenGLDebugOutput::enabled() const
     return m_enabled;
 }
 
-void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLsize length,
+void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum source, const graphics::opengl::GLenum type, const graphics::opengl::GLuint id, const graphics::opengl::GLenum severity, const graphics::opengl::GLint length,
                                             const graphics::opengl::GLchar* message, const void*) noexcept
 {
     const std::string_view text = length > 0 ? std::string_view { message, static_cast<std::size_t>(length) } : std::string_view { message };

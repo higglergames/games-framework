@@ -17,6 +17,10 @@ namespace
     // each time would pile up voices.
     constexpr std::chrono::duration<float> EFFECTS_CLICK_INTERVAL { 0.15f };
 
+    // The panel starts at this scale when the menu opens, and takes this long to get into place.
+    constexpr float                        OPENING_SCALE = 0.8f;
+    constexpr std::chrono::duration<float> OPENING_TIME { 0.2f };
+
     // The click's volume. Centred, as it is, each side plays at 0.71 of it, so this keeps it as loud as it was.
     constexpr float CLICK_VOLUME = std::numbers::sqrt2_v<float>;
 }
@@ -38,6 +42,7 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
             .keyboard_focus = true
         }
     }
+    , m_growth(0.0f, 1.0f, { .duration = OPENING_TIME, .easing = Easing::CubicOut })
 {
     if (style.atlas == nullptr || style.panel == nullptr)
     {
@@ -86,11 +91,14 @@ OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& setti
 
 // Opening and closing let go of the mouse, so a button still held down when the menu closed doesn't click when it
 // opens again. The panel is placed at once, so a frame drawn before the next update, such as when a button's action
-// opens the menu, shows it in place.
+// opens the menu, shows the start of its growth rather than where it was last.
 void OptionsMenu::open()
 {
     m_open = true;
     m_panel.cancel_input();
+
+    m_growth.restart();
+    show_growth();
 
     m_arranged_for.reset();
 
@@ -130,6 +138,9 @@ void OptionsMenu::update(const platform::WindowInput& input, const std::chrono::
         place_panel(window_size);
     }
 
+    m_growth.update(elapsed);
+    show_growth();
+
     m_panel.update(input, elapsed);
 
     // The first change clicks at once, and later ones at most every interval. A change within the interval clicks
@@ -154,12 +165,16 @@ void OptionsMenu::update(const platform::WindowInput& input, const std::chrono::
 
 void OptionsMenu::place_panel(const core::vec2& window_size)
 {
-    // In the middle, on whole pixels so it stays sharp.
-    const core::vec2 size = m_panel.preferred_size();
-
-    m_panel.arrange({ std::round((window_size.x - size.x) / 2.0f), std::round((window_size.y - size.y) / 2.0f) }, size);
+    m_panel.place(window_size * 0.5f, { 0.5f, 0.5f });
 
     m_arranged_for = window_size;
+}
+
+void OptionsMenu::show_growth()
+{
+    const float growth = m_growth.value();
+
+    m_panel.set_look({ .scale = std::lerp(OPENING_SCALE, 1.0f, growth), .opacity = growth });
 }
 
 bool OptionsMenu::quit_requested() const
@@ -198,7 +213,7 @@ void OptionsMenu::draw_sprites(SpriteRenderer& renderer, const core::vec2& windo
     {
         const core::vec2 scale { window_size.x / static_cast<float>(m_style.shade->width), window_size.y / static_cast<float>(m_style.shade->height) };
 
-        renderer.add(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f } });
+        renderer.add(*m_style.atlas, *m_style.shade, { .position = { 0.0f, 0.0f }, .scale = scale, .pivot = { 0.0f, 0.0f }, .opacity = m_growth.value() });
     }
 
     m_panel.draw_sprites(renderer);

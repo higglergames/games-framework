@@ -59,7 +59,7 @@ void Checkbox::on_clicked()
     m_settings.checked = !m_settings.checked;
 }
 
-void Checkbox::draw_sprites(SpriteRenderer& renderer) const
+void Checkbox::add_sprites(SpriteRenderer& renderer) const
 {
     // Pressed looks like hovered: the tick shows what a click will do once it is released.
     const auto hovered = state() != ClickState::Normal;
@@ -73,7 +73,7 @@ void Checkbox::draw_sprites(SpriteRenderer& renderer) const
     renderer.add(*m_style.atlas, sprite, { .position = corner, .pivot = { 0.0f, 0.0f } });
 }
 
-void Checkbox::draw_text(TextRenderer& renderer) const
+void Checkbox::add_text(TextRenderer& renderer) const
 {
     if (!m_label || m_settings.label.empty())
     {

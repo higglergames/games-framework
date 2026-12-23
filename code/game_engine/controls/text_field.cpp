@@ -93,7 +93,7 @@ bool TextField::has_keyboard() const
     return m_focused;
 }
 
-void TextField::draw_sprites(SpriteRenderer& renderer) const
+void TextField::add_sprites(SpriteRenderer& renderer) const
 {
     renderer.add_sliced(*m_style.atlas, m_focused ? *m_style.focused : *m_style.normal, position(), size(), m_style.border);
 
@@ -113,7 +113,7 @@ void TextField::draw_sprites(SpriteRenderer& renderer) const
     }
 }
 
-void TextField::draw_text(TextRenderer& renderer) const
+void TextField::add_text(TextRenderer& renderer) const
 {
     if (!m_text.empty())
     {
@@ -408,9 +408,9 @@ void TextField::keep_text()
     m_character_starts.resize(m_text.size() + 1);
     m_character_starts[0] = 0.0f;
 
-    // The font's advances are in its atlas's pixels. In interface pixels they are the same at every display scale,
+    // The font's advances are in its atlas's pixels. In interface pixels they are the same at every interface scale,
     // so the text needs no measuring again when it changes.
-    const float to_interface = 1.0f / m_style.font->display_scale();
+    const float to_interface = 1.0f / m_style.font->interface_scale();
 
     for (std::size_t index = 0; index < m_text.size(); ++index)
     {

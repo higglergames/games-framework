@@ -55,7 +55,7 @@ public:
         const std::size_t first = m_frame * m_per_frame + m_used;
 
         m_buffer.upload(std::as_bytes(elements), static_cast<graphics::opengl::GLintptr>(first * sizeof(Element)));
-        m_buffer.bind_range(graphics::opengl::buffer_target::shader_storage, m_binding, 0, static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_per_frame * sizeof(Element)));
+        m_buffer.bind_range(graphics::opengl::buffer_target::shader_storage, m_binding, 0, static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)));
 
         m_used += elements.size();
 
@@ -73,7 +73,7 @@ private:
     void make_buffer()
     {
         m_buffer.create();
-        m_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_per_frame * sizeof(Element)), graphics::opengl::buffer_flags::dynamic);
+        m_buffer.allocate(static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)), graphics::opengl::buffer_flags::dynamic);
     }
 
     graphics::opengl::GLuint m_binding { };

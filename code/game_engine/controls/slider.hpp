@@ -60,8 +60,6 @@ public:
     // Left, Right, Home and End move the handle.
     bool use_key(platform::Key key) override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override;
-
     [[nodiscard]] float value() const;
 
     // Where the value is in the range, from 0 at the minimum to 1 at the maximum.
@@ -86,6 +84,8 @@ public:
     void on_change(std::function<void(float)> action);
 
 private:
+    void add_sprites(SpriteRenderer& renderer) const override;
+
     // The value in the range and to whole steps.
     [[nodiscard]] float kept_in_range(float value) const;
 

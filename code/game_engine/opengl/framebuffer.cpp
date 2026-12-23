@@ -136,11 +136,39 @@ void Framebuffer::bind() const
     graphics::opengl::Commands::viewport(0, 0, m_width, m_height);
 }
 
-void Framebuffer::bind_window(const OpenGLFunctions& opengl, const graphics::opengl::GLsize width, const graphics::opengl::GLsize height)
+void Framebuffer::bind_window(const OpenGLFunctions& opengl, const graphics::opengl::GLint width, const graphics::opengl::GLint height)
 {
     opengl.bind_framebuffer(graphics::opengl::GL_FRAMEBUFFER, 0);
 
     graphics::opengl::Commands::viewport(0, 0, width, height);
+}
+
+Image Framebuffer::read_window(const OpenGLFunctions& opengl, const graphics::opengl::GLint width, const graphics::opengl::GLint height)
+{
+    bind_window(opengl, width, height);
+
+    const std::size_t row_size = static_cast<std::size_t>(width) * Image::BYTES_PER_PIXEL;
+
+    std::vector<std::byte> read(row_size * static_cast<std::size_t>(height));
+
+    opengl.read_pixels(0, 0, width, height, graphics::opengl::GL_RGBA, graphics::opengl::GL_UNSIGNED_BYTE, read.data());
+
+    // OpenGL's rows go from the bottom up, and an image's from the top down.
+    std::vector<std::byte> pixels;
+    pixels.reserve(read.size());
+
+    for (const auto row : read | std::views::chunk(row_size) | std::views::reverse)
+    {
+        pixels.append_range(row);
+    }
+
+    // The window's alpha is whatever was drawn last, and doesn't show.
+    for (std::size_t alpha = Image::BYTES_PER_PIXEL - 1; alpha < pixels.size(); alpha += Image::BYTES_PER_PIXEL)
+    {
+        pixels[alpha] = std::byte { 255 };
+    }
+
+    return Image { width, height, std::move(pixels) };
 }
 
 void Framebuffer::blit_to(const Framebuffer& target) const
@@ -148,17 +176,17 @@ void Framebuffer::blit_to(const Framebuffer& target) const
     blit(target.id(), target.width(), target.height());
 }
 
-void Framebuffer::blit_to_window(const graphics::opengl::GLsize width, const graphics::opengl::GLsize height) const
+void Framebuffer::blit_to_window(const graphics::opengl::GLint width, const graphics::opengl::GLint height) const
 {
     blit(0, width, height);
 }
 
-graphics::opengl::GLsize Framebuffer::width() const
+graphics::opengl::GLint Framebuffer::width() const
 {
     return m_width;
 }
 
-graphics::opengl::GLsize Framebuffer::height() const
+graphics::opengl::GLint Framebuffer::height() const
 {
     return m_height;
 }
@@ -176,7 +204,7 @@ void Framebuffer::destroy(const OpenGLFunctions& opengl, const graphics::opengl:
     opengl.delete_framebuffers(1, &id);
 }
 
-void Framebuffer::prepare_color(const graphics::opengl::GLuint index, const graphics::opengl::GLsize width, const graphics::opengl::GLsize height)
+void Framebuffer::prepare_color(const graphics::opengl::GLuint index, const graphics::opengl::GLint width, const graphics::opengl::GLint height)
 {
     if (index >= MAX_COLOR_ATTACHMENTS)
     {
@@ -187,7 +215,7 @@ void Framebuffer::prepare_color(const graphics::opengl::GLuint index, const grap
     m_color_attached[index] = true;
 }
 
-void Framebuffer::prepare_size(const graphics::opengl::GLsize width, const graphics::opengl::GLsize height)
+void Framebuffer::prepare_size(const graphics::opengl::GLint width, const graphics::opengl::GLint height)
 {
     // OpenGL would draw into the area all attachments share, which is rarely what was meant.
     if (m_width != 0 && (width != m_width || height != m_height))
@@ -204,8 +232,8 @@ void Framebuffer::update_draw_buffers()
     // Output n of the fragment shader goes to draw buffer n, so the list runs up to the highest attachment,
     // with GL_NONE for the gaps.
     std::array<graphics::opengl::GLenum, MAX_COLOR_ATTACHMENTS> draw_buffers { };
-    graphics::opengl::GLsize                                   count       { };
-    graphics::opengl::GLenum                                    read_buffer { graphics::opengl::GL_NONE };
+    graphics::opengl::GLint                                     count       { };
+    auto read_buffer { graphics::opengl::GL_NONE };
 
     for (graphics::opengl::GLuint index = 0; index < MAX_COLOR_ATTACHMENTS; ++index)
     {
@@ -213,7 +241,7 @@ void Framebuffer::update_draw_buffers()
 
         if (m_color_attached[index])
         {
-            count = static_cast<graphics::opengl::GLsize>(index + 1);
+            count = static_cast<graphics::opengl::GLint>(index + 1);
 
             if (read_buffer == graphics::opengl::GL_NONE)
             {
@@ -223,11 +251,11 @@ void Framebuffer::update_draw_buffers()
     }
 
     // Without color, the one draw buffer is GL_NONE.
-    opengl().named_framebuffer_draw_buffers(id(), std::max(count, graphics::opengl::GLsize { 1 }), draw_buffers.data());
+    opengl().named_framebuffer_draw_buffers(id(), std::max(count, graphics::opengl::GLint { 1 }), draw_buffers.data());
     opengl().named_framebuffer_read_buffer(id(), read_buffer);
 }
 
-void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::opengl::GLsize target_width, const graphics::opengl::GLsize target_height) const
+void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::opengl::GLint target_width, const graphics::opengl::GLint target_height) const
 {
     const bool same_size = target_width == m_width && target_height == m_height;
 

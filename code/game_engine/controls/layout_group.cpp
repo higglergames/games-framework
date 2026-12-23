@@ -5,6 +5,35 @@ LayoutGroup::LayoutGroup(const settings& settings)
 {
 }
 
+void LayoutGroup::add(std::unique_ptr<Control> control)
+{
+    control->set_group(this);
+
+    m_controls.push_back(std::move(control));
+}
+
+std::vector<std::unique_ptr<Control>> LayoutGroup::release_controls()
+{
+    focus(nullptr);
+
+    for (const std::unique_ptr<Control>& control : m_controls)
+    {
+        control->set_group(nullptr);
+    }
+
+    return std::exchange(m_controls, { });
+}
+
+void LayoutGroup::set_settings(const settings& settings)
+{
+    m_settings = settings;
+
+    if (!settings.keyboard_focus)
+    {
+        focus(nullptr);
+    }
+}
+
 core::vec2 LayoutGroup::preferred_size() const
 {
     float total_along   = 0.0f;
@@ -200,7 +229,7 @@ bool LayoutGroup::has_keyboard() const
     return std::ranges::any_of(m_controls, [](const std::unique_ptr<Control>& control) { return control->has_keyboard(); });
 }
 
-void LayoutGroup::draw_sprites(SpriteRenderer& renderer) const
+void LayoutGroup::add_sprites(SpriteRenderer& renderer) const
 {
     if (has_background())
     {
@@ -213,7 +242,7 @@ void LayoutGroup::draw_sprites(SpriteRenderer& renderer) const
     }
 }
 
-void LayoutGroup::draw_text(TextRenderer& renderer) const
+void LayoutGroup::add_text(TextRenderer& renderer) const
 {
     for (const std::unique_ptr<Control>& control : m_controls)
     {

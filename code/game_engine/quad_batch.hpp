@@ -102,7 +102,7 @@ public:
             {
                 run.source->bind(m_texture_unit);
 
-                graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>((first_quad + run.first_quad) * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLsize>(run.quads * ScreenQuads::INDICES_PER_QUAD));
+                graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, static_cast<graphics::opengl::GLint>((first_quad + run.first_quad) * ScreenQuads::INDICES_PER_QUAD), static_cast<graphics::opengl::GLint>(run.quads * ScreenQuads::INDICES_PER_QUAD));
             }
 
             m_frame_quads += quads;
@@ -198,7 +198,7 @@ private:
         m_index_buffer.destroy();
 
         m_vertex_buffer.create();
-        m_vertex_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_flags::dynamic);
+        m_vertex_buffer.allocate(static_cast<graphics::opengl::GLintptr>(capacity * ScreenQuads::VERTICES_PER_QUAD * sizeof(Vertex)), graphics::opengl::buffer_flags::dynamic);
 
         m_index_buffer.create();
         m_index_buffer.allocate(std::as_bytes(std::span<const std::uint32_t> { ScreenQuads::indices(capacity) }), graphics::opengl::buffer_flags::none);

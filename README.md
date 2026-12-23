@@ -30,6 +30,19 @@ cmake --build --preset release
 The executable is `build/code/Debug/games_framework.exe` or `build/code/Release/games_framework.exe`. Each build
 copies the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to it, so it runs from there.
 
+## Testing
+
+After a build, run its tests:
+
+```
+ctest --preset debug
+ctest --preset release
+```
+
+They are in `tests`, one file for each part tested. A game makes its own test program the same way: `enable_testing()`
+in its root `CMakeLists.txt`, then `add_test_executable()` with its tests and the `code/game` sources they need, as in
+`tests/CMakeLists.txt`. The checks are in `code/game_engine/testing/test_suite.hpp`.
+
 ## Running
 
 Run the executable. After the splash screen, the scene shows with the demo interface.
@@ -43,6 +56,10 @@ Run the executable. After the splash screen, the scene shows with the demo inter
 | Drag a gizmo handle | Moves or turns the selected object |
 | W / E | Switches the gizmo to moving / turning |
 | K | In Debug builds: adds the camera's place as a key at the end of the showcase |
+| F5 | In Debug builds: pauses the demo's time, or lets it go on. The camera still moves |
+| F6 | In Debug builds: moves the paused demo on by one frame |
+| F7 / F8 | In Debug builds: halves the demo's speed / doubles it, up to the usual one |
+| F9 | In Debug builds: saves a picture of the window in `screenshots/` in the game's folder |
 | Escape | Opens and closes the options menu |
 | Tab / arrows, Enter / Space | In the options menu: moves between its controls, clicks; Left and Right move a slider |
 | F11, or Alt + Enter | Switches between a window and fullscreen |
@@ -69,10 +86,51 @@ repository's copy and to the one next to the executable, so the next `--showcase
 | Folder | Holds |
 |---|---|
 | `code/game_engine` | The engine: windows and input, OpenGL wrappers, rendering, shadows, sprites and text, the interface controls, particles, audio, file formats and the camera |
-| `code/game` | The demo itself: its window and loop, the scene, the wandering character, choosing and moving objects, the options menu and the showcase |
-| `code/main.cpp` | Finds the app's and the user's folders, starts the log, and runs the demo |
+| `code/game` | The demo itself: `Demo`, the scene, the wandering character, choosing and moving objects, the options menu and the showcase |
+| `code/main.cpp` | Runs the demo in an `Application` |
+| `tests` | The tests, a program of their own that `ctest` runs |
 | `modules` | Libraries of their own, each a git submodule (see below) |
 | `shaders`, `models`, `fonts`, `sprites`, `sounds`, `splash`, `cinematics` | The data the demo loads at run time |
+
+### Making a game
+
+A game is a class derived from `Game`, with three calls: `resize`, `update` and `draw`. `Application` runs it: it has the
+window, the splash screen, fullscreen, the player's settings, the sound, the game's folder, the log and the loop, so
+`main()` is only its name and how to make it:
+
+```cpp
+int main()
+{
+    return Application::run({ .name = "Tic-Tac-Toe" }, [](Application& application)
+    {
+        return std::make_unique<TicTacToe>(application);
+    });
+}
+```
+
+`code/main.cpp` and `Demo` in `code/game` are an example.
+
+The game's icon is `icon/icon.png`, of at least 256 x 256 pixels: the build puts it in the executable at every size Windows
+needs, and the window and the taskbar show it. Without one, as in the demo, they show Windows' default. Run
+`cmake --preset default` again after adding it.
+
+### An interface from a file
+
+A game can describe how its interface looks in a text file, instead of in its code: its fonts, colors, button styles and
+screens of controls. `InterfaceLayout` makes the controls, and the game finds them by name and says what they do. The
+format is described at the top of `code/game_engine/files/interface_file.hpp`. The demo's own interface is still made
+in code.
+
+`ValuesFile` does the same for a game's own numbers, such as how long a piece takes to drop. In Debug builds, a
+`FileWatcher` can read either file again each time it is saved, so changes show while the game runs.
+
+### Texts in other languages
+
+`LanguageTexts` reads the game's texts from a file for each language, by name (`menu.easy Easy`), and shows the English one
+where a language doesn't have it yet. An interface file names a text instead of writing it (`text menu.easy`), and
+`InterfaceLayout::set_texts` switches the language while the game runs. The fonts then hold every character the texts
+use, so the font file must have them. The files are described at the top of
+`code/game_engine/files/language_texts.hpp`.
 
 ### Modules
 

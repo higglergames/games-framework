@@ -1,0 +1,150 @@
+#include "values_file.hpp"
+
+#include "utf8.hpp"
+
+namespace
+{
+    constexpr std::string_view FILE_VERSION = "1";
+
+    // The most numbers a value has.
+    constexpr std::size_t MAXIMUM_NUMBERS = 3;
+}
+
+// Reads the file, as ValuesFile describes.
+class ValuesFile::Reader final : public LineParser
+{
+public:
+    explicit Reader(const TextFile& file)
+        : LineParser(file.path())
+    {
+        parse(file.content());
+
+        if (!m_has_version)
+        {
+            fail("The file is empty");
+        }
+    }
+
+    [[nodiscard]] values take_values()
+    {
+        return std::move(m_values);
+    }
+
+private:
+    void parse_line(std::string_view line) override
+    {
+        const std::string_view name = take_word(line);
+
+        if (name.empty())
+        {
+            return;
+        }
+
+        if (!m_has_version)
+        {
+            if (name != "version" || trim(line) != FILE_VERSION)
+            {
+                fail(std::format("The first line isn't 'version {}'", FILE_VERSION));
+            }
+
+            m_has_version = true;
+            return;
+        }
+
+        const auto [added, is_new] = m_values.try_emplace(std::string { name });
+
+        if (!is_new)
+        {
+            fail(std::format("There is already a value named '{}'", name));
+        }
+
+        std::vector<float>& numbers = added->second.numbers;
+
+        do
+        {
+            numbers.push_back(parse_float(take_word(line)));
+        }
+        while (!trim(line).empty());
+
+        if (numbers.size() > MAXIMUM_NUMBERS)
+        {
+            fail(std::format("'{}' has {} numbers, more than {}", name, numbers.size(), MAXIMUM_NUMBERS));
+        }
+    }
+
+    bool   m_has_version { };
+    values m_values;
+};
+
+ValuesFile::ValuesFile(const TextFile& file)
+    : m_path(file.path())
+    , m_values(Reader { file }.take_values())
+{
+}
+
+float ValuesFile::number(const std::string_view name) const
+{
+    return numbers_of(name, 1)[0];
+}
+
+core::vec2 ValuesFile::vec2(const std::string_view name) const
+{
+    const std::vector<float>& numbers = numbers_of(name, 2);
+
+    return { numbers[0], numbers[1] };
+}
+
+math::vec3 ValuesFile::vec3(const std::string_view name) const
+{
+    const std::vector<float>& numbers = numbers_of(name, 3);
+
+    return { numbers[0], numbers[1], numbers[2] };
+}
+
+void ValuesFile::reload(const TextFile& file)
+{
+    values read = Reader { file }.take_values();
+
+    for (const auto& [name, old] : m_values)
+    {
+        if (!old.asked)
+        {
+            continue;
+        }
+
+        const auto found = read.find(name);
+
+        if (found == read.end())
+        {
+            throw std::runtime_error(std::format("{} no longer has the value '{}', which the game uses", Utf8::from_path(m_path), name));
+        }
+
+        if (found->second.numbers.size() != old.numbers.size())
+        {
+            throw std::runtime_error(std::format("'{}' in {} has {} numbers now, and the game uses {}", name, Utf8::from_path(m_path), found->second.numbers.size(), old.numbers.size()));
+        }
+
+        found->second.asked = true;
+    }
+
+    m_values = std::move(read);
+}
+
+const std::vector<float>& ValuesFile::numbers_of(const std::string_view name, const std::size_t count) const
+{
+    const auto found = m_values.find(name);
+
+    if (found == m_values.end())
+    {
+        throw std::runtime_error(std::format("{} has no value '{}'", Utf8::from_path(m_path), name));
+    }
+
+    if (found->second.numbers.size() != count)
+    {
+        throw std::runtime_error(std::format("'{}' in {} has {} numbers, not {}", name, Utf8::from_path(m_path), found->second.numbers.size(), count));
+    }
+
+    found->second.asked = true;
+
+    return found->second.numbers;
+}

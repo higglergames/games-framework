@@ -3,7 +3,7 @@
 namespace math
 {
     // Directions shorter than this along an axis count as parallel to it.
-    constexpr float AXIS_PARALLEL_EPSILON = 1e-8f;
+    constexpr auto AXIS_PARALLEL_EPSILON = 1e-8f;
 
     void aabb::include(const vec3& point)
     {
@@ -24,11 +24,11 @@ namespace math
     aabb aabb::transformed(const mat4& matrix) const
     {
         // Corner i takes x from maximum if bit 0 of i is set, y if bit 1 is, and z if bit 2 is.
-        const vec3 first = matrix.transform_point(minimum);
+        const auto first = matrix.transform_point(minimum);
 
         aabb result { .minimum = first, .maximum = first };
 
-        for (int corner = 1; corner < 8; ++corner)
+        for (auto corner = 1; corner < 8; ++corner)
         {
             const vec3 point
             {
@@ -52,9 +52,9 @@ namespace math
 
         // A NaN or infinite ray would slip through the tests below, since std::max(0, NaN) is 0 and std::min(inf,
         // NaN) is inf, and hit every box at distance 0. Such a ray comes from a bug elsewhere, and hits nothing.
-        const auto finite = [](const float value) { return std::isfinite(value); };
 
-        if (!std::ranges::all_of(origin, finite) || !std::ranges::all_of(direction, finite))
+        if (const auto finite = [](const float value) { return std::isfinite(value); }; !std::ranges::all_of(origin, finite) ||
+                                                                                        !std::ranges::all_of(direction, finite))
         {
             return std::nullopt;
         }
@@ -62,8 +62,8 @@ namespace math
         // The slab method: the box is where the three slabs between its opposite sides overlap. The ray is
         // inside each slab between the distances where it crosses the slab's two sides, and inside the box
         // where all three of those ranges overlap.
-        float nearest  = 0.0f;
-        float farthest = std::numeric_limits<float>::infinity();
+        auto nearest  = 0.0f;
+        auto farthest = std::numeric_limits<float>::infinity();
 
         for (std::size_t axis = 0; axis < 3; ++axis)
         {
@@ -78,8 +78,8 @@ namespace math
                 continue;
             }
 
-            float enter = (low[axis] - origin[axis]) / direction[axis];
-            float leave = (high[axis] - origin[axis]) / direction[axis];
+            auto enter =  (low[axis] - origin[axis]) / direction[axis];
+            auto leave = (high[axis] - origin[axis]) / direction[axis];
 
             // Going towards -axis, the ray crosses the high side first.
             if (enter > leave)

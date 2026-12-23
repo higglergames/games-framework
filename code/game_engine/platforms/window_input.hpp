@@ -21,6 +21,13 @@ namespace platform
         Right     = VK_RIGHT,
         Down      = VK_DOWN,
         Delete    = VK_DELETE,
+
+        // F10 opens a window's menu in Windows, and F12 breaks into an attached debugger, so they are left out.
+        F5        = VK_F5,
+        F6        = VK_F6,
+        F7        = VK_F7,
+        F8        = VK_F8,
+        F9        = VK_F9,
         F11       = VK_F11,
 
         // The letter keys.
@@ -153,10 +160,15 @@ namespace platform
         [[nodiscard]] int mouse_x() const;
         [[nodiscard]] int mouse_y() const;
 
-        // How many of the window's pixels make one pixel of the interface: the scale the display is set to, such
-        // as 1 at 100% and 1.5 at 150%. Drawn in interface pixels, the interface keeps the same size on screen at
-        // any scale. It changes when the window moves to a display with another scale.
+        // The scale the display is set to, such as 1 at 100% and 1.5 at 150%. It changes when the window moves to a
+        // display with another scale.
         [[nodiscard]] float display_scale() const;
+
+        // How many of the window's pixels make one pixel of the interface: the display scale, so the interface keeps
+        // the same size on screen at any of them, or less in a window smaller than the interface's design size (see
+        // WindowManager::settings), so all of it still fits. Give this one to the fonts and to the sprite and text
+        // renderers, as the controls find the mouse with it.
+        [[nodiscard]] float interface_scale() const;
 
         // How far the mouse moved during the last WindowEvents::process(), in pixels. y grows downwards.
         [[nodiscard]] int mouse_delta_x() const;
@@ -183,6 +195,7 @@ namespace platform
         void turn_wheel(float notches);
 
         void set_display_scale(float scale);
+        void set_interface_scale(float scale);
 
         // Clears the mouse movement, wheel turns, button and key presses and keystrokes, so they only cover one
         // WindowEvents::process().
@@ -216,7 +229,8 @@ namespace platform
         int  m_mouse_y            { };
         bool m_has_mouse_position { };
 
-        float m_display_scale { 1.0f };
+        float m_display_scale   { 1.0f };
+        float m_interface_scale { 1.0f };
 
         int   m_mouse_delta_x { };
         int   m_mouse_delta_y { };

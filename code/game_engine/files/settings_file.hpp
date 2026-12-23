@@ -3,7 +3,7 @@
 // The player's settings, such as volumes, kept in a text file between runs: one setting a line, its name and its
 // value, with # starting a comment.
 //
-//     # Games Framework settings
+//     # The player's settings
 //     volume.master 0.8
 //     volume.music 0.35
 //     window.fullscreen true

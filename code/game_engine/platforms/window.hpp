@@ -8,7 +8,7 @@ namespace platform
     class Window
     {
     public:
-        // width and height are the client area in interface pixels (see WindowInput::display_scale), without the
+        // width and height are the client area in pixels at a display scale of 100%, without the
         // title bar and borders, so the window takes the same part of a monitor at any display scale. The window
         // is centred on its monitor, and the client area shrinks, keeping its shape, if it doesn't fit there. Both
         // must be above 0.

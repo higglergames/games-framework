@@ -11,6 +11,7 @@ namespace math
     {
         [[nodiscard]] vec3 point_at(float distance) const;
 
+        // TODO add a structure for the plane?
         // How far along the ray it crosses the plane through point that faces normal. Nothing if the ray runs
         // along the plane, or the plane is behind the ray's origin.
         [[nodiscard]] std::optional<float> intersect_plane(const vec3& point, const vec3& normal) const;

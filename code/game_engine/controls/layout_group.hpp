@@ -69,10 +69,20 @@ public:
         auto control = std::make_unique<T>(std::forward<Arguments>(arguments)...);
         T&   added   = *control;
 
-        m_controls.push_back(std::move(control));
+        add(std::move(control));
 
         return added;
     }
+
+    // Puts a control made elsewhere at the end of the group, which owns it from then on.
+    void add(std::unique_ptr<Control> control);
+
+    // Takes every control out of the group, in order, such as to put them back in another order. Not while the group
+    // updates.
+    [[nodiscard]] std::vector<std::unique_ptr<Control>> release_controls();
+
+    // Changes how it lines its controls up and what is behind them. Arrange or place it again after.
+    void set_settings(const settings& settings);
 
     [[nodiscard]] core::vec2 preferred_size() const override;
 
@@ -93,8 +103,9 @@ public:
     // Whether any of its controls takes the keyboard.
     [[nodiscard]] bool has_keyboard() const override;
 
-    void draw_sprites(SpriteRenderer& renderer) const override;
-    void draw_text(TextRenderer& renderer) const override;
+protected:
+    void add_sprites(SpriteRenderer& renderer) const override;
+    void add_text(TextRenderer& renderer) const override;
 
 private:
     // How far along the direction, and across it, a size reaches.

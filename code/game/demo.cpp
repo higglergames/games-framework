@@ -3,19 +3,18 @@
 #include "logger.hpp"
 #include "utf8.hpp"
 
-Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::path& app_directory, const std::filesystem::path& user_directory, const float display_scale, const bool fullscreen, const bool showcase)
-    : m_opengl(opengl)
-    , m_audio(audio)
-    , m_yard(opengl, app_directory / "shaders", app_directory / "models")
-    , m_selection(opengl, app_directory / "shaders")
-    , m_text_program(opengl, app_directory / "shaders" / "text.vert", app_directory / "shaders" / "text.frag")
-    , m_sprite_program(opengl, app_directory / "shaders" / "sprite.vert", app_directory / "shaders" / "sprite.frag")
-    , m_overlay_pipeline(overlay_settings())
-    , m_font(opengl, app_directory, user_directory / "cache", display_scale)
-    , m_sprite_atlas(opengl, app_directory / "sprites", user_directory / "cache" / "sprites.png", { })
-    , m_click_sound(load_sound(app_directory / "sounds" / "click.wav"))
-    , m_toggle_sound(load_sound(app_directory / "sounds" / "toggle.wav"))
-    , m_music(load_music(app_directory / "sounds" / "music.ogg"))
+Demo::Demo(Application& application, const bool showcase)
+    : m_application(application)
+    , m_yard(application.opengl(), application.app_directory() / "shaders", application.app_directory() / "models")
+    , m_selection(application.opengl(), application.app_directory() / "shaders")
+    , m_text_program(application.opengl(), application.app_directory() / "shaders" / "text.vert", application.app_directory() / "shaders" / "text.frag")
+    , m_sprite_program(application.opengl(), application.app_directory() / "shaders" / "sprite.vert", application.app_directory() / "shaders" / "sprite.frag")
+    , m_overlay_pipeline(PipelineState::overlay_settings())
+    , m_font(application.opengl(), application.app_directory(), application.user_directory() / "cache", application.interface_scale())
+    , m_sprite_atlas(application.opengl(), application.app_directory() / "sprites", application.user_directory() / "cache" / "sprites.png", { })
+    , m_click_sound(load_sound(application.app_directory() / "sounds" / "click.wav"))
+    , m_toggle_sound(load_sound(application.app_directory() / "sounds" / "toggle.wav"))
+    , m_music(load_music(application.app_directory() / "sounds" / "music.ogg"))
     , m_star_demo
     {
         {
@@ -25,14 +24,14 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
             .font     = m_font.atlas()
         },
         {
-            .audio  = &audio,
+            .audio  = &application.audio(),
             .click  = m_click_sound ? &*m_click_sound : nullptr,
             .toggle = m_toggle_sound ? &*m_toggle_sound : nullptr
         }
     }
     , m_options_menu
     {
-        audio,
+        application.audio(),
         {
             .atlas  = &m_sprite_atlas,
             .panel  = &m_sprite_atlas.find("ui/panel"),
@@ -52,10 +51,10 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
         {
             .click_sound  = m_click_sound ? &*m_click_sound : nullptr,
             .toggle_sound = m_toggle_sound ? &*m_toggle_sound : nullptr,
-            .fullscreen   = fullscreen
+            .fullscreen   = application.fullscreen()
         }
     }
-    , m_showcase(app_directory, showcase)
+    , m_showcase(application.app_directory(), showcase)
     , m_status_text(m_font.atlas())
     , m_text_renderer({ })
     , m_sprite_renderer({ })
@@ -69,97 +68,56 @@ Demo::Demo(const OpenGLFunctions& opengl, Audio& audio, const std::filesystem::p
     }
     , m_camera_controller(m_camera, { })
 {
-    Logger::info("Loaded shaders from {}", Utf8::from_path(app_directory / "shaders"));
+    Logger::info("Loaded shaders from {}", Utf8::from_path(application.app_directory() / "shaders"));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
-        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(user_directory / "cache" / "sprites.png"));
+        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(application.user_directory() / "cache" / "sprites.png"));
     }
     else
     {
         Logger::info("Packed {} sprites into a {} x {} atlas", m_sprite_atlas.sprites().size(), m_sprite_atlas.width(), m_sprite_atlas.height());
     }
-}
 
-void Demo::start_music()
-{
+    // It starts under the logo.
     if (m_music)
     {
-        m_audio.play_music(*m_music, { .volume = 0.5f });
+        application.audio().play_music(*m_music, { .volume = 0.5f });
 
         Logger::info("Playing the music {}", Utf8::from_path(m_music->path()));
     }
 }
 
-void Demo::resize(const int width, const int height, const float display_scale)
+void Demo::resize(const int width, const int height, const float interface_scale)
 {
     m_width          = width;
     m_height         = height;
-    m_interface_size = { static_cast<float>(width) / display_scale, static_cast<float>(height) / display_scale };
+    m_interface_size = { static_cast<float>(width) / interface_scale, static_cast<float>(height) / interface_scale };
 
     // Its glyphs filled at the new size on the screen.
-    m_font.set_display_scale(display_scale);
+    m_font.set_interface_scale(interface_scale);
 
     m_camera.set_aspect_ratio(static_cast<float>(width) / static_cast<float>(height));
 
     // The handles keep their size in interface pixels, like the rest of the interface.
     m_selection.set_viewport_height(static_cast<int>(std::lround(m_interface_size.y)));
 
-    m_text_renderer.set_viewport_size(width, height, display_scale);
-    m_sprite_renderer.set_viewport_size(width, height, display_scale);
+    m_text_renderer.set_viewport_size(width, height, interface_scale);
+    m_sprite_renderer.set_viewport_size(width, height, interface_scale);
 
     m_star_demo.arrange_again();
 }
 
-bool Demo::showcase() const
+void Demo::update(platform::WindowInput& input, const std::chrono::duration<float> elapsed)
 {
-    return m_showcase.playing();
-}
+    m_status_text.count_frame(std::chrono::steady_clock::now());
 
-bool Demo::has_keyboard() const
-{
-    return m_star_demo.has_keyboard();
-}
-
-bool Demo::menu_open() const
-{
-    return m_options_menu.is_open();
-}
-
-void Demo::toggle_menu()
-{
-    if (m_options_menu.is_open())
-    {
-        m_options_menu.close();
-        return;
-    }
-
-    m_options_menu.open();
-
-    // The star's panel isn't updated while the menu covers it, so it lets go of the mouse now.
-    m_star_demo.cancel_input();
-}
-
-void Demo::set_fullscreen(const bool fullscreen)
-{
-    m_options_menu.set_fullscreen(fullscreen);
-}
-
-void Demo::restart_frame_count(const std::chrono::steady_clock::time_point now)
-{
-    m_status_text.restart_count(now);
-}
-
-Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::steady_clock::time_point now, const std::chrono::duration<float> elapsed)
-{
-    requests asked;
-
-    m_status_text.count_frame(now);
+    use_escape(input);
 
     // The showcase's camera, from when the scene starts to show.
     if (m_showcase.playing() && !m_showcase.update(elapsed, m_camera))
     {
-        asked.close = true;
+        m_application.close();
     }
 
     // The interface gets the mouse first, so clicking it doesn't also select what is behind it. It is hidden in
@@ -172,24 +130,10 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 
     if (!m_showcase.playing())
     {
-        m_options_menu.update(input, elapsed, m_interface_size);
-
-        if (m_options_menu.fullscreen_toggled())
-        {
-            asked.fullscreen = m_options_menu.fullscreen();
-        }
-
-        if (m_options_menu.quit_requested())
-        {
-            asked.close = true;
-        }
+        update_menu(input, elapsed);
     }
 
     m_star_demo.update(input, elapsed, m_interface_size, !m_showcase.playing() && !menu_has_input);
-
-    // Escape or Back closed the menu.
-    asked.menu_closed = m_menu_was_open && !m_options_menu.is_open();
-    m_menu_was_open   = m_options_menu.is_open();
 
     // Whether the interface has the mouse or the keyboard, which the scene, the gizmo and shortcuts then leave
     // alone.
@@ -215,8 +159,6 @@ Demo::requests Demo::update(platform::WindowInput& input, const std::chrono::ste
 
     // The wanderer runs from where the mouse points on the ground, and stops while the gizmo drags it.
     m_yard.update(elapsed, ray, m_selection.holds(m_yard.wanderer().object()));
-
-    return asked;
 }
 
 void Demo::draw()
@@ -268,9 +210,54 @@ void Demo::draw()
     }
 }
 
-PipelineState::settings Demo::overlay_settings()
+void Demo::use_escape(const platform::WindowInput& input)
 {
-    return { .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = false, .alpha_blending = true };
+    if (!input.was_key_pressed(platform::Key::Escape) || m_star_demo.has_keyboard())
+    {
+        return;
+    }
+
+    if (m_showcase.playing())
+    {
+        m_application.close();
+    }
+    else if (m_options_menu.is_open())
+    {
+        m_options_menu.close();
+    }
+    else
+    {
+        m_options_menu.open();
+
+        // The star's panel isn't updated while the menu covers it, so it lets go of the mouse now.
+        m_star_demo.cancel_input();
+    }
+}
+
+void Demo::update_menu(const platform::WindowInput& input, const std::chrono::duration<float> elapsed)
+{
+    // As the window is, which F11 can have switched, and which isn't what was asked for when switching failed.
+    m_options_menu.set_fullscreen(m_application.fullscreen());
+
+    m_options_menu.update(input, elapsed, m_interface_size);
+
+    if (m_options_menu.fullscreen_toggled())
+    {
+        m_application.request_fullscreen(m_options_menu.fullscreen());
+    }
+
+    if (m_options_menu.quit_requested())
+    {
+        m_application.close();
+    }
+
+    // Escape or Back closed it, so its volumes are saved.
+    if (m_menu_was_open && !m_options_menu.is_open())
+    {
+        m_application.save_settings();
+    }
+
+    m_menu_was_open = m_options_menu.is_open();
 }
 
 Button::style Demo::button_style() const
@@ -334,11 +321,7 @@ std::optional<math::ray> Demo::mouse_ray(const platform::WindowInput& input, con
         return std::nullopt;
     }
 
-    // The centre of the pixel under the mouse, from -1 to 1 across the window with y going up.
-    const float x = (static_cast<float>(input.mouse_x()) + 0.5f) / static_cast<float>(m_width);
-    const float y = (static_cast<float>(input.mouse_y()) + 0.5f) / static_cast<float>(m_height);
-
-    return m_camera.ray_through(x * 2.0f - 1.0f, 1.0f - y * 2.0f);
+    return m_camera.ray_through_pixel(input.mouse_x(), input.mouse_y(), m_width, m_height);
 }
 
 void Demo::add_status_text()

@@ -140,7 +140,7 @@ bool SettingsFile::save() const
         return false;
     }
 
-    std::string contents = "# Games Framework settings\n";
+    std::string contents = "# The player's settings\n";
 
     for (const auto& [name, value] : m_values)
     {

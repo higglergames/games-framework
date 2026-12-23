@@ -133,3 +133,8 @@ const std::filesystem::path& LineParser::path() const
 {
     return m_path;
 }
+
+std::size_t LineParser::line_number() const
+{
+    return m_line_number;
+}

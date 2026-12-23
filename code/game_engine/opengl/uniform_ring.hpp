@@ -25,8 +25,7 @@ public:
         , m_second_claim(second_binding)
     {
         // INFO each range's offset has to be a multiple of this, which the driver chooses: often 256, or 16.
-        auto alignment = 0;
-        graphics::opengl::Context::get_integer(graphics::opengl::context_state::uniform_buffer_offset_alignment, &alignment);
+        const auto alignment = graphics::opengl::Context::query(graphics::opengl::context_state::uniform_buffer_offset_alignment);
 
         const auto step = static_cast<std::size_t>(std::max(alignment, 1));
 
@@ -96,7 +95,7 @@ private:
     void make_buffer()
     {
         m_buffer.create();
-        m_buffer.allocate(static_cast<graphics::opengl::GLsizeptr>(FRAMES * m_slots_per_frame * m_stride), graphics::opengl::buffer_flags::dynamic);
+        m_buffer.allocate(static_cast<graphics::opengl::GLintptr>(FRAMES * m_slots_per_frame * m_stride), graphics::opengl::buffer_flags::dynamic);
     }
 
     void bind(const graphics::opengl::GLuint binding, const std::size_t offset, const std::size_t size) const

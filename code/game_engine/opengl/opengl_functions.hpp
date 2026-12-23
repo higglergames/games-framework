@@ -2,8 +2,7 @@
 
 #include "graphics/opengl/constants.hpp"
 
-// The callback the driver calls with each debug message (KHR_debug, core in OpenGL 4.3).
-using GLDEBUGPROC = void (APIENTRY*)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLsize length, const graphics::opengl::GLchar* message, const void* user_parameter);
+using GLDEBUGPROC = void (APIENTRY*)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLint length, const graphics::opengl::GLchar* message, const void* user_parameter);
 
 // The OpenGL functions the framework uses. Those above 1.1 come from the driver, and the OpenGL 1.1 ones from
 // opengl32.dll, which exports them itself. An OpenGL context must be current when this is created.
@@ -14,12 +13,13 @@ public:
 
     // OpenGL 1.1.
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
+    void   (APIENTRY *read_pixels)(graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLint width, graphics::opengl::GLint height, graphics::opengl::GLenum format, graphics::opengl::GLenum type, void* pixels);
 
     graphics::opengl::GLuint (APIENTRY *create_shader)(graphics::opengl::GLenum type);
-    void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLsize count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);
+    void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLint count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);
     void   (APIENTRY *compile_shader)(graphics::opengl::GLuint shader);
     void   (APIENTRY *get_shader_iv)(graphics::opengl::GLuint shader, graphics::opengl::GLenum name, graphics::opengl::GLint* parameters);
-    void   (APIENTRY *get_shader_info_log)(graphics::opengl::GLuint shader, graphics::opengl::GLsize size, graphics::opengl::GLsize* length, graphics::opengl::GLchar* log);
+    void   (APIENTRY *get_shader_info_log)(graphics::opengl::GLuint shader, graphics::opengl::GLint size, graphics::opengl::GLint* length, graphics::opengl::GLchar* log);
     void   (APIENTRY *delete_shader)(graphics::opengl::GLuint shader);
 
     graphics::opengl::GLuint (APIENTRY *create_program)();
@@ -27,30 +27,30 @@ public:
     void   (APIENTRY *detach_shader)(graphics::opengl::GLuint program, graphics::opengl::GLuint shader);
     void   (APIENTRY *link_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *get_program_iv)(graphics::opengl::GLuint program, graphics::opengl::GLenum name, graphics::opengl::GLint* parameters);
-    void   (APIENTRY *get_program_info_log)(graphics::opengl::GLuint program, graphics::opengl::GLsize size, graphics::opengl::GLsize* length, graphics::opengl::GLchar* log);
+    void   (APIENTRY *get_program_info_log)(graphics::opengl::GLuint program, graphics::opengl::GLint size, graphics::opengl::GLint* length, graphics::opengl::GLchar* log);
     void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *delete_program)(graphics::opengl::GLuint program);
 
-    void   (APIENTRY *create_samplers)(graphics::opengl::GLsize count, graphics::opengl::GLuint* samplers);
+    void   (APIENTRY *create_samplers)(graphics::opengl::GLint count, graphics::opengl::GLuint* samplers);
     void   (APIENTRY *sampler_parameter_i)(graphics::opengl::GLuint sampler, graphics::opengl::GLenum name, graphics::opengl::GLint value);
     void   (APIENTRY *bind_sampler)(graphics::opengl::GLuint unit, graphics::opengl::GLuint sampler);
-    void   (APIENTRY *delete_samplers)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* samplers);
+    void   (APIENTRY *delete_samplers)(graphics::opengl::GLint count, const graphics::opengl::GLuint* samplers);
 
-    void   (APIENTRY *create_renderbuffers)(graphics::opengl::GLsize count, graphics::opengl::GLuint* renderbuffers);
-    void   (APIENTRY *named_renderbuffer_storage_multisample)(graphics::opengl::GLuint renderbuffer, graphics::opengl::GLsize samples, graphics::opengl::GLenum internal_format, graphics::opengl::GLsize width, graphics::opengl::GLsize height);
-    void   (APIENTRY *delete_renderbuffers)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* renderbuffers);
+    void   (APIENTRY *create_renderbuffers)(graphics::opengl::GLint count, graphics::opengl::GLuint* renderbuffers);
+    void   (APIENTRY *named_renderbuffer_storage_multisample)(graphics::opengl::GLuint renderbuffer, graphics::opengl::GLint samples, graphics::opengl::GLenum internal_format, graphics::opengl::GLint width, graphics::opengl::GLint height);
+    void   (APIENTRY *delete_renderbuffers)(graphics::opengl::GLint count, const graphics::opengl::GLuint* renderbuffers);
 
-    void   (APIENTRY *create_framebuffers)(graphics::opengl::GLsize count, graphics::opengl::GLuint* framebuffers);
+    void   (APIENTRY *create_framebuffers)(graphics::opengl::GLint count, graphics::opengl::GLuint* framebuffers);
     void   (APIENTRY *named_framebuffer_texture)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum attachment, graphics::opengl::GLuint texture, graphics::opengl::GLint level);
     void   (APIENTRY *named_framebuffer_renderbuffer)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum attachment, graphics::opengl::GLenum renderbuffer_target, graphics::opengl::GLuint renderbuffer);
-    void   (APIENTRY *named_framebuffer_draw_buffers)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLsize count, const graphics::opengl::GLenum* buffers);
+    void   (APIENTRY *named_framebuffer_draw_buffers)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLint count, const graphics::opengl::GLenum* buffers);
     void   (APIENTRY *named_framebuffer_read_buffer)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum buffer);
     graphics::opengl::GLenum (APIENTRY *check_named_framebuffer_status)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum target);
     void   (APIENTRY *bind_framebuffer)(graphics::opengl::GLenum target, graphics::opengl::GLuint framebuffer);
     void   (APIENTRY *get_named_framebuffer_parameter_iv)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum name, graphics::opengl::GLint* value);
     void   (APIENTRY *blit_named_framebuffer)(graphics::opengl::GLuint read_framebuffer, graphics::opengl::GLuint draw_framebuffer, graphics::opengl::GLint source_x0, graphics::opengl::GLint source_y0, graphics::opengl::GLint source_x1, graphics::opengl::GLint source_y1, graphics::opengl::GLint target_x0, graphics::opengl::GLint target_y0, graphics::opengl::GLint target_x1, graphics::opengl::GLint target_y1, graphics::opengl::GLbitfield mask, graphics::opengl::GLenum filter);
-    void   (APIENTRY *delete_framebuffers)(graphics::opengl::GLsize count, const graphics::opengl::GLuint* framebuffers);
+    void   (APIENTRY *delete_framebuffers)(graphics::opengl::GLint count, const graphics::opengl::GLuint* framebuffers);
 
     void   (APIENTRY *debug_message_callback)(GLDEBUGPROC callback, const void* user_parameter);
-    void   (APIENTRY *debug_message_control)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLenum severity, graphics::opengl::GLsize count, const graphics::opengl::GLuint* ids, graphics::opengl::GLboolean enabled);
+    void   (APIENTRY *debug_message_control)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLenum severity, graphics::opengl::GLint count, const graphics::opengl::GLuint* ids, graphics::opengl::GLboolean enabled);
 };

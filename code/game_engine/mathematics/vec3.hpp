@@ -2,7 +2,6 @@
 
 namespace math
 {
-    // The operations are defined here, inline, so that loops using them don't pay for a call each.
     struct vec3
     {
         [[nodiscard]] constexpr vec3 operator+(const vec3& other) const

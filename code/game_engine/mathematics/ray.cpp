@@ -3,7 +3,7 @@
 namespace math
 {
     // Lines this close to parallel (the sine of the angle between them, squared) count as parallel.
-    constexpr float PARALLEL_EPSILON = 1e-8f;
+    constexpr auto PARALLEL_EPSILON = 1e-8f;
 
     vec3 ray::point_at(const float distance) const
     {
@@ -12,14 +12,14 @@ namespace math
 
     std::optional<float> ray::intersect_plane(const vec3& point, const vec3& normal) const
     {
-        const float facing = vec3::dot(direction, normal);
+        const auto facing = vec3::dot(direction, normal);
 
         if (std::abs(facing) < PARALLEL_EPSILON)
         {
             return std::nullopt;
         }
 
-        const float distance = vec3::dot(point - origin, normal) / facing;
+        const auto distance = vec3::dot(point - origin, normal) / facing;
 
         if (distance < 0.0f)
         {
@@ -27,6 +27,26 @@ namespace math
         }
 
         return distance;
+    }
+
+    std::optional<float> ray::closest_on_line(const vec3& line_origin, const vec3& line_direction) const
+    {
+        // The two closest points are where the line between them is at right angles to both lines. Solving
+        // that for both distances gives the formulas below.
+        const vec3 between = origin - line_origin;
+
+        const float ray_length_squared  = vec3::dot(direction, direction);
+        const float line_length_squared = vec3::dot(line_direction, line_direction);
+        const float alignment           = vec3::dot(direction, line_direction);
+
+        const float determinant = ray_length_squared * line_length_squared - alignment * alignment;
+
+        if (determinant <= PARALLEL_EPSILON * ray_length_squared * line_length_squared)
+        {
+            return std::nullopt;
+        }
+
+        return (ray_length_squared * vec3::dot(line_direction, between) - alignment * vec3::dot(direction, between)) / determinant;
     }
 
     std::optional<float> ray::intersect_triangle(const vec3& a, const vec3& b, const vec3& c) const
@@ -71,26 +91,6 @@ namespace math
         }
 
         return distance;
-    }
-
-    std::optional<float> ray::closest_on_line(const vec3& line_origin, const vec3& line_direction) const
-    {
-        // The two closest points are where the line between them is at right angles to both lines. Solving
-        // that for both distances gives the formulas below.
-        const vec3 between = origin - line_origin;
-
-        const float ray_length_squared  = vec3::dot(direction, direction);
-        const float line_length_squared = vec3::dot(line_direction, line_direction);
-        const float alignment           = vec3::dot(direction, line_direction);
-
-        const float determinant = ray_length_squared * line_length_squared - alignment * alignment;
-
-        if (determinant <= PARALLEL_EPSILON * ray_length_squared * line_length_squared)
-        {
-            return std::nullopt;
-        }
-
-        return (ray_length_squared * vec3::dot(line_direction, between) - alignment * vec3::dot(direction, between)) / determinant;
     }
 
     float ray::distance_to_segment(const vec3& start, const vec3& end) const

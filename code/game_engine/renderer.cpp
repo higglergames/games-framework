@@ -38,6 +38,19 @@ void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4
     draw(mesh, material, { .model = model, .normal_matrix = model.normal_matrix() });
 }
 
+void Renderer::draw(const draw_pass pass, const Model& model, const math::mat4& placement, const model_look& look)
+{
+    for (const Model::object& object : model.objects())
+    {
+        draw(pass, object, placement, look);
+    }
+}
+
+void Renderer::draw(const draw_pass pass, const Model::object& object, const math::mat4& placement, const model_look& look)
+{
+    draw_parts(pass, object.parts, placement, look);
+}
+
 void Renderer::draw_instanced(const Mesh& mesh, const material& material, const std::span<const instance> instances)
 {
     if (instances.empty())
@@ -52,14 +65,14 @@ void Renderer::draw_instanced(const Mesh& mesh, const material& material, const 
 
     mesh.vertex_array().bind();
 
-    graphics::opengl::Commands::draw_elements_instanced(graphics::opengl::command_primitive::triangles, 0, mesh.index_count(), static_cast<graphics::opengl::GLuint>(first), static_cast<graphics::opengl::GLsize>(instances.size()));
+    graphics::opengl::Commands::draw_elements_instanced(graphics::opengl::command_primitive::triangles, 0, mesh.index_count(), static_cast<graphics::opengl::GLuint>(first), static_cast<graphics::opengl::GLint>(instances.size()));
 }
 
 void Renderer::draw_solid(const Scene& scene)
 {
     for (const SceneObject& object : scene.objects())
     {
-        draw(object, false);
+        draw_parts(draw_pass::solid, object.parts(), object.transform(), { });
     }
 }
 
@@ -87,11 +100,11 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
 
     for (const SceneObject* object : see_through)
     {
-        draw(*object, true);
+        draw_parts(draw_pass::see_through, object->parts(), object->transform(), { });
     }
 }
 
-void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model)
+void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const math::rgb& color, const math::mat4& model)
 {
     m_draw_blocks.set({ .model = model }, { .diffuse = color, .opacity = 1.0f });
 
@@ -109,16 +122,18 @@ void Renderer::draw(const Mesh& mesh, const material& material, const model_bloc
     graphics::opengl::Commands::draw_elements(graphics::opengl::command_primitive::triangles, 0, mesh.index_count());
 }
 
-void Renderer::draw(const SceneObject& object, const bool see_through)
+void Renderer::draw_parts(const draw_pass pass, const std::deque<Model::part>& parts, const math::mat4& placement, const model_look& look)
 {
-    const math::mat4 transform = object.transform();
-    const model_block placement { .model = transform, .normal_matrix = transform.normal_matrix() };
+    const model_block block { .model = placement, .normal_matrix = placement.normal_matrix() };
 
-    for (const Model::part& part : object.parts())
+    for (const Model::part& part : parts)
     {
-        if (part.surface.is_see_through() == see_through)
+        const material surface = look.applied_to(part.surface);
+
+        // One faded out completely shows nothing.
+        if (surface.opacity > 0.0f && surface.is_see_through() == (pass == draw_pass::see_through))
         {
-            draw(part.mesh, part.surface, placement);
+            draw(part.mesh, surface, block);
         }
     }
 }

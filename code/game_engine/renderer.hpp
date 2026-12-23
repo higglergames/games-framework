@@ -4,15 +4,25 @@
 #include "directional_light.hpp"
 #include "material.hpp"
 #include "mesh.hpp"
+#include "model.hpp"
+#include "model_look.hpp"
 #include "scene.hpp"
 #include "shadow_map.hpp"
+#include "math/rgb.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
 #include "opengl/storage_ring.hpp"
 #include "opengl/uniform_buffer.hpp"
 #include "opengl/uniform_ring.hpp"
-#include "core/rgb.hpp"
-#include "graphics/opengl/commands.hpp"
+
+// Which parts of a model a draw covers: the solid ones, drawn first and into the shadow map, or the see-through ones,
+// drawn after them with a pipeline that blends and doesn't write depth.
+enum class draw_pass
+{
+    solid,
+    see_through
+};
 
 // Draws meshes lit by a directional light. The data reaches the shaders through uniform buffers, at the
 // Camera, Model, Light and Material binding points in ShaderBindings. Each draw's Model and Material blocks get a
@@ -51,6 +61,15 @@ public:
     // see-through material only shows through when the pipeline blends, and is best drawn after everything solid.
     void draw(const Mesh& mesh, const material& material, const math::mat4& model);
 
+    // Draws the parts of every object of the model that belong to the pass, with the look, placed in the world by
+    // placement, which can also scale it. The look decides the pass too: below an opacity of 1 every part is
+    // see-through. So call it in both passes with the same look, and each part is drawn once, or not at all at an
+    // opacity of 0. See-through models go farthest first.
+    void draw(draw_pass pass, const Model& model, const math::mat4& placement, const model_look& look);
+
+    // Draws one object of a model, the same way.
+    void draw(draw_pass pass, const Model::object& object, const math::mat4& placement, const model_look& look);
+
     // Draws the mesh once for each instance, in one call, with the given material, its opacity times each
     // instance's. The bound shader program reads the instances, as blinn_phong_instanced.vert does. Later
     // instances draw over earlier ones, so see-through ones go farthest first.
@@ -67,7 +86,7 @@ public:
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model);
+    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const math::rgb& color, const math::mat4& model);
 
 private:
     // These match the std140 uniform blocks in shaders/camera.glsl, model.glsl, light.glsl and material.glsl,
@@ -94,7 +113,7 @@ private:
         math::mat4 view_projection;
         math::vec3 direction            { };
         float      intensity            { };
-        core::rgb  color                { };
+        math::rgb  color                { };
         float      ambient              { };
         float      shadow_normal_offset { };
         float      shadow_bias          { };
@@ -103,9 +122,9 @@ private:
 
     struct material_block
     {
-        core::rgb diffuse   { };
+        math::rgb diffuse   { };
         float     shininess { };
-        core::rgb specular  { };
+        math::rgb specular  { };
         float     opacity   { };
     };
 
@@ -143,8 +162,8 @@ private:
     // Draws the mesh with the given material and placement, which the parts of one object share.
     void draw(const Mesh& mesh, const material& material, const model_block& placement);
 
-    // Draws the parts of the object that are see-through, or the ones that are solid.
-    void draw(const SceneObject& object, bool see_through);
+    // Draws the parts that belong to the pass with the look, all placed by placement.
+    void draw_parts(draw_pass pass, const std::deque<Model::part>& parts, const math::mat4& placement, const model_look& look);
 
     // The material block for a draw, as the shaders read it.
     [[nodiscard]] static material_block block_of(const material& material);

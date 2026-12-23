@@ -32,6 +32,11 @@ public:
     // Sets the OpenGL state to match these settings.
     void apply() const;
 
+    // For sprites, text and the splash screen, which go over everything, with their partly covered edge pixels blended
+    // into what is behind. Their shaders write sRGB themselves, so they blend in sRGB, as in an art tool: a 59% black
+    // shade over white is the 105 it was drawn as, not the 172 blending in linear color gives.
+    [[nodiscard]] static settings overlay_settings();
+
 private:
     settings m_settings;
 };

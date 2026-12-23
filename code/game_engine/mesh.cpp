@@ -4,7 +4,7 @@ constexpr graphics::opengl::GLuint POSITION_LOCATION = 0;
 constexpr graphics::opengl::GLuint   NORMAL_LOCATION = 1;
 
 Mesh::Mesh(const Geometry& geometry)
-    : m_index_count(static_cast<graphics::opengl::GLsize>(geometry.indices().size()))
+    : m_index_count(static_cast<graphics::opengl::GLint>(geometry.indices().size()))
 {
     m_vertex_array.create();
 
@@ -34,7 +34,7 @@ const graphics::opengl::VertexArray& Mesh::vertex_array() const
     return m_vertex_array;
 }
 
-graphics::opengl::GLsize Mesh::index_count() const
+graphics::opengl::GLint Mesh::index_count() const
 {
     return m_index_count;
 }
