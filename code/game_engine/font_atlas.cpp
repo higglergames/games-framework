@@ -174,7 +174,7 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
     , m_interface_scale(interface_scale)
     , m_serial(++last_serial)
     , m_loaded_from_cache(contents.from_cache)
-    , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
+    , m_sampler(opengl, { .filter = graphics::opengl::texture_sampler_filter::linear, .wrap = graphics::opengl::texture_sampler_wrap::clamp_to_edge })
 {
     if (!(interface_scale > 0.0f))
     {

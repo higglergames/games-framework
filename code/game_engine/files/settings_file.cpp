@@ -122,6 +122,13 @@ bool SettingsFile::get_bool(const std::string_view name, const bool fallback) co
     return fallback;
 }
 
+std::string SettingsFile::get_text(const std::string_view name, const std::string_view fallback) const
+{
+    const auto found = m_values.find(name);
+
+    return found != m_values.end() ? found->second : std::string { fallback };
+}
+
 void SettingsFile::set_bool(const std::string_view name, const bool value)
 {
     m_values.insert_or_assign(std::string { name }, value ? "true" : "false");
@@ -130,6 +137,16 @@ void SettingsFile::set_bool(const std::string_view name, const bool value)
 void SettingsFile::set_float(const std::string_view name, const float value)
 {
     m_values.insert_or_assign(std::string { name }, std::format("{}", value));
+}
+
+void SettingsFile::set_text(const std::string_view name, const std::string_view value)
+{
+    if (value.empty() || trim(value) != value || value.find_first_of("\n#") != std::string_view::npos)
+    {
+        throw std::invalid_argument(std::format("The setting {} can't be '{}': a text can't be empty, start or end with a space, or have a line break or a #", name, value));
+    }
+
+    m_values.insert_or_assign(std::string { name }, std::string { value });
 }
 
 bool SettingsFile::save() const

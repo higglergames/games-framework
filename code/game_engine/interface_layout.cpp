@@ -175,7 +175,9 @@ void InterfaceLayout::make_font(font_in_use& font) const
     // Made from the font's name as a path, not as text, so any character in it is kept.
     std::filesystem::path cache_name = font.path.stem();
 
-    cache_name += std::format("_{}px", font.size * m_settings.interface_scale);
+    // Without the interface scale, which follows a small window's size: the atlas made for a new scale replaces the one
+    // before, rather than leaving a file for every size the window has had.
+    cache_name += std::format("_{}px", font.size);
 
     // A file for each set of characters, so switching between languages doesn't make the atlases again each time.
     if (!font.characters.empty())

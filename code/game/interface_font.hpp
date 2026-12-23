@@ -5,7 +5,7 @@
 // The font the interface's text is drawn with, fonts/default.ttf beside the app, filled at the text's size on the
 // screen. The app still runs without one, so a fresh checkout works before a font is added.
 //
-// Its atlas is kept in the cache folder so later starts don't read the font again, one file for each size. It is
+// Its atlas is kept in the cache folder so later starts at the same interface scale don't read the font again. It is
 // made again in the same place when the interface scale changes, so pointers to it stay good, and the controls and
 // text layouts lay their text out again from it.
 class InterfaceFont

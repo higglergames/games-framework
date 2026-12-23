@@ -31,9 +31,9 @@ class SpriteAtlas
 public:
     struct settings
     {
-        // Linear blends neighbouring pixels, which keeps sprites smooth when they are turned or scaled. Nearest
+        // linear blends neighbouring pixels, which keeps sprites smooth when they are turned or scaled. nearest
         // keeps hard pixels, for pixel art.
-        TextureFilter filter { TextureFilter::Linear };
+        graphics::opengl::texture_sampler_filter filter { graphics::opengl::texture_sampler_filter::linear };
     };
 
     // TODO move this into a separate file

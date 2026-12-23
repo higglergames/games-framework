@@ -22,7 +22,8 @@ public:
         // Where the file's fonts are.
         std::filesystem::path fonts_directory;
 
-        // Where the fonts' atlases are kept, one for each font and size, so later starts don't make them again.
+        // Where the fonts' atlases are kept, one for each font, size and set of characters, so later starts
+        // don't make them again. Each is for the last interface scale it was used at.
         std::filesystem::path cache_directory;
 
         // As WindowInput::interface_scale() gives it.

@@ -10,7 +10,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     : m_settings(settings)
     , m_logo_opacity(0.0f, 1.0f, { .duration = settings.fade_in, .easing = settings.easing })
     , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
-    , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge })
+    , m_sampler(opengl, { .filter = graphics::opengl::texture_sampler_filter::linear, .wrap = graphics::opengl::texture_sampler_wrap::clamp_to_edge })
     , m_splash_buffer(ShaderBindings::SPLASH_BLOCK)
 {
     const PngFile file { BinaryFile { logo_path } };

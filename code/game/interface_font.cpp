@@ -45,7 +45,8 @@ void InterfaceFont::make(const float interface_scale)
     // Made from the font's name as a path, not as text, so any character in it is kept.
     std::filesystem::path cache_name = m_font_path.stem();
 
-    cache_name += std::format("_{}px.png", settings.pixel_size * interface_scale);
+    // Without the interface scale, so the atlas made for a new one replaces the one before.
+    cache_name += std::format("_{}px.png", settings.pixel_size);
 
     const std::filesystem::path cache_path = m_cache_directory / cache_name;
 

@@ -4,6 +4,7 @@
 // value, with # starting a comment.
 //
 //     # The player's settings
+//     language ro
 //     volume.master 0.8
 //     volume.music 0.35
 //     window.fullscreen true
@@ -23,9 +24,17 @@ public:
     // The setting's value, true or false, or fallback if it isn't set or is neither. 1 and 0 count too.
     [[nodiscard]] bool get_bool(std::string_view name, bool fallback) const;
 
+    // The setting's value as text, such as the code of the player's language, or fallback if it isn't set. The player can
+    // change the file, so it can be any text.
+    [[nodiscard]] std::string get_text(std::string_view name, std::string_view fallback) const;
+
     // Names are single words, such as volume.music.
     void set_float(std::string_view name, float value);
     void set_bool(std::string_view name, bool value);
+
+    // The text is a part of a line, in UTF-8, and can have spaces between its words. Throws if the file couldn't give the
+    // same text back: if it is empty, starts or ends with a space, or has a line break or a #, which starts a comment.
+    void set_text(std::string_view name, std::string_view value);
 
     // Writes the settings, in order of name, making the file's folders if needed. It writes another file first,
     // flushed to the disk, and then puts it in place, so a crash or power cut leaves the old settings or the new

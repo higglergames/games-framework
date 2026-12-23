@@ -214,7 +214,7 @@ SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const
     , m_width(contents.image.width())
     , m_height(contents.image.height())
     , m_loaded_from_cache(contents.from_cache)
-    , m_sampler(opengl, { .filter = settings.filter, .wrap = TextureWrap::ClampToEdge })
+    , m_sampler(opengl, { .filter = settings.filter, .wrap = graphics::opengl::texture_sampler_wrap::clamp_to_edge })
 {
     m_texture.create();
     m_texture.allocate({ .width = m_width, .height = m_height, .format = graphics::opengl::texture_format::srgb8_alpha8 });

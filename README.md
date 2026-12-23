@@ -132,6 +132,9 @@ where a language doesn't have it yet. An interface file names a text instead of 
 use, so the font file must have them. The files are described at the top of
 `code/game_engine/files/language_texts.hpp`.
 
+`platform::UserLanguage::code()` is the language Windows is in, such as `ro`, for the one a game starts in. Once the player
+chooses, `SettingsFile::set_text` keeps their choice.
+
 ### Modules
 
 | Module | Holds |

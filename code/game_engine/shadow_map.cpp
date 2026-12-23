@@ -4,7 +4,7 @@
 
 ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
     : m_framebuffer(opengl)
-    , m_sampler(opengl, { .filter = TextureFilter::Linear, .wrap = TextureWrap::ClampToEdge, .compare_depth = true })
+    , m_sampler(opengl, { .filter = graphics::opengl::texture_sampler_filter::linear, .wrap = graphics::opengl::texture_sampler_wrap::clamp_to_edge, .compare_depth = true })
 {
     m_depth.create();
     m_depth.allocate({ .width = settings.size, .height = settings.size, .format = graphics::opengl::texture_format::depth32f });

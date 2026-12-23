@@ -19,6 +19,9 @@ struct model_look
     // Multiplies the color, tint included: 0 is black, 1 leaves it as it is, and more is brighter.
     float brightness { 1.0f };
 
+    // Multiplies the highlight's color: 0 is matte, 1 leaves it as it is, and more is shinier.
+    float highlight { 1.0f };
+
     // Multiplies the surface's opacity, from 0 for nothing to 1 as it is.
     float opacity { 1.0f };
 };
