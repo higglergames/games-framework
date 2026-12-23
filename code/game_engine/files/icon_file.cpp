@@ -150,13 +150,13 @@ std::vector<std::uint8_t> IconFile::shrunk(const Image& picture, const int size)
             {
                 for (int x = std::max(0, static_cast<int>(std::floor(left))); x < std::min(picture.width(), static_cast<int>(std::ceil(right))); ++x)
                 {
-                    const std::size_t index  = (static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width()) + static_cast<std::size_t>(x)) * Image::BYTES_PER_PIXEL;
-                    const auto        pixel  = picture.pixels().subspan(index, Image::BYTES_PER_PIXEL);
-                    const float       weight = covered(x, left, right) * covered(y, top, bottom) * static_cast<float>(std::to_integer<int>(pixel[3])) / 255.0f;
+                    const std::size_t index  = static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width()) + static_cast<std::size_t>(x);
+                    const rgba8&      pixel  = picture.pixels()[index];
+                    const float       weight = covered(x, left, right) * covered(y, top, bottom) * static_cast<float>(pixel.a) / 255.0f;
 
-                    red   += linear[std::to_integer<std::size_t>(pixel[0])] * weight;
-                    green += linear[std::to_integer<std::size_t>(pixel[1])] * weight;
-                    blue  += linear[std::to_integer<std::size_t>(pixel[2])] * weight;
+                    red   += linear[pixel.r] * weight;
+                    green += linear[pixel.g] * weight;
+                    blue  += linear[pixel.b] * weight;
                     alpha += weight;
                 }
             }

@@ -46,7 +46,7 @@ public:
 
 private:
     // Draws the object's box as lines, turned and moved with the object.
-    void draw_box(Renderer& renderer, const SceneObject& object, const math::rgb& color) const;
+    void draw_box(Renderer& renderer, const SceneObject& object, const core::rgb& color) const;
 
     ShaderProgram m_unlit_program;
 

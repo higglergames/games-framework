@@ -7,6 +7,7 @@
 #include "controls/label.hpp"
 #include "controls/layout_group.hpp"
 #include "controls/slider.hpp"
+#include "core/colors.hpp"
 
 // The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
 // music and sound effect volumes, which change the Audio as they move, a fullscreen checkbox, and buttons to go
@@ -40,8 +41,8 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        math::rgb title_color { 1.0f, 0.85f, 0.3f };
-        math::rgb text_color  { 1.0f, 1.0f, 1.0f };
+        core::rgb title_color { 1.0f, 0.85f, 0.3f };
+        core::rgb text_color  { core::colors::white };
     };
 
     struct settings

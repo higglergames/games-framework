@@ -18,7 +18,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
 
     m_logo.create();
     m_logo.allocate({ .width = image.width(), .height = image.height(), .format = graphics::opengl::texture_format::srgb8_alpha8 });
-    m_logo.update(image.pixels());
+    m_logo.update(std::as_bytes(image.pixels()));
 
     // The splash draws without vertex buffers, but OpenGL still needs a vertex array bound to draw.
     m_vertex_array.create();
@@ -122,10 +122,10 @@ void SplashScreen::draw()
     m_vertex_array.bind();
 
     draw_quad({ 0.0f, 0.0f }, viewport, m_settings.background, opacity, false);
-    draw_quad(corner, corner + size, { 1.0f, 1.0f, 1.0f }, opacity * logo_opacity, true);
+    draw_quad(corner, corner + size, core::colors::white, opacity * logo_opacity, true);
 }
 
-void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const math::rgb& color, const float opacity, const bool textured)
+void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured)
 {
     // From pixels down from the top left corner to -1 to 1 with y going up.
     const auto x = [this](const float pixels) { return pixels / static_cast<float>(m_viewport_width) * 2.0f - 1.0f; };

@@ -3,10 +3,10 @@
 #include "interface_transform.hpp"
 #include "quad_batch.hpp"
 #include "text_layout.hpp"
+#include "core/rgb.hpp"
+#include "core/vec2.hpp"
 #include "mathematics/mat4.hpp"
 #include "opengl/uniform_buffer.hpp"
-#include "math/rgb.hpp"
-#include "core/vec2.hpp"
 
 // Draws text flat on the screen, placed in interface pixels (see Control), as one textured quad per glyph. Use it with the text
 // shaders, and a PipelineState with alpha blending, no depth test and no sRGB framebuffer, after the scene: the
@@ -41,7 +41,7 @@ public:
     // Adds the text with its top left corner at position, in interface pixels from the window's top left corner,
     // rounded to whole pixels of the window so the glyphs stay sharp. color is in linear color, like the lit shader's. The layout's
     // font must still be there at draw(). While the transform moves it, it isn't rounded, so it follows smoothly. Text added later is drawn over text added earlier.
-    void add(const TextLayout& layout, const core::vec2& position, const math::rgb& color);
+    void add(const TextLayout& layout, const core::vec2& position, const core::rgb& color);
 
     // Call it at the start of each frame, before the first draw().
     void begin_frame();
@@ -59,7 +59,7 @@ private:
         core::vec2 texture_coordinate { }; // TODO rename this to texcoords?
 
         // In linear color.
-        math::rgb color { };
+        core::rgb color { };
 
         // How much it covers what is behind it.
         float opacity { };

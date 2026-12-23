@@ -33,7 +33,7 @@ namespace
         }
 
         std::map<std::string, InterfaceFile::font, std::less<>>         fonts;
-        std::map<std::string, math::rgb, std::less<>>                   colors;
+        std::map<std::string, core::rgb, std::less<>>                   colors;
         std::map<std::string, InterfaceFile::button_style, std::less<>> button_styles;
         std::map<std::string, std::vector<control>, std::less<>>        screens;
 
@@ -120,8 +120,8 @@ namespace
             }
             else if (keyword == "color")
             {
-                math::rgb&       color  = define(colors, "color", line);
-                const math::vec3 values = take_vec3(line);
+                auto& color  = define(colors, "color", line);
+                const auto values = take_vec3(line);
 
                 if (std::min({ values.x, values.y, values.z }) < 0.0f || std::max({ values.x, values.y, values.z }) > 1.0f)
                 {
@@ -378,7 +378,7 @@ namespace
             return name;
         }
 
-        [[nodiscard]] math::rgb take_color(std::string_view& line) const
+        [[nodiscard]] core::rgb take_color(std::string_view& line) const
         {
             return colors.at(take_known(colors, "color", line));
         }
@@ -562,7 +562,7 @@ const std::map<std::string, InterfaceFile::font, std::less<>>& InterfaceFile::fo
     return m_fonts;
 }
 
-const std::map<std::string, math::rgb, std::less<>>& InterfaceFile::colors() const
+const std::map<std::string, core::rgb, std::less<>>& InterfaceFile::colors() const
 {
     return m_colors;
 }

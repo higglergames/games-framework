@@ -29,9 +29,6 @@ namespace
     // What sprite files end in, in small letters. Capitals count too, such as .PNG.
     constexpr std::string_view IMAGE_EXTENSION = ".png";
 
-    constexpr std::size_t RED   = 0;
-    constexpr std::size_t ALPHA = 3;
-
     // True if the file's name ends in IMAGE_EXTENSION, in small or capital letters, as Windows doesn't tell them
     // apart.
     [[nodiscard]] bool is_image_file(const std::filesystem::path& path)
@@ -44,60 +41,53 @@ namespace
         });
     }
 
-    // The image's pixels as bytes that can be changed.
-    [[nodiscard]] std::vector<std::uint8_t> to_bytes(const Image& image)
-    {
-        std::vector<std::uint8_t> bytes(image.pixels().size());
-
-        std::ranges::transform(image.pixels(), bytes.begin(), [](const std::byte value) { return std::to_integer<std::uint8_t>(value); });
-
-        return bytes;
-    }
-
     // Gives each fully transparent pixel next to a visible one the average color of its visible neighbours.
     // Smooth filtering blends a visible pixel's color with its transparent neighbours' colors too, which are
     // often black, and would leave a dark fringe around the image.
-    void bleed_colors(std::vector<std::uint8_t>& pixels, const int width, const int height)
+    void bleed_colors(std::vector<rgba8>& pixels, const int width, const int height)
     {
-        const std::vector<std::uint8_t> original = pixels;
+        const std::vector<rgba8> original = pixels;
 
-        const auto at = [width](const int x, const int y) { return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)) * Image::BYTES_PER_PIXEL; };
+        const auto at = [width](const int x, const int y) { return static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x); };
 
         for (int y = 0; y < height; ++y)
         {
             for (int x = 0; x < width; ++x)
             {
-                if (original[at(x, y) + ALPHA] != 0)
+                if (original[at(x, y)].a != 0)
                 {
                     continue;
                 }
 
-                std::array<int, 3> sum { };
-                int                visible { };
+                int red     { };
+                int green   { };
+                int blue    { };
+                int visible { };
 
                 for (int neighbour_y = std::max(y - 1, 0); neighbour_y <= std::min(y + 1, height - 1); ++neighbour_y)
                 {
                     for (int neighbour_x = std::max(x - 1, 0); neighbour_x <= std::min(x + 1, width - 1); ++neighbour_x)
                     {
-                        const std::size_t neighbour = at(neighbour_x, neighbour_y);
+                        const rgba8& neighbour = original[at(neighbour_x, neighbour_y)];
 
-                        if (original[neighbour + ALPHA] == 0)
+                        if (neighbour.a == 0)
                         {
                             continue;
                         }
 
-                        for (std::size_t channel = 0; channel < sum.size(); ++channel)
-                        {
-                            sum[channel] += original[neighbour + channel];
-                        }
+                        red   += neighbour.r;
+                        green += neighbour.g;
+                        blue  += neighbour.b;
 
                         ++visible;
                     }
                 }
 
-                for (std::size_t channel = 0; visible > 0 && channel < sum.size(); ++channel)
+                if (visible > 0)
                 {
-                    pixels[at(x, y) + channel] = static_cast<std::uint8_t>((sum[channel] + visible / 2) / visible);
+                    const auto average = [visible](const int sum) { return static_cast<std::uint8_t>((sum + visible / 2) / visible); };
+
+                    pixels[at(x, y)] = { average(red), average(green), average(blue), 0 };
                 }
             }
         }
@@ -218,7 +208,7 @@ SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const
 {
     m_texture.create();
     m_texture.allocate({ .width = m_width, .height = m_height, .format = graphics::opengl::texture_format::srgb8_alpha8 });
-    m_texture.update(contents.image.pixels());
+    m_texture.update(std::as_bytes(contents.image.pixels()));
 
     // The rows are uploaded from the top, so the texture's v goes down the image like y does.
     const float texture_width  = static_cast<float>(m_width);
@@ -353,7 +343,7 @@ std::string SpriteAtlas::picture_fingerprint(const Image& image)
 {
     Fingerprint fingerprint;
 
-    fingerprint.add(image.pixels());
+    fingerprint.add(std::as_bytes(image.pixels()));
 
     return fingerprint.to_string();
 }
@@ -546,32 +536,29 @@ SpriteAtlas::contents SpriteAtlas::pack(const std::span<const source> sources)
 
     const auto& [width, height, placements] = *packing;
 
-    std::vector<std::byte> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * Image::BYTES_PER_PIXEL);
-    std::vector<sprite>    sprites;
+    std::vector<rgba8> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    std::vector<sprite>      sprites;
 
     for (std::size_t index = 0; index < images.size(); ++index)
     {
         const Image& image = images[index];
 
-        std::vector<std::uint8_t> source = to_bytes(image);
+        std::vector<rgba8> source { std::from_range, image.pixels() };
 
         bleed_colors(source, image.width(), image.height());
 
         // The image inside its padding, whose pixels repeat the nearest edge pixel.
-        const int left = placements[index].x + PADDING;
-        const int top  = placements[index].y + PADDING;
+        const auto left = placements[index].x + PADDING;
+        const auto top  = placements[index].y + PADDING;
 
-        for (int y = -PADDING; y < image.height() + PADDING; ++y)
+        for (auto y = -PADDING; y < image.height() + PADDING; ++y)
         {
-            for (int x = -PADDING; x < image.width() + PADDING; ++x)
+            for (auto x = -PADDING; x < image.width() + PADDING; ++x)
             {
-                const std::size_t from = (static_cast<std::size_t>(std::clamp(y, 0, image.height() - 1)) * static_cast<std::size_t>(image.width()) + static_cast<std::size_t>(std::clamp(x, 0, image.width() - 1))) * Image::BYTES_PER_PIXEL;
-                const std::size_t to   = (static_cast<std::size_t>(top + y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(left + x)) * Image::BYTES_PER_PIXEL;
+                const std::size_t from = static_cast<std::size_t>(std::clamp(y, 0, image.height() - 1)) * static_cast<std::size_t>(image.width()) + static_cast<std::size_t>(std::clamp(x, 0, image.width() - 1));
+                const std::size_t to   = static_cast<std::size_t>(top + y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(left + x);
 
-                for (std::size_t channel = RED; channel <= ALPHA; ++channel)
-                {
-                    pixels[to + channel] = static_cast<std::byte>(source[from + channel]);
-                }
+                pixels[to] = source[from];
             }
         }
 

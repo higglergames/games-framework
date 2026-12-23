@@ -36,7 +36,7 @@ const interface_transform& TextRenderer::transform() const
     return m_transform;
 }
 
-void TextRenderer::add(const TextLayout& layout, const core::vec2& position, const math::rgb& color)
+void TextRenderer::add(const TextLayout& layout, const core::vec2& position, const core::rgb& color)
 {
     if (layout.quads().empty())
     {

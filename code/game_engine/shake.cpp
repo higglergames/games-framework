@@ -29,7 +29,7 @@ float Shake::offset() const
         return 0.0f;
     }
 
-    const float left = 1.0f - m_elapsed / m_settings.duration;
+    const auto left = 1.0f - m_elapsed / m_settings.duration;
 
     return std::sin(m_elapsed.count() * m_settings.speed * 2.0f * math::pi) * m_settings.distance * left;
 }

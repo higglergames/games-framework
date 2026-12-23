@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "math/rgb.hpp"
+#include "core/colors.hpp"
 
 // A control to type a line of text in. Clicking it gives it the keyboard (focus), with a blinking caret where
 // typing goes; clicking elsewhere or Escape takes the keyboard away again.
@@ -40,8 +40,8 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        math::rgb text_color        { 1.0f, 1.0f, 1.0f };
-        math::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
+        core::rgb text_color        { core::colors::white };
+        core::rgb placeholder_color { 0.3f, 0.33f, 0.4f };
 
         // The space between the text and the field's edges, across and down, in pixels.
         core::vec2 padding { 10.0f, 6.0f };

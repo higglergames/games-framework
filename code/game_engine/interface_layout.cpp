@@ -38,7 +38,7 @@ namespace
         return first == second || (is_group(first) && is_group(second));
     }
 
-    [[nodiscard]] bool same(const math::rgb& first, const math::rgb& second)
+    [[nodiscard]] bool same(const core::rgb& first, const core::rgb& second)
     {
         return first.r == second.r && first.g == second.g && first.b == second.b;
     }
@@ -150,7 +150,7 @@ const FontAtlas& InterfaceLayout::font(const std::string_view name) const
     return *found(m_fonts, "font", name).atlas;
 }
 
-const math::rgb& InterfaceLayout::color(const std::string_view name) const
+const core::rgb& InterfaceLayout::color(const std::string_view name) const
 {
     return found(m_colors, "color", name);
 }

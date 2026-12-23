@@ -1,9 +1,9 @@
 #include "png_file.hpp"
 
 #include "big_endian_reader.hpp"
+#include "rgba8.hpp"
 #include "utf8.hpp"
 #include "zlib.hpp"
-#include "core/rgba8.hpp"
 #include "platforms/file_replacer.hpp"
 
 namespace
@@ -504,7 +504,7 @@ namespace
         // Undoes each row's filter and turns its samples into RGBA, one pass at a time for interlaced images.
         void decode_pixels(const std::vector<std::byte>& data)
         {
-            m_pixels.resize(std::size_t { m_width } * m_height * Image::BYTES_PER_PIXEL);
+            m_pixels.resize(std::size_t { m_width } * m_height);
 
             const std::size_t bits_per_pixel = std::size_t { m_channels } * m_bit_depth;
 
@@ -555,7 +555,7 @@ namespace
                         const std::size_t x = current.x + std::size_t { column } * current.x_step;
                         const std::size_t y = current.y + std::size_t { row_index } * current.y_step;
 
-                        write_pixel(row, column, (y * m_width + x) * Image::BYTES_PER_PIXEL);
+                        write_pixel(row, column, m_pixels[y * m_width + x]);
                     }
 
                     std::swap(previous, row);
@@ -594,12 +594,10 @@ namespace
             return static_cast<std::uint8_t>(value * 255u / ((1u << m_bit_depth) - 1));
         }
 
-        // Turns the pixel at column of an unfiltered row into RGBA at offset in the image.
-        void write_pixel(const std::vector<std::uint8_t>& row, const std::size_t column, const std::size_t offset)
+        // Turns the pixel at column of an unfiltered row into the image's pixel.
+        void write_pixel(const std::vector<std::uint8_t>& row, const std::size_t column, rgba8& pixel) const
         {
             const std::size_t first = column * m_channels;
-
-            core::rgba8 pixel { };
 
             switch (m_color)
             {
@@ -645,11 +643,6 @@ namespace
                     pixel = { to_8_bits(sample(row, first)), to_8_bits(sample(row, first + 1)), to_8_bits(sample(row, first + 2)), to_8_bits(sample(row, first + 3)) };
                     break;
             }
-
-            m_pixels[offset]     = std::byte { pixel.r };
-            m_pixels[offset + 1] = std::byte { pixel.g };
-            m_pixels[offset + 2] = std::byte { pixel.b };
-            m_pixels[offset + 3] = std::byte { pixel.a };
         }
 
         // A chunk type's 4 letters, for messages.
@@ -676,13 +669,13 @@ namespace
         bool          m_interlaced { };
 
         // RGBA for each palette entry, with alpha from the tRNS chunk.
-        std::vector<core::rgba8> m_palette;
+        std::vector<rgba8> m_palette;
 
         // The gray level or RGB color at the image's bit depth that the tRNS chunk makes transparent.
         std::optional<std::array<std::uint16_t, 3>> m_transparent_color;
 
         std::vector<std::byte>     m_compressed;
-        std::vector<std::byte>     m_pixels;
+        std::vector<rgba8>         m_pixels;
         std::vector<PngFile::text> m_texts;
 
         // How much more the compressed texts may decompress to.
@@ -779,7 +772,10 @@ namespace
         // differences repeat more, so they compress better.
         [[nodiscard]] static std::vector<std::byte> filtered_rows(const Image& image)
         {
-            const std::size_t row_bytes = static_cast<std::size_t>(image.width()) * Image::BYTES_PER_PIXEL;
+            constexpr std::size_t BYTES_PER_PIXEL = sizeof(rgba8);
+
+            const std::span<const std::byte> pixels    = std::as_bytes(image.pixels());
+            const std::size_t                row_bytes = static_cast<std::size_t>(image.width()) * BYTES_PER_PIXEL;
 
             // Each row is a filter byte followed by the row's bytes.
             std::vector<std::byte> filtered;
@@ -792,7 +788,7 @@ namespace
 
             for (int row_index = 0; row_index < image.height(); ++row_index)
             {
-                const std::span<const std::byte> source = image.pixels().subspan(static_cast<std::size_t>(row_index) * row_bytes, row_bytes);
+                const std::span<const std::byte> source = pixels.subspan(static_cast<std::size_t>(row_index) * row_bytes, row_bytes);
 
                 std::ranges::transform(source, row.begin(), [](const std::byte value) { return std::to_integer<std::uint8_t>(value); });
 
@@ -805,8 +801,8 @@ namespace
 
                     for (std::size_t index = 0; index < row_bytes; ++index)
                     {
-                        const std::uint8_t left       = index >= Image::BYTES_PER_PIXEL ? row[index - Image::BYTES_PER_PIXEL] : 0;
-                        const std::uint8_t above_left = index >= Image::BYTES_PER_PIXEL ? previous[index - Image::BYTES_PER_PIXEL] : 0;
+                        const std::uint8_t left       = index >= BYTES_PER_PIXEL ? row[index - BYTES_PER_PIXEL] : 0;
+                        const std::uint8_t above_left = index >= BYTES_PER_PIXEL ? previous[index - BYTES_PER_PIXEL] : 0;
 
                         candidate[index] = static_cast<std::uint8_t>(row[index] - prediction(filter, left, previous[index], above_left));
                         score           += static_cast<std::uint64_t>(std::abs(static_cast<std::int8_t>(candidate[index])));

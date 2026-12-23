@@ -8,7 +8,7 @@
 #include "model_look.hpp"
 #include "scene.hpp"
 #include "shadow_map.hpp"
-#include "math/rgb.hpp"
+#include "core/rgb.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/vec3.hpp"
@@ -86,7 +86,7 @@ public:
 
     // Draws the mesh's indices as primitives of one color, for the unlit shader, which takes the color from the
     // Material block's diffuse.
-    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const math::rgb& color, const math::mat4& model);
+    void draw_unlit(const Mesh& mesh, graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model);
 
 private:
     // These match the std140 uniform blocks in shaders/camera.glsl, model.glsl, light.glsl and material.glsl,
@@ -113,7 +113,7 @@ private:
         math::mat4 view_projection;
         math::vec3 direction            { };
         float      intensity            { };
-        math::rgb  color                { };
+        core::rgb  color                { };
         float      ambient              { };
         float      shadow_normal_offset { };
         float      shadow_bias          { };
@@ -122,9 +122,9 @@ private:
 
     struct material_block
     {
-        math::rgb diffuse   { };
+        core::rgb diffuse   { };
         float     shininess { };
-        math::rgb specular  { };
+        core::rgb specular  { };
         float     opacity   { };
     };
 

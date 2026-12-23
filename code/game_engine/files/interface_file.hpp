@@ -1,11 +1,10 @@
 #pragma once
 
 #include "language_texts.hpp"
-#include "line_parser.hpp"
 #include "text_file.hpp"
 #include "text_layout.hpp"
 #include "controls/layout_group.hpp"
-#include "math/rgb.hpp"
+#include "core/colors.hpp"
 #include "core/vec2.hpp"
 
 // How a game's interface looks, read from a text file: its fonts, colors, button styles and screens of controls.
@@ -65,7 +64,7 @@ public:
         // The font's name, or empty for none.
         std::string font;
 
-        math::rgb   color   { 1.0f, 1.0f, 1.0f };
+        core::rgb   color   { core::colors::white };
         core::vec2  padding { 16.0f, 8.0f };
         float       border  { 8.0f };
         std::size_t line    { };
@@ -96,7 +95,7 @@ public:
         // set_texts.
         std::string text_name;
 
-        math::rgb  color       { 1.0f, 1.0f, 1.0f };
+        core::rgb  color       { core::colors::white };
         core::vec2 text_centre { 0.5f, 0.5f };
 
         text_alignment text_align { text_alignment::left };
@@ -134,7 +133,7 @@ public:
 
     // By name.
     [[nodiscard]] const std::map<std::string, font, std::less<>>&                 fonts() const;
-    [[nodiscard]] const std::map<std::string, math::rgb, std::less<>>&            colors() const;
+    [[nodiscard]] const std::map<std::string, core::rgb, std::less<>>&            colors() const;
     [[nodiscard]] const std::map<std::string, button_style, std::less<>>&         button_styles() const;
     [[nodiscard]] const std::map<std::string, std::vector<control>, std::less<>>& screens() const;
 
@@ -145,7 +144,7 @@ private:
     std::filesystem::path m_path;
 
     std::map<std::string, font, std::less<>>                 m_fonts;
-    std::map<std::string, math::rgb, std::less<>>            m_colors;
+    std::map<std::string, core::rgb, std::less<>>            m_colors;
     std::map<std::string, button_style, std::less<>>         m_button_styles;
     std::map<std::string, std::vector<control>, std::less<>> m_screens;
 };

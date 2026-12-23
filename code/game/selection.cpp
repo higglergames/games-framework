@@ -2,14 +2,8 @@
 
 #include "logger.hpp"
 
+#include "core/colors.hpp"
 #include "graphics/opengl/commands.hpp"
-
-namespace
-{
-    // Yellow and white, in linear color.
-    constexpr math::rgb HOVERED_COLOR  { 1.0f, 0.75f, 0.0f };
-    constexpr math::rgb SELECTED_COLOR { 1.0f, 1.0f, 1.0f };
-}
 
 Selection::Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory)
     : m_unlit_program(opengl, shaders_directory / "unlit.vert", shaders_directory / "unlit.frag")
@@ -107,12 +101,12 @@ void Selection::draw(Renderer& renderer, const Camera& camera) const
 
     if (m_selected != nullptr)
     {
-        draw_box(renderer, *m_selected, SELECTED_COLOR);
+        draw_box(renderer, *m_selected, core::colors::white);
     }
 
     if (m_hovered && m_hovered->object != m_selected)
     {
-        draw_box(renderer, *m_hovered->object, HOVERED_COLOR);
+        draw_box(renderer, *m_hovered->object, core::colors::highlight);
     }
 
     if (m_selected != nullptr)
@@ -124,7 +118,7 @@ void Selection::draw(Renderer& renderer, const Camera& camera) const
     }
 }
 
-void Selection::draw_box(Renderer& renderer, const SceneObject& object, const math::rgb& color) const
+void Selection::draw_box(Renderer& renderer, const SceneObject& object, const core::rgb& color) const
 {
     // The edges are stretched to the box's size and moved to its smallest corner, in the model's space.
     const math::aabb& bounds = object.bounds();

@@ -66,7 +66,7 @@ void Picture::set_text(const std::string_view text)
     }
 }
 
-void Picture::set_text_color(const math::rgb& color)
+void Picture::set_text_color(const core::rgb& color)
 {
     m_style.text_color = color;
 }

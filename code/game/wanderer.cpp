@@ -1,5 +1,6 @@
 #include "wanderer.hpp"
 
+#include "core/colors.hpp"
 #include "math/constants.hpp"
 
 namespace
@@ -356,12 +357,12 @@ Model Wanderer::model()
 {
     // A warm orange, and nearly black, in linear color.
     const material body_surface { .diffuse = { 0.9f, 0.3f, 0.05f }, .specular = { 0.4f, 0.4f, 0.4f }, .shininess = 24.0f };
-    const material eye_surface  { .diffuse = { 0.02f, 0.02f, 0.02f }, .specular = { 1.0f, 1.0f, 1.0f }, .shininess = 64.0f };
+    const material eye_surface  { .diffuse = { 0.02f, 0.02f, 0.02f }, .specular = core::colors::white, .shininess = 64.0f };
 
-    const Geometry sphere = Geometry::sphere(32, 16);
-    const Geometry eye    = Geometry::sphere(16, 8);
+    const auto sphere = Geometry::sphere(32, 16);
+    const auto eye    = Geometry::sphere(16, 8);
 
-    constexpr float radius = BODY_DIAMETER / 2.0f;
+    constexpr auto radius = BODY_DIAMETER / 2.0f;
 
     // The eyes sit on the front of the body, towards +z, a little apart and above its middle.
     const std::array<Model::made_part, 3> parts

@@ -22,8 +22,6 @@ public:
 
     TextureSampler(const OpenGLFunctions& opengl, const settings& settings);
 
-    // Makes the shaders read whatever texture is bound to this unit with this sampler, in place of the
-    // texture's own settings.
     void bind(graphics::opengl::GLuint unit) const;
 
 private:

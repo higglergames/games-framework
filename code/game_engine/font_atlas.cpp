@@ -355,9 +355,9 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
     // The coverage was saved as gray, so any of the color channels holds it.
     loaded.pixels.reserve(static_cast<std::size_t>(image.width()) * static_cast<std::size_t>(image.height()));
 
-    for (std::size_t index = 0; index < image.pixels().size(); index += Image::BYTES_PER_PIXEL)
+    for (const auto& pixel : image.pixels())
     {
-        loaded.pixels.push_back(image.pixels()[index]);
+        loaded.pixels.push_back(std::byte { pixel.r });
     }
 
     return loaded;
@@ -366,13 +366,15 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 void FontAtlas::save(const contents& contents, const std::filesystem::path& cache_path, const std::string_view font_fingerprint, const float pixel_size)
 {
     // The coverage as opaque gray, so image viewers show white glyphs on black.
-    std::vector<std::byte> pixels;
+    std::vector<rgba8> pixels;
 
-    pixels.reserve(contents.pixels.size() * Image::BYTES_PER_PIXEL);
+    pixels.reserve(contents.pixels.size());
 
-    for (const std::byte coverage : contents.pixels)
+    for (const auto coverage : contents.pixels)
     {
-        pixels.insert(pixels.end(), { coverage, coverage, coverage, std::byte { 255 } });
+        const auto level = std::to_integer<std::uint8_t>(coverage);
+
+        pixels.push_back({ level, level, level, 255 });
     }
 
     std::string text = std::format("version {}\nfont {}\npixel_size {}\nascent {}\nline_height {}\n", CACHE_VERSION, font_fingerprint, pixel_size, contents.ascent, contents.line_height);

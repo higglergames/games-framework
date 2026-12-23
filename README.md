@@ -30,18 +30,19 @@ cmake --build --preset release
 The executable is `build/code/Debug/games_framework.exe` or `build/code/Release/games_framework.exe`. Each build
 copies the shaders, models, fonts, sprites, sounds, splash screen and cinematics next to it, so it runs from there.
 
-## Testing
+## Testing a game
 
-After a build, run its tests:
+The framework has no tests of its own, but a game can make a program of its tests, which `ctest` runs. It calls
+`enable_testing()` in its root `CMakeLists.txt`, before it adds the folder of its tests, whose `CMakeLists.txt` is:
 
+```cmake
+include(${PROJECT_SOURCE_DIR}/code/game_engine/testing/test_executable.cmake)
+
+add_test_executable(${PROJECT_NAME}_tests main.cpp board_tests.cpp ${PROJECT_SOURCE_DIR}/code/game/board.cpp)
 ```
-ctest --preset debug
-ctest --preset release
-```
 
-They are in `tests`, one file for each part tested. A game makes its own test program the same way: `enable_testing()`
-in its root `CMakeLists.txt`, then `add_test_executable()` with its tests and the `code/game` sources they need, as in
-`tests/CMakeLists.txt`. The checks are in `code/game_engine/testing/test_suite.hpp`.
+The sources are the tests, with a `main()` that runs a `TestSuite`, and the `.cpp` files they need. The checks are in
+`code/game_engine/testing/test_suite.hpp`.
 
 ## Running
 
@@ -88,7 +89,6 @@ repository's copy and to the one next to the executable, so the next `--showcase
 | `code/game_engine` | The engine: windows and input, OpenGL wrappers, rendering, shadows, sprites and text, the interface controls, particles, audio, file formats and the camera |
 | `code/game` | The demo itself: `Demo`, the scene, the wandering character, choosing and moving objects, the options menu and the showcase |
 | `code/main.cpp` | Runs the demo in an `Application` |
-| `tests` | The tests, a program of their own that `ctest` runs |
 | `modules` | Libraries of their own, each a git submodule (see below) |
 | `shaders`, `models`, `fonts`, `sprites`, `sounds`, `splash`, `cinematics` | The data the demo loads at run time |
 

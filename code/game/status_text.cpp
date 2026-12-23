@@ -1,13 +1,11 @@
 #include "status_text.hpp"
 
+#include "core/colors.hpp"
+
 namespace
 {
     // How long frames are counted for at a time.
     constexpr std::chrono::duration<float> FRAME_RATE_PERIOD { 0.5f };
-
-    // In linear color.
-    constexpr math::rgb TEXT_COLOR   { 1.0f, 1.0f, 1.0f };
-    constexpr math::rgb SHADOW_COLOR { 0.0f, 0.0f, 0.0f };
 
     constexpr core::vec2 STATUS_POSITION { 16.0f, 12.0f };
     constexpr core::vec2 SHADOW_OFFSET   { 1.0f, 1.0f };
@@ -78,6 +76,6 @@ void StatusText::add_label(TextRenderer& renderer, const std::string_view text, 
 
 void StatusText::add_with_shadow(TextRenderer& renderer, const TextLayout& layout, const core::vec2& position)
 {
-    renderer.add(layout, position + SHADOW_OFFSET, SHADOW_COLOR);
-    renderer.add(layout, position, TEXT_COLOR);
+    renderer.add(layout, position + SHADOW_OFFSET, core::colors::black);
+    renderer.add(layout, position, core::colors::white);
 }

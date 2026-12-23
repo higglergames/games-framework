@@ -147,25 +147,23 @@ Image Framebuffer::read_window(const OpenGLFunctions& opengl, const graphics::op
 {
     bind_window(opengl, width, height);
 
-    const std::size_t row_size = static_cast<std::size_t>(width) * Image::BYTES_PER_PIXEL;
-
-    std::vector<std::byte> read(row_size * static_cast<std::size_t>(height));
+    std::vector<rgba8> read(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
 
     opengl.read_pixels(0, 0, width, height, graphics::opengl::GL_RGBA, graphics::opengl::GL_UNSIGNED_BYTE, read.data());
 
     // OpenGL's rows go from the bottom up, and an image's from the top down.
-    std::vector<std::byte> pixels;
+    std::vector<rgba8> pixels;
     pixels.reserve(read.size());
 
-    for (const auto row : read | std::views::chunk(row_size) | std::views::reverse)
+    for (const auto row : read | std::views::chunk(width) | std::views::reverse)
     {
         pixels.append_range(row);
     }
 
     // The window's alpha is whatever was drawn last, and doesn't show.
-    for (std::size_t alpha = Image::BYTES_PER_PIXEL - 1; alpha < pixels.size(); alpha += Image::BYTES_PER_PIXEL)
+    for (auto& pixel : pixels)
     {
-        pixels[alpha] = std::byte { 255 };
+        pixel.a = 255;
     }
 
     return Image { width, height, std::move(pixels) };

@@ -48,7 +48,7 @@ public:
     // The file's font or color with the name, for what the game draws or changes itself, such as a banner's text. The
     // font stays in the same place when the scale changes. They throw if there is none.
     [[nodiscard]] const FontAtlas& font(std::string_view name) const;
-    [[nodiscard]] const math::rgb& color(std::string_view name) const;
+    [[nodiscard]] const core::rgb& color(std::string_view name) const;
 
     // Changes the interface to the file as it is now, such as when a FileWatcher sees it saved. The controls the game has
     // found stay the same objects, with their actions and looks, and so do those it added itself: only what the file says
@@ -124,7 +124,7 @@ private:
     // The file as last read, to know what changes in it.
     InterfaceFile m_file;
 
-    std::map<std::string, math::rgb, std::less<>>     m_colors;
+    std::map<std::string, core::rgb, std::less<>>     m_colors;
     std::map<std::string, Button::style, std::less<>> m_button_styles;
 
     // Maps, whose fonts and screens never move, and the fonts before the controls that use them.

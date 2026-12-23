@@ -104,7 +104,7 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
     }
 }
 
-void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const math::rgb& color, const math::mat4& model)
+void Renderer::draw_unlit(const Mesh& mesh, const graphics::opengl::command_primitive primitive, const core::rgb& color, const math::mat4& model)
 {
     m_draw_blocks.set({ .model = model }, { .diffuse = color, .opacity = 1.0f });
 
