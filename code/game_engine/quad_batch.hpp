@@ -38,9 +38,9 @@ public:
     {
         m_vertex_array.create();
 
-        for (const graphics::opengl::vertex_array_attribute& attribute : attributes)
+        for (const auto& attribute : attributes)
         {
-            m_vertex_array.set_attribute(attribute);
+            m_vertex_array.add_attribute(attribute);
         }
 
         reserve(std::max(capacity, std::size_t { 1 }));

@@ -1,10 +1,9 @@
 #include "orbit_camera_controller.hpp"
 
 #include "math/constants.hpp"
+#include "math/directions.hpp"
 
 #include "mathematics/view_axes.hpp"
-
-constexpr core::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
 // Keeps the camera just short of straight above or below the target, where the view would flip.
 constexpr auto MAXIMUM_PITCH = math::pi / 2.0f - 0.01f;
@@ -44,7 +43,7 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
             // The scene follows the mouse, so the target moves the other way along the camera's right axis.
             // The screen's y grows downwards, so moving the mouse down moves the target up. The axes come from
             // this controller's own view, which the camera only gets at the end of the update.
-            const auto [forward, right, up] = math::view_axes::looking(offset() * -1.0f, WORLD_UP);
+            const auto [forward, right, up] = math::view_axes::looking(offset() * -1.0f, math::directions::up);
 
             const auto pan_scale = m_settings.pan_speed * m_distance;
 

@@ -3,12 +3,13 @@
 #include "logger.hpp"
 #include "utf8.hpp"
 #include "graphics/opengl/commands.hpp"
+#include "math/directions.hpp"
 #include "opengl/framebuffer.hpp"
 #include "opengl/shader_bindings.hpp"
 
 namespace
 {
-    constexpr math::plane GROUND { .normal = { 0.0f, 1.0f, 0.0f }, .distance = 0.0f };
+    constexpr math::plane GROUND { .normal = math::directions::up, .distance = 0.0f };
 
     // The snowflakes' shape and surface.
     [[nodiscard]] Model make_snowflake()

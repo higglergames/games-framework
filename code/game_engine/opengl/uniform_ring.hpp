@@ -100,7 +100,7 @@ private:
 
     void bind(const graphics::opengl::GLuint binding, const std::size_t offset, const std::size_t size) const
     {
-        m_buffer.bind_range(graphics::opengl::buffer_target::uniform, binding, offset, size);
+        m_buffer.bind(graphics::opengl::buffer_target::uniform, binding, offset, size);
     }
 
     // Claimed before the buffer is made and freed after it is deleted.

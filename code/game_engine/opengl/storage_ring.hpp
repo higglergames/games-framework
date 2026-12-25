@@ -55,7 +55,7 @@ public:
         const auto first = m_frame * m_per_frame + m_used;
 
         m_buffer.upload(std::as_bytes(elements), static_cast<graphics::opengl::GLintptr>(first * sizeof(Element)));
-        m_buffer.bind_range(graphics::opengl::buffer_target::storage, m_binding, 0, static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)));
+        m_buffer.bind(graphics::opengl::buffer_target::storage, m_binding, 0, static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)));
 
         m_used += elements.size();
 

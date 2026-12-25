@@ -3,14 +3,13 @@
 #include "line_parser.hpp"
 #include "utf8.hpp"
 
+#include "math/directions.hpp"
+
 namespace
 {
     // The smoothing key of a flat face, which shares its normals with no other face: this bit, with the face's
     // number. A smoothing group's key is its number, so the two never meet.
     constexpr std::uint64_t FLAT_FACE = std::uint64_t { 1 } << 63;
-
-    // Where a normal that can't be worked out points, on a corner whose faces all have no area.
-    constexpr core::vec3 FALLBACK_NORMAL { 0.0f, 1.0f, 0.0f };
 
     // A corner as the file gives it: its position's index, its normal's index plus 1, or 0 if it has none, and,
     // when it has none, the smoothing key of its face, which says which faces its normal is averaged over.
@@ -137,7 +136,7 @@ namespace
 
         // Gives each vertex without a normal the average of the normals around its position, from the sums
         // add_missing_normals made for every part of the object. Where they cancel out, one face's normal, and
-        // where every face has no area, FALLBACK_NORMAL, so no normal is zero, which would light it black.
+        // where every face has no area, up, so no normal is zero, which would light it black.
         [[nodiscard]] ObjFile::part build(const normal_sums& sums)
         {
             for (std::size_t index = 0; index < m_vertices.size(); ++index)
@@ -162,7 +161,7 @@ namespace
                 }
                 else
                 {
-                    m_vertices[index].normal = FALLBACK_NORMAL;
+                    m_vertices[index].normal = math::directions::up;
                 }
             }
 

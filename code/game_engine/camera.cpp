@@ -1,8 +1,7 @@
 #include "camera.hpp"
 
+#include "math/directions.hpp"
 #include "math/functions.hpp"
-
-constexpr core::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
 Camera::Camera(const settings& settings)
     : m_settings(settings)
@@ -41,12 +40,12 @@ float Camera::field_of_view() const
 
 math::mat4 Camera::view() const
 {
-    return math::mat4::look_at(m_settings.position, m_settings.target, WORLD_UP);
+    return math::mat4::look_at(m_settings.position, m_settings.target, math::directions::up);
 }
 
 math::view_axes Camera::axes() const
 {
-    return math::view_axes::looking(m_settings.target - m_settings.position, WORLD_UP);
+    return math::view_axes::looking(m_settings.target - m_settings.position, math::directions::up);
 }
 
 core::vec2 Camera::half_size_at_unit_depth() const

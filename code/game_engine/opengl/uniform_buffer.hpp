@@ -19,7 +19,7 @@ public:
     {
         m_buffer.create();
         m_buffer.allocate(as_bytes(Block { }), graphics::opengl::buffer_flags::dynamic);
-        m_buffer.bind_base(graphics::opengl::buffer_target::uniform, binding);
+        m_buffer.bind(graphics::opengl::buffer_target::uniform, binding);
     }
 
     ~UniformBuffer()
