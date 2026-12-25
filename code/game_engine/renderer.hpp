@@ -9,9 +9,9 @@
 #include "scene.hpp"
 #include "shadow_map.hpp"
 #include "core/rgb.hpp"
+#include "core/vec3.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "mathematics/mat4.hpp"
-#include "mathematics/vec3.hpp"
 #include "opengl/storage_ring.hpp"
 #include "opengl/uniform_buffer.hpp"
 #include "opengl/uniform_ring.hpp"
@@ -96,7 +96,7 @@ private:
     {
         math::mat4 view;
         math::mat4 projection;
-        math::vec3 position { };
+        core::vec3 position { };
         float      unused   { };
     };
 
@@ -111,7 +111,7 @@ private:
     struct light_block
     {
         math::mat4 view_projection;
-        math::vec3 direction            { };
+        core::vec3 direction            { };
         float      intensity            { };
         core::rgb  color                { };
         float      ambient              { };

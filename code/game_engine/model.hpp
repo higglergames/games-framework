@@ -37,7 +37,7 @@ public:
 
         // Every triangle of the parts, its three corners one after the other, in the model's own space, so a ray
         // can be tested against the shape itself rather than its box. The mesh keeps its own copy for drawing.
-        std::vector<math::vec3> triangles;
+        std::vector<core::vec3> triangles;
     };
 
     // A part of a model made in code: its shape, and the surface it has.

@@ -6,11 +6,11 @@
 #include "platforms/file_replacer.hpp"
 #include "platforms/file_system.hpp"
 
-constexpr int FILE_VERSION = 1;
+constexpr auto FILE_VERSION = 1;
 
 // The fastest a showcase plays. Far faster than anyone would watch, and small enough that a frame's step is
 // always a number.
-constexpr float MAXIMUM_SPEED = 1000.0f;
+constexpr auto MAXIMUM_SPEED = 1000.0f;
 
 namespace
 {
@@ -22,8 +22,8 @@ namespace
         {
             std::chrono::duration<float> time { };
 
-            math::vec3 position { };
-            math::vec3 target   { };
+            core::vec3 position { };
+            core::vec3 target   { };
 
             Easing easing { Easing::Linear };
         };
@@ -155,8 +155,8 @@ namespace
 
 // The timelines start empty, and are replaced below once the file says how they play.
 CameraTimeline::CameraTimeline(const std::filesystem::path& path)
-    : m_positions(Timeline<math::vec3>::settings { })
-    , m_targets(Timeline<math::vec3>::settings { })
+    : m_positions(Timeline<core::vec3>::settings { })
+    , m_targets(Timeline<core::vec3>::settings { })
 {
     const CameraTimelineReader::result result = read(path);
 
@@ -165,10 +165,10 @@ CameraTimeline::CameraTimeline(const std::filesystem::path& path)
         throw std::runtime_error(std::format("The camera timeline {} has no keys", Utf8::from_path(path)));
     }
 
-    const Timeline<math::vec3>::settings settings { .curve = result.curve, .loop = result.loop };
+    const Timeline<core::vec3>::settings settings { .curve = result.curve, .loop = result.loop };
 
-    m_positions = Timeline<math::vec3> { settings };
-    m_targets   = Timeline<math::vec3> { settings };
+    m_positions = Timeline<core::vec3> { settings };
+    m_targets   = Timeline<core::vec3> { settings };
     m_speed     = result.speed;
 
     for (const CameraTimelineReader::key& key : result.keys)
@@ -243,8 +243,8 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
         text += std::format("# A camera timeline, as CameraTimeline describes.\nversion {}\ncurve smooth\nloop\nspeed 1\n", FILE_VERSION);
     }
 
-    const math::vec3& position = camera.position();
-    const math::vec3& target   = camera.target();
+    const auto& position = camera.position();
+    const auto& target   = camera.target();
 
     text += std::format("key {:g}  {:.2f} {:.2f} {:.2f}  {:.2f} {:.2f} {:.2f}  linear\n", time.count(), position.x, position.y, position.z, target.x, target.y, target.z);
 

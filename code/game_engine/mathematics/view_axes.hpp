@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vec3.hpp"
+#include "core/vec3.hpp"
 
 namespace math
 {
@@ -13,10 +13,10 @@ namespace math
         //
         // Looking straight along up, or straight away from it, any right would do. It is always the same one then: +x
         // when up is +y, as for a view that tilted there from looking along -z.
-        [[nodiscard]] static view_axes looking(const vec3& direction, const vec3& up);
+        [[nodiscard]] static view_axes looking(const core::vec3& direction, const core::vec3& up);
 
-        vec3 forward;
-        vec3 right;
-        vec3 up;
+        core::vec3 forward;
+        core::vec3 right;
+        core::vec3 up;
     };
 }

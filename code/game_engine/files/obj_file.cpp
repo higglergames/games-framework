@@ -10,7 +10,7 @@ namespace
     constexpr std::uint64_t FLAT_FACE = std::uint64_t { 1 } << 63;
 
     // Where a normal that can't be worked out points, on a corner whose faces all have no area.
-    constexpr math::vec3 FALLBACK_NORMAL { 0.0f, 1.0f, 0.0f };
+    constexpr core::vec3 FALLBACK_NORMAL { 0.0f, 1.0f, 0.0f };
 
     // A corner as the file gives it: its position's index, its normal's index plus 1, or 0 if it has none, and,
     // when it has none, the smoothing key of its face, which says which faces its normal is averaged over.
@@ -40,8 +40,8 @@ namespace
     // direction, for when they cancel out, such as on a sheet whose two sides share their corners.
     struct normal_sum
     {
-        math::vec3 sum      { };
-        math::vec3 fallback { };
+        core::vec3 sum      { };
+        core::vec3 fallback { };
     };
 
     using normal_sums = std::unordered_map<corner_key, normal_sum, corner_key_hash>;
@@ -58,7 +58,7 @@ namespace
         // The index of the vertex for this position and normal, adding the vertex if this pair hasn't been
         // seen yet. normal_index is nullopt for corners without a normal, which are told apart by their face's
         // smoothing key too, so faces in other smoothing groups, or flat ones, don't share their normals.
-        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const math::vec3& position, const std::optional<std::size_t> normal_index, const math::vec3& normal, const std::uint64_t smoothing)
+        [[nodiscard]] std::uint32_t vertex_index(const std::size_t position_index, const core::vec3& position, const std::optional<std::size_t> normal_index, const core::vec3& normal, const std::uint64_t smoothing)
         {
             const corner_key key
             {
@@ -74,7 +74,7 @@ namespace
 
             const auto index = static_cast<std::uint32_t>(m_vertices.size());
 
-            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : math::vec3 { 0.0f, 0.0f, 0.0f } });
+            m_vertices.push_back({ .position = position, .normal = normal_index ? normal : core::vec3 { 0.0f, 0.0f, 0.0f } });
             m_corner_keys.push_back(key);
             m_needs_normal.push_back(!normal_index);
             m_vertex_lookup.emplace(key, index);
@@ -102,11 +102,11 @@ namespace
             {
                 const std::array<std::uint32_t, 3> corners { m_indices[index], m_indices[index + 1], m_indices[index + 2] };
 
-                const math::vec3& a = m_vertices[corners[0]].position;
-                const math::vec3& b = m_vertices[corners[1]].position;
-                const math::vec3& c = m_vertices[corners[2]].position;
+                const core::vec3& a = m_vertices[corners[0]].position;
+                const core::vec3& b = m_vertices[corners[1]].position;
+                const core::vec3& c = m_vertices[corners[2]].position;
 
-                const math::vec3 face_normal = math::vec3::cross(b - a, c - a).normalized();
+                const core::vec3 face_normal = cross(b - a, c - a).normalized();
 
                 for (std::size_t corner = 0; corner < 3; ++corner)
                 {
@@ -117,11 +117,11 @@ namespace
                         continue;
                     }
 
-                    const math::vec3& here     = m_vertices[vertex_index].position;
-                    const math::vec3  to_next  = (m_vertices[corners[(corner + 1) % 3]].position - here).normalized();
-                    const math::vec3  to_other = (m_vertices[corners[(corner + 2) % 3]].position - here).normalized();
+                    const core::vec3& here     = m_vertices[vertex_index].position;
+                    const core::vec3  to_next  = (m_vertices[corners[(corner + 1) % 3]].position - here).normalized();
+                    const core::vec3  to_other = (m_vertices[corners[(corner + 2) % 3]].position - here).normalized();
 
-                    const float angle = std::acos(std::clamp(math::vec3::dot(to_next, to_other), -1.0f, 1.0f));
+                    const float angle = std::acos(std::clamp(dot(to_next, to_other), -1.0f, 1.0f));
 
                     normal_sum& sum = sums[m_corner_keys[vertex_index]];
 
@@ -212,7 +212,7 @@ namespace
         }
 
         // Grows the box to hold point, a corner of one of the object's faces.
-        void include(const math::vec3& point)
+        void include(const core::vec3& point)
         {
             if (m_empty)
             {
@@ -433,7 +433,7 @@ namespace
                 normal = resolve_index(corner.substr(second_slash + 1), m_normals.size(), "normal");
             }
 
-            return part.vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : math::vec3 { 0.0f, 0.0f, 0.0f }, smoothing);
+            return part.vertex_index(position, m_positions[position], normal, normal ? m_normals[*normal] : core::vec3 { 0.0f, 0.0f, 0.0f }, smoothing);
         }
 
         // Turns an OBJ index, counted from 1 or from the end when negative, into an index counted from 0.
@@ -468,8 +468,8 @@ namespace
             m_objects.emplace_back(std::move(name));
         }
 
-        std::vector<math::vec3> m_positions;
-        std::vector<math::vec3> m_normals;
+        std::vector<core::vec3> m_positions;
+        std::vector<core::vec3> m_normals;
 
         // The current object is the last one. A deque, so it stays valid when more objects are added.
         std::deque<ObjectBuilder> m_objects;

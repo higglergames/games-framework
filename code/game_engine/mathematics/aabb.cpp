@@ -1,22 +1,21 @@
 #include "aabb.hpp"
 
+#include "math/constants.hpp"
+
 namespace math
 {
-    // Directions shorter than this along an axis count as parallel to it.
-    constexpr auto AXIS_PARALLEL_EPSILON = 1e-8f;
-
-    void aabb::include(const vec3& point)
+    void aabb::include(const core::vec3& point)
     {
         minimum = { std::min(minimum.x, point.x), std::min(minimum.y, point.y), std::min(minimum.z, point.z) };
         maximum = { std::max(maximum.x, point.x), std::max(maximum.y, point.y), std::max(maximum.z, point.z) };
     }
 
-    vec3 aabb::size() const
+    core::vec3 aabb::size() const
     {
         return maximum - minimum;
     }
 
-    vec3 aabb::centre() const
+    core::vec3 aabb::centre() const
     {
         return (minimum + maximum) * 0.5f;
     }
@@ -30,7 +29,7 @@ namespace math
 
         for (auto corner = 1; corner < 8; ++corner)
         {
-            const vec3 point
+            const core::vec3 point
             {
                 (corner & 1) != 0 ? maximum.x : minimum.x,
                 (corner & 2) != 0 ? maximum.y : minimum.y,
@@ -68,7 +67,7 @@ namespace math
         for (std::size_t axis = 0; axis < 3; ++axis)
         {
             // A ray parallel to a slab never crosses its sides, so it is either always inside it or never.
-            if (std::abs(direction[axis]) < AXIS_PARALLEL_EPSILON)
+            if (std::abs(direction[axis]) < parallel_epsilon)
             {
                 if (origin[axis] < low[axis] || origin[axis] > high[axis])
                 {

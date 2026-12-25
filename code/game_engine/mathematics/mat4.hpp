@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vec3.hpp"
+#include "core/vec3.hpp"
 
 namespace math
 {
@@ -13,17 +13,17 @@ namespace math
         [[nodiscard]] static mat4 identity();
 
         // Moves points by offset.
-        [[nodiscard]] static mat4 translation(const vec3& offset);
+        [[nodiscard]] static mat4 translation(const core::vec3& offset);
 
         // Stretches along each axis by factors.
-        [[nodiscard]] static mat4 scaling(const vec3& factors);
+        [[nodiscard]] static mat4 scaling(const core::vec3& factors);
 
         // Rotates counter-clockwise around the y axis when seen from above. angle is in radians.
         [[nodiscard]] static mat4 rotation_y(float angle);
 
         // Rotates counter-clockwise around axis when seen from where it points, looking back. axis must have
         // length 1, and angle is in radians.
-        [[nodiscard]] static mat4 rotation(const vec3& axis, float angle);
+        [[nodiscard]] static mat4 rotation(const core::vec3& axis, float angle);
 
         // field_of_view is the vertical angle in radians.
         [[nodiscard]] static mat4 perspective(float field_of_view, float aspect_ratio, float near_plane, float far_plane);
@@ -32,7 +32,7 @@ namespace math
         // far_plane in front of the camera fills the screen, at the same size whatever its distance.
         [[nodiscard]] static mat4 orthographic(float left, float right, float bottom, float top, float near_plane, float far_plane);
 
-        [[nodiscard]] static mat4 look_at(const vec3& eye, const vec3& target, const vec3& up);
+        [[nodiscard]] static mat4 look_at(const core::vec3& eye, const core::vec3& target, const core::vec3& up);
 
         [[nodiscard]] mat4 operator*(const mat4& other) const;
 
@@ -62,7 +62,7 @@ namespace math
         // These last few are defined here, inline, so that loops using them don't pay for a call each.
 
         // Applies the matrix to a point, which moves it. Meant for matrices without perspective.
-        [[nodiscard]] constexpr vec3 transform_point(const vec3& point) const
+        [[nodiscard]] constexpr core::vec3 transform_point(const core::vec3& point) const
         {
             // The point is (x, y, z, 1), so the last column moves it.
             return
@@ -74,7 +74,7 @@ namespace math
         }
 
         // Applies the matrix to a direction, which rotates and scales it but doesn't move it.
-        [[nodiscard]] constexpr vec3 transform_direction(const vec3& direction) const
+        [[nodiscard]] constexpr core::vec3 transform_direction(const core::vec3& direction) const
         {
             // The direction is (x, y, z, 0), so the last column has no effect.
             return

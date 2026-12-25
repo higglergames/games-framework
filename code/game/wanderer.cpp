@@ -49,7 +49,7 @@ namespace
     constexpr std::string_view THREAT_KEY = "threat";
 
     // The direction heading faces on the ground, in radians around the y axis from +z.
-    math::vec3 facing(const float heading)
+    core::vec3 facing(const float heading)
     {
         return { std::sin(heading), 0.0f, std::cos(heading) };
     }
@@ -62,7 +62,7 @@ namespace
 
     // The nearest place to point, on the ground, where it can stand: in the yard, and out of the house, which it
     // leaves the shortest way.
-    math::vec3 nearest_standing_place(const math::vec3& point)
+    core::vec3 nearest_standing_place(const core::vec3& point)
     {
         float x = std::clamp(point.x, -YARD_HALF_WIDTH, YARD_HALF_WIDTH);
         float z = std::clamp(point.z, -YARD_HALF_DEPTH, YARD_HALF_DEPTH);
@@ -86,7 +86,7 @@ namespace
     }
 
     // Whether walking straight between two points on the ground goes into the house, past the clearance it keeps.
-    bool crosses_house(const math::vec3& from, const math::vec3& to)
+    bool crosses_house(const core::vec3& from, const core::vec3& to)
     {
         // A little inside the clearance, so walking along a wall that walk() pushed it against doesn't count.
         const float half_width = HOUSE_HALF_WIDTH + CLEARANCE - 0.01f;
@@ -121,7 +121,7 @@ namespace
     // lines between feet, the house's corners and destination that miss the house. Asked again at every step, it
     // goes from corner to corner until the way is clear. Straight there when there is no way round either, such
     // as from inside the house, which walk() then pushes it out of.
-    math::vec3 next_waypoint(const math::vec3& feet, const math::vec3& destination)
+    core::vec3 next_waypoint(const core::vec3& feet, const core::vec3& destination)
     {
         if (!crosses_house(feet, destination))
         {
@@ -135,7 +135,7 @@ namespace
         constexpr std::size_t POINTS      = 6;
         constexpr std::size_t DESTINATION = POINTS - 1;
 
-        const std::array<math::vec3, POINTS> points
+        const std::array<core::vec3, POINTS> points
         {{
             feet,
             { -corner_x, 0.0f, -corner_z },
@@ -251,12 +251,12 @@ protected:
     behaviour::node_status on_tick(const behaviour::tick_context& context) override
     {
         const spot&      destination = SPOTS[context.blackboard.get_or<std::size_t>(SPOT_KEY, 0) % SPOTS.size()];
-        const math::vec3 feet        = m_wanderer.feet();
-        const math::vec3 ground { feet.x, 0.0f, feet.z };
-        const math::vec3 target { destination.x, 0.0f, destination.z };
+        const core::vec3 feet        = m_wanderer.feet();
+        const core::vec3 ground { feet.x, 0.0f, feet.z };
+        const core::vec3 target { destination.x, 0.0f, destination.z };
 
-        const math::vec3 waypoint    = next_waypoint(ground, target);
-        const math::vec3 to_waypoint = waypoint - ground;
+        const core::vec3 waypoint    = next_waypoint(ground, target);
+        const core::vec3 to_waypoint = waypoint - ground;
 
         const float distance = to_waypoint.length();
         const float step     = WALK_SPEED * context.elapsed.count();
@@ -290,15 +290,15 @@ public:
 protected:
     behaviour::node_status on_tick(const behaviour::tick_context& context) override
     {
-        const math::vec3* const threat = context.blackboard.find<math::vec3>(THREAT_KEY);
+        const core::vec3* const threat = context.blackboard.find<core::vec3>(THREAT_KEY);
 
         if (threat == nullptr)
         {
             return behaviour::node_status::success;
         }
 
-        const math::vec3 feet = m_wanderer.feet();
-        const math::vec3 away { feet.x - threat->x, 0.0f, feet.z - threat->z };
+        const core::vec3 feet = m_wanderer.feet();
+        const core::vec3 away { feet.x - threat->x, 0.0f, feet.z - threat->z };
 
         const float distance = away.length();
 
@@ -308,7 +308,7 @@ protected:
         }
 
         // Right under the mouse there is no away, so it runs the way it faces.
-        const math::vec3 direction = distance > 0.001f ? away * (1.0f / distance) : facing(m_wanderer.m_heading);
+        const core::vec3 direction = distance > 0.001f ? away * (1.0f / distance) : facing(m_wanderer.m_heading);
 
         m_wanderer.walk(direction * (RUN_SPEED * context.elapsed.count()), context.elapsed.count());
         return behaviour::node_status::running;
@@ -430,11 +430,11 @@ const SceneObject& Wanderer::object() const
     return m_object;
 }
 
-void Wanderer::set_threat(const std::optional<math::vec3>& point)
+void Wanderer::set_threat(const std::optional<core::vec3>& point)
 {
     if (point)
     {
-        m_tree.blackboard().set<math::vec3>(THREAT_KEY, *point);
+        m_tree.blackboard().set<core::vec3>(THREAT_KEY, *point);
     }
     else
     {
@@ -451,7 +451,7 @@ void Wanderer::update(const std::chrono::duration<float> elapsed, const bool hel
     if (held)
     {
         // The gizmo may have turned it, so it carries on facing that way.
-        const math::vec3 forward = m_object.rotation().transform_direction({ 0.0f, 0.0f, 1.0f });
+        const core::vec3 forward = m_object.rotation().transform_direction({ 0.0f, 0.0f, 1.0f });
 
         m_heading = std::atan2(forward.x, forward.z);
 
@@ -468,15 +468,15 @@ void Wanderer::update(const std::chrono::duration<float> elapsed, const bool hel
     const seconds step = std::min(elapsed, LONGEST_STEP);
 
     // Back down to the ground, if the gizmo lifted it.
-    if (const math::vec3 feet = this->feet(); feet.y != 0.0f)
+    if (const core::vec3 feet = this->feet(); feet.y != 0.0f)
     {
         place({ feet.x, std::max(feet.y - FALL_SPEED * step.count(), 0.0f), feet.z });
     }
 
     // Back into the yard or out of the house at walking speed, if the gizmo left it where it can't stand. The
     // tree waits until then, as its first step would jump it there.
-    const math::vec3 feet = this->feet();
-    const math::vec3 to_standing = nearest_standing_place(feet) - math::vec3 { feet.x, 0.0f, feet.z };
+    const core::vec3 feet = this->feet();
+    const core::vec3 to_standing = nearest_standing_place(feet) - core::vec3 { feet.x, 0.0f, feet.z };
 
     m_walking_back = to_standing.length() > 0.0f;
 
@@ -561,43 +561,43 @@ void Wanderer::turn_towards(const float heading, const float elapsed)
     m_heading = wrapped(m_heading + std::clamp(difference, -most, most));
 }
 
-void Wanderer::walk(const math::vec3& offset, const float elapsed)
+void Wanderer::walk(const core::vec3& offset, const float elapsed)
 {
     if (offset.x != 0.0f || offset.z != 0.0f)
     {
         turn_towards(std::atan2(offset.x, offset.z), elapsed);
     }
 
-    const math::vec3 feet = this->feet();
+    const core::vec3 feet = this->feet();
 
     // Kept in the yard, and out of the house the shortest way, if the step went into it.
-    const math::vec3 standing = nearest_standing_place(feet + offset);
+    const core::vec3 standing = nearest_standing_place(feet + offset);
 
     place({ standing.x, feet.y, standing.z });
 }
 
 bool Wanderer::threatened(const behaviour::Blackboard& blackboard) const
 {
-    const math::vec3* const threat = blackboard.find<math::vec3>(THREAT_KEY);
+    const core::vec3* const threat = blackboard.find<core::vec3>(THREAT_KEY);
 
     if (threat == nullptr)
     {
         return false;
     }
 
-    const math::vec3 feet = this->feet();
+    const core::vec3 feet = this->feet();
 
-    return math::vec3 { feet.x - threat->x, 0.0f, feet.z - threat->z }.length() < CLOSE_DISTANCE;
+    return core::vec3 { feet.x - threat->x, 0.0f, feet.z - threat->z }.length() < CLOSE_DISTANCE;
 }
 
-math::vec3 Wanderer::feet() const
+core::vec3 Wanderer::feet() const
 {
-    const math::vec3& position = m_object.position();
+    const core::vec3& position = m_object.position();
 
     return { position.x, position.y - m_centre_height, position.z };
 }
 
-void Wanderer::place(const math::vec3& point)
+void Wanderer::place(const core::vec3& point) const
 {
     m_object.set_position({ point.x, point.y + m_centre_height, point.z });
     m_object.set_rotation(math::mat4::rotation_y(m_heading));

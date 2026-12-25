@@ -15,7 +15,7 @@ ParticleSystem::ParticleSystem(const Model& model, settings settings, const std:
     }
 }
 
-void ParticleSystem::set_position(const math::vec3& position)
+void ParticleSystem::set_position(const core::vec3& position)
 {
     m_flight.set_position(position);
 }
@@ -32,7 +32,7 @@ void ParticleSystem::clear()
 
 void ParticleSystem::update(const std::chrono::duration<float> elapsed)
 {
-    m_flight.update(elapsed.count(), math::vec3 { 0.0f, -m_gravity, 0.0f }, [this] { return next_look(); }, [this](particle& particle) { land(particle); });
+    m_flight.update(elapsed.count(), core::vec3 { 0.0f, -m_gravity, 0.0f }, [this] { return next_look(); }, [this](particle& particle) { land(particle); });
 }
 
 ParticleSystem::look ParticleSystem::next_look()
@@ -114,9 +114,9 @@ void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera)
 
         if (shown < 1.0f || std::ranges::any_of(particle.look.object->parts, [](const Model::part& part) { return part.surface.is_see_through(); }))
         {
-            const math::vec3 offset = particle.position - camera.position();
+            const core::vec3 offset = particle.position - camera.position();
 
-            m_see_through.push_back({ .piece = &particle, .shown = shown, .distance = math::vec3::dot(offset, offset) });
+            m_see_through.push_back({ .piece = &particle, .shown = shown, .distance = dot(offset, offset) });
         }
     }
 
@@ -154,7 +154,7 @@ void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera)
 Renderer::instance ParticleSystem::instance_of(const particle& particle, const float shown)
 {
     // Turns around the centre of its box, which the model can put anywhere.
-    const math::mat4 placement = math::mat4::translation(particle.position) * math::mat4::rotation(particle.look.axis, particle.angle) * math::mat4::translation(math::vec3 { 0.0f, 0.0f, 0.0f } - particle.look.object->bounds.centre());
+    const math::mat4 placement = math::mat4::translation(particle.position) * math::mat4::rotation(particle.look.axis, particle.angle) * math::mat4::translation(core::vec3 { 0.0f, 0.0f, 0.0f } - particle.look.object->bounds.centre());
 
     return { .model = placement, .normal_matrix = placement.normal_matrix(), .opacity = shown };
 }
@@ -170,15 +170,20 @@ void ParticleSystem::draw_see_through_run(Renderer& renderer, const Model::objec
     }
 }
 
-math::vec3 ParticleSystem::random_axis()
+// TODO maybe a function in the random class? seems reusable
+core::vec3 ParticleSystem::random_axis()
 {
     // A random point in the cube, kept only inside the ball so every direction is as likely.
     while (true)
     {
-        const math::vec3 point { m_flight.between(-1.0f, 1.0f), m_flight.between(-1.0f, 1.0f), m_flight.between(-1.0f, 1.0f) };
-        const float      length = point.length();
+        const core::vec3 point
+        {
+            .x = m_flight.between(-1.0f, 1.0f),
+            .y = m_flight.between(-1.0f, 1.0f),
+            .z = m_flight.between(-1.0f, 1.0f)
+        };
 
-        if (length > 0.01f && length <= 1.0f)
+        if (const auto length = point.length(); length > 0.01f && length <= 1.0f)
         {
             return point * (1.0f / length);
         }

@@ -1,9 +1,8 @@
 #pragma once
 
-#include "line_parser.hpp"
 #include "text_file.hpp"
 #include "core/vec2.hpp"
-#include "mathematics/vec3.hpp"
+#include "core/vec3.hpp"
 
 // A game's own numbers tuned by eye, such as how long a piece takes to drop or where the camera starts, kept in a text
 // file: one a line, its name, then 1, 2 or 3 numbers. It is part of the game, unlike the player's settings in
@@ -26,7 +25,7 @@ public:
     // The value with the name. Each throws if there is none, or it has another count of numbers.
     [[nodiscard]] float      number(std::string_view name) const;
     [[nodiscard]] core::vec2 vec2(std::string_view name) const;
-    [[nodiscard]] math::vec3 vec3(std::string_view name) const;
+    [[nodiscard]] core::vec3 vec3(std::string_view name) const;
 
     // Takes the values from the file, such as when it was saved again. Throws, keeping the old ones, if it has a
     // mistake, or a value the game has asked for is gone or has another count of numbers.

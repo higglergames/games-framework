@@ -1,10 +1,10 @@
 #pragma once
 
-#include "mathematics/vec3.hpp"
+#include "core/vec3.hpp"
 
 // Where a camera is and what it looks at.
 struct camera_pose
 {
-    math::vec3 position { };
-    math::vec3 target   { };
+    core::vec3 position { };
+    core::vec3 target   { };
 };

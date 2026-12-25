@@ -9,30 +9,30 @@ namespace math
         constexpr auto MINIMUM_SINE    = 0.001f;
 
         // The way a view with no direction looks.
-        constexpr vec3 DEFAULT_FORWARD { 0.0f, 0.0f, -1.0f };
-        constexpr vec3 X_AXIS          { 1.0f, 0.0f, 0.0f };
-        constexpr vec3 Z_AXIS          { 0.0f, 0.0f, 1.0f };
+        constexpr core::vec3 DEFAULT_FORWARD { 0.0f, 0.0f, -1.0f };
+        constexpr core::vec3 X_AXIS          { 1.0f, 0.0f, 0.0f };
+        constexpr core::vec3 Z_AXIS          { 0.0f, 0.0f, 1.0f };
     }
 
-    view_axes view_axes::looking(const vec3& direction, const vec3& up)
+    view_axes view_axes::looking(const core::vec3& direction, const core::vec3& up)
     {
         assert(up.length() > 0.0f && "a view needs a way up");
 
         const auto forward = direction.length() > 0.0f ? direction.normalized() : DEFAULT_FORWARD;
 
-        auto side = vec3::cross(forward, up);
+        auto side = cross(forward, up);
 
         if (side.length() <= MINIMUM_SINE * up.length())
         {
             // An axis at right angles to up, always the same one. Crossing up with x gives it, or with z when up is
             // close to x.
             const auto axis   = std::abs(up.x) < 0.9f * up.length() ? X_AXIS : Z_AXIS;
-            const auto across = vec3::cross(up, axis);
+            const auto across = cross(up, axis);
 
             // Turned around when looking up, so right is the same looking straight up as straight down.
-            const auto stand_in = vec3::dot(forward, up) > 0.0f ? across * -1.0f : across;
+            const auto stand_in = dot(forward, up) > 0.0f ? across * -1.0f : across;
 
-            side = vec3::cross(forward, stand_in);
+            side = cross(forward, stand_in);
         }
 
         const auto right = side.normalized();
@@ -41,7 +41,7 @@ namespace math
         {
             .forward = forward,
             .right   = right,
-            .up      = vec3::cross(right, forward)
+            .up      = cross(right, forward)
         };
     }
 }

@@ -21,12 +21,12 @@ const math::aabb& SceneObject::bounds() const
     return m_object.bounds;
 }
 
-const math::vec3& SceneObject::position() const
+const core::vec3& SceneObject::position() const
 {
     return m_position;
 }
 
-void SceneObject::set_position(const math::vec3& position)
+void SceneObject::set_position(const core::vec3& position)
 {
     m_position = position;
 }
@@ -62,7 +62,7 @@ math::mat4 SceneObject::inverse_transform() const
     }
 
     // Moving by -position, then turning back, then moving by centre.
-    const math::vec3 offset = result.transform_direction(m_position * -1.0f) + m_object.bounds.centre();
+    const core::vec3 offset = result.transform_direction(m_position * -1.0f) + m_object.bounds.centre();
 
     result[3, 0] = offset.x;
     result[3, 1] = offset.y;

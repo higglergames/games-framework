@@ -110,11 +110,11 @@ float LineParser::parse_float(const std::string_view text) const
     return value;
 }
 
-math::vec3 LineParser::take_vec3(std::string_view& text) const
+core::vec3 LineParser::take_vec3(std::string_view& text) const
 {
-    const float x = parse_float(take_word(text));
-    const float y = parse_float(take_word(text));
-    const float z = parse_float(take_word(text));
+    const auto x = parse_float(take_word(text));
+    const auto y = parse_float(take_word(text));
+    const auto z = parse_float(take_word(text));
 
     return { x, y, z };
 }

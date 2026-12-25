@@ -91,9 +91,9 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
     // By the distance of each object's centre, so the parts of one object keep the model's order.
     const auto distance = [&camera](const SceneObject* object)
     {
-        const math::vec3 offset = object->position() - camera.position();
+        const core::vec3 offset = object->position() - camera.position();
 
-        return math::vec3::dot(offset, offset);
+        return dot(offset, offset);
     };
 
     std::ranges::sort(see_through, std::ranges::greater { }, distance);

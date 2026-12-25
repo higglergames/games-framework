@@ -2,9 +2,9 @@
 
 #include "logger.hpp"
 #include "utf8.hpp"
+#include "graphics/opengl/commands.hpp"
 #include "opengl/framebuffer.hpp"
 #include "opengl/shader_bindings.hpp"
-#include "graphics/opengl/commands.hpp"
 
 namespace
 {
@@ -73,7 +73,7 @@ const Wanderer& Yard::wanderer() const
 
 void Yard::update(const std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, const bool wanderer_held)
 {
-    std::optional<math::vec3> threat;
+    std::optional<core::vec3> threat;
 
     if (mouse_ray)
     {

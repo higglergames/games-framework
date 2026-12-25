@@ -1,13 +1,13 @@
 #pragma once
 
 #include "core/colors.hpp"
-#include "mathematics/vec3.hpp"
+#include "core/vec3.hpp"
 
 // Light that comes from far away, like the sun: every ray goes in the same direction, and it has no position.
 struct directional_light
 {
     // The way the light travels, from the light towards the scene. It doesn't need to be length 1.
-    math::vec3 direction { 0.0f, -1.0f, 0.0f };
+    core::vec3 direction { 0.0f, -1.0f, 0.0f };
 
     core::rgb color { core::colors::white };
 

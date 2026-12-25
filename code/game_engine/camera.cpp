@@ -2,19 +2,19 @@
 
 #include "math/functions.hpp"
 
-constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
+constexpr core::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
 Camera::Camera(const settings& settings)
     : m_settings(settings)
 {
 }
 
-void Camera::set_position(const math::vec3& position)
+void Camera::set_position(const core::vec3& position)
 {
     m_settings.position = position;
 }
 
-void Camera::set_target(const math::vec3& target)
+void Camera::set_target(const core::vec3& target)
 {
     m_settings.target = target;
 }
@@ -24,12 +24,12 @@ void Camera::set_aspect_ratio(const float aspect_ratio)
     m_settings.aspect_ratio = aspect_ratio;
 }
 
-const math::vec3& Camera::position() const
+const core::vec3& Camera::position() const
 {
     return m_settings.position;
 }
 
-const math::vec3& Camera::target() const
+const core::vec3& Camera::target() const
 {
     return m_settings.target;
 }
@@ -69,7 +69,7 @@ math::ray Camera::ray_through(const float x, const float y) const
     // One step forward, the screen's edges are half its size from the centre.
     const core::vec2 half_size = half_size_at_unit_depth();
 
-    const math::vec3 direction = forward + right * (x * half_size.x) + up * (y * half_size.y);
+    const core::vec3 direction = forward + right * (x * half_size.x) + up * (y * half_size.y);
 
     return { .origin = m_settings.position, .direction = direction.normalized() };
 }
@@ -82,13 +82,13 @@ math::ray Camera::ray_through_pixel(const int x, const int y, const int width, c
     return ray_through(across * 2.0f - 1.0f, 1.0f - down * 2.0f);
 }
 
-std::optional<core::vec2> Camera::screen_point(const math::vec3& point) const
+std::optional<core::vec2> Camera::screen_point(const core::vec3& point) const
 {
     // ray_through turned around: how far the point is forward, and across and up for each step forward.
     const auto [forward, right, up] = axes();
 
-    const math::vec3 offset = point - m_settings.position;
-    const float      depth  = math::vec3::dot(offset, forward);
+    const core::vec3 offset = point - m_settings.position;
+    const float      depth  = dot(offset, forward);
 
     if (depth <= 0.0f)
     {
@@ -97,5 +97,5 @@ std::optional<core::vec2> Camera::screen_point(const math::vec3& point) const
 
     const core::vec2 half_size = half_size_at_unit_depth();
 
-    return core::vec2 { math::vec3::dot(offset, right) / (depth * half_size.x), math::vec3::dot(offset, up) / (depth * half_size.y) };
+    return core::vec2 { dot(offset, right) / (depth * half_size.x), dot(offset, up) / (depth * half_size.y) };
 }

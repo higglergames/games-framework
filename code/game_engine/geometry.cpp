@@ -28,12 +28,12 @@ Geometry Geometry::cube()
 {
     struct face
     {
-        math::vec3 normal { };
+        core::vec3 normal { };
 
         // Two directions along the face, with cross(right, up) == normal so the corners go
         // counter-clockwise when seen from outside the cube.
-        math::vec3 right { };
-        math::vec3 up    { };
+        core::vec3 right { };
+        core::vec3 up    { };
     };
 
     constexpr face faces[]
@@ -51,9 +51,9 @@ Geometry Geometry::cube()
 
     for (const face& cube_face : faces)
     {
-        const math::vec3 centre = cube_face.normal * 0.5f;
-        const math::vec3 right  = cube_face.right  * 0.5f;
-        const math::vec3 up     = cube_face.up     * 0.5f;
+        const core::vec3 centre = cube_face.normal * 0.5f;
+        const core::vec3 right  = cube_face.right  * 0.5f;
+        const core::vec3 up     = cube_face.up     * 0.5f;
 
         const auto first = static_cast<std::uint32_t>(vertices.size());
 
@@ -76,7 +76,7 @@ Geometry Geometry::box_edges()
 
     for (std::uint32_t corner = 0; corner < 8; ++corner)
     {
-        const math::vec3 position
+        const core::vec3 position
         {
             static_cast<float>(corner & 1),
             static_cast<float>((corner >> 1) & 1),
@@ -107,7 +107,7 @@ Geometry Geometry::arrow(const std::uint32_t segments)
 
     // The cone's side leans in by HEAD_RADIUS over a height of 1 - HEAD_START, so its normal leans up by the
     // same ratio the other way.
-    const math::vec3 cone_normal = math::vec3 { 1.0f - HEAD_START, HEAD_RADIUS, 0.0f }.normalized();
+    const core::vec3 cone_normal = core::vec3 { 1.0f - HEAD_START, HEAD_RADIUS, 0.0f }.normalized();
 
     // From the tip down. Points at the same place with different normals give sharp edges; the band between
     // them has no area.
@@ -167,7 +167,7 @@ Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t ring
             const float angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(segments);
 
             // On a sphere centred on the origin the normal points straight out from the centre.
-            const math::vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
+            const core::vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
 
             vertices.push_back({ .position = normal * 0.5f, .normal = normal });
         }
@@ -207,12 +207,12 @@ Geometry Geometry::lathe(const std::vector<profile_point>& profile, const std::u
         for (std::uint32_t segment = 0; segment <= segments; ++segment)
         {
             const float      angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(segments);
-            const math::vec3 out { std::sin(angle), 0.0f, std::cos(angle) };
+            const core::vec3 out { std::sin(angle), 0.0f, std::cos(angle) };
 
             vertices.push_back(
             {
-                .position = out * point.radius + math::vec3 { 0.0f, point.height, 0.0f },
-                .normal   = out * point.normal_out + math::vec3 { 0.0f, point.normal_up, 0.0f }
+                .position = out * point.radius + core::vec3 { 0.0f, point.height, 0.0f },
+                .normal   = out * point.normal_out + core::vec3 { 0.0f, point.normal_up, 0.0f }
             });
         }
     }

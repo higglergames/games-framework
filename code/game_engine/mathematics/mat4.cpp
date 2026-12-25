@@ -6,7 +6,7 @@ namespace
 {
     // Below this, inverse() treats a matrix as flattening space. Its axes then span less than a millionth of the
     // volume they would at right angles.
-    constexpr float MINIMUM_FLATNESS = 1e-6f;
+    constexpr auto MINIMUM_FLATNESS = 1e-6f;
 }
 
 namespace math
@@ -16,7 +16,7 @@ namespace math
         return mat4 { };
     }
 
-    mat4 mat4::translation(const vec3& offset)
+    mat4 mat4::translation(const core::vec3& offset)
     {
         mat4 result;
 
@@ -27,7 +27,7 @@ namespace math
         return result;
     }
 
-    mat4 mat4::scaling(const vec3& factors)
+    mat4 mat4::scaling(const core::vec3& factors)
     {
         mat4 result;
 
@@ -53,7 +53,7 @@ namespace math
         return result;
     }
 
-    mat4 mat4::rotation(const vec3& axis, const float angle)
+    mat4 mat4::rotation(const core::vec3& axis, const float angle)
     {
         const float cosine = std::cos(angle);
         const float sine   = std::sin(angle);
@@ -110,13 +110,13 @@ namespace math
         return result;
     }
 
-    mat4 mat4::look_at(const vec3& eye, const vec3& target, const vec3& up)
+    mat4 mat4::look_at(const core::vec3& eye, const core::vec3& target, const core::vec3& up)
     {
         // view_axes keeps the view whole when it looks along up, or when the eye is at the target.
         const view_axes axes      = view_axes::looking(target - eye, up);
-        const vec3&     forward   = axes.forward;
-        const vec3&     right     = axes.right;
-        const vec3&     camera_up = axes.up;
+        const core::vec3&     forward   = axes.forward;
+        const core::vec3&     right     = axes.right;
+        const core::vec3&     camera_up = axes.up;
 
         mat4 result;
 
@@ -132,9 +132,9 @@ namespace math
         result[1, 2] = -forward.y;
         result[2, 2] = -forward.z;
 
-        result[3, 0] = -vec3::dot(right, eye);
-        result[3, 1] = -vec3::dot(camera_up, eye);
-        result[3, 2] = vec3::dot(forward, eye);
+        result[3, 0] = -dot(right, eye);
+        result[3, 1] = -dot(camera_up, eye);
+        result[3, 2] = dot(forward, eye);
 
         return result;
     }
@@ -143,13 +143,13 @@ namespace math
     {
         mat4 result;
 
-        for (int column = 0; column < 4; ++column)
+        for (auto column = 0; column < 4; ++column)
         {
-            for (int row = 0; row < 4; ++row)
+            for (auto row = 0; row < 4; ++row)
             {
-                float sum = 0.0f;
+                auto sum = 0.0f;
 
-                for (int k = 0; k < 4; ++k)
+                for (auto k = 0; k < 4; ++k)
                 {
                     sum += (*this)[k, row] * other[column, k];
                 }
@@ -191,16 +191,16 @@ namespace math
         adjugate[15] =  m[0] * m[5]  * m[10] - m[0] * m[6]  * m[9]  - m[4] * m[1] * m[10] + m[4] * m[2] * m[9]  + m[8]  * m[1] * m[6]  - m[8]  * m[2] * m[5];
 
         // Expanding along the first row: each value times its cofactor.
-        const float determinant = m[0] * adjugate[0] + m[1] * adjugate[4] + m[2] * adjugate[8] + m[3] * adjugate[12];
+        const auto determinant = m[0] * adjugate[0] + m[1] * adjugate[4] + m[2] * adjugate[8] + m[3] * adjugate[12];
 
         // How flat the matrix makes space, from the volume its three axes span against the volume they would
         // span at right angles: 1 when they are at right angles, 0 when they lie in a plane. Unlike the
         // determinant on its own, it doesn't shrink with the object, so a small object still inverts.
-        const vec3  x_axis { m[0], m[1], m[2] };
-        const vec3  y_axis { m[4], m[5], m[6] };
-        const vec3  z_axis { m[8], m[9], m[10] };
+        const core::vec3  x_axis { m[0], m[1], m[2] };
+        const core::vec3  y_axis { m[4], m[5], m[6] };
+        const core::vec3  z_axis { m[8], m[9], m[10] };
         const float right_angled_volume = x_axis.length() * y_axis.length() * z_axis.length();
-        const float volume              = vec3::dot(x_axis, vec3::cross(y_axis, z_axis));
+        const float volume              = dot(x_axis, cross(y_axis, z_axis));
 
         if (!(right_angled_volume > 0.0f) || std::abs(volume) <= MINIMUM_FLATNESS * right_angled_volume)
         {
@@ -226,9 +226,9 @@ namespace math
     {
         mat4 result;
 
-        for (int column = 0; column < 4; ++column)
+        for (auto column = 0; column < 4; ++column)
         {
-            for (int row = 0; row < 4; ++row)
+            for (auto row = 0; row < 4; ++row)
             {
                 result[column, row] = (*this)[row, column];
             }
@@ -241,17 +241,17 @@ namespace math
     {
         // The inverse transpose of a 3x3 with columns a, b and c has the columns b x c, c x a and a x b, divided by
         // the determinant. Only the determinant's sign is kept, so a mirroring matrix still turns normals outwards.
-        const vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
-        const vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
-        const vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
+        const core::vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
+        const core::vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
+        const core::vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
 
         const float sign = mirrors() ? -1.0f : 1.0f;
 
-        const std::array columns { vec3::cross(b, c) * sign, vec3::cross(c, a) * sign, vec3::cross(a, b) * sign };
+        const std::array columns { cross(b, c) * sign, cross(c, a) * sign, cross(a, b) * sign };
 
         mat4 result;
 
-        for (int column = 0; column < 3; ++column)
+        for (auto column = 0; column < 3; ++column)
         {
             result[column, 0] = columns[static_cast<std::size_t>(column)].x;
             result[column, 1] = columns[static_cast<std::size_t>(column)].y;
@@ -264,10 +264,10 @@ namespace math
     bool mat4::mirrors() const
     {
         // The determinant of a 3x3 with columns a, b and c is a . (b x c).
-        const vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
-        const vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
-        const vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
+        const core::vec3 a { (*this)[0, 0], (*this)[0, 1], (*this)[0, 2] };
+        const core::vec3 b { (*this)[1, 0], (*this)[1, 1], (*this)[1, 2] };
+        const core::vec3 c { (*this)[2, 0], (*this)[2, 1], (*this)[2, 2] };
 
-        return vec3::dot(a, vec3::cross(b, c)) < 0.0f;
+        return dot(a, cross(b, c)) < 0.0f;
     }
 }

@@ -2,6 +2,8 @@
 
 #include "fingerprint.hpp"
 
+#include "math/functions.hpp"
+
 // A curve whose control point pulls it less than this far (squared, in pixels) from a straight line is drawn
 // as one.
 constexpr float STRAIGHT_ENOUGH = 0.333f;
@@ -138,7 +140,7 @@ void GlyphRasterizer::add_curve(const core::vec2& start, const core::vec2& contr
     }
 
     // The error of a line shrinks with the square of the number of lines, so this many keeps it about even.
-    const int lines = 1 + static_cast<int>(std::sqrt(std::sqrt(CURVE_TOLERANCE * pull_squared)));
+    const int lines = 1 + static_cast<int>(math::sqrt(math::sqrt(CURVE_TOLERANCE * pull_squared)));
 
     core::vec2 previous = start;
 

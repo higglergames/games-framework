@@ -4,7 +4,7 @@
 
 #include "mathematics/view_axes.hpp"
 
-constexpr math::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
+constexpr core::vec3 WORLD_UP { 0.0f, 1.0f, 0.0f };
 
 // Keeps the camera just short of straight above or below the target, where the view would flip.
 constexpr auto MAXIMUM_PITCH = math::pi / 2.0f - 0.01f;
@@ -67,9 +67,14 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
     camera.set_position(m_target + offset());
 }
 
-math::vec3 OrbitCameraController::offset() const
+core::vec3 OrbitCameraController::offset() const
 {
-    const float horizontal = m_distance * std::cos(m_pitch);
+    const auto horizontal = m_distance * std::cos(m_pitch);
 
-    return { horizontal * std::sin(m_yaw), m_distance * std::sin(m_pitch), horizontal * std::cos(m_yaw) };
+    return
+    {
+        .x = horizontal * std::sin(m_yaw),
+        .y = m_distance * std::sin(m_pitch),
+        .z = horizontal * std::cos(m_yaw)
+    };
 }

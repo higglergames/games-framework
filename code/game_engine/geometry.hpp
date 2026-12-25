@@ -1,15 +1,15 @@
 #pragma once
 
+#include "core/vec3.hpp"
 #include "mathematics/mat4.hpp"
-#include "mathematics/vec3.hpp"
 
 // TODO move this into a separate file
 struct vertex
 {
-    math::vec3 position { };
+    core::vec3 position { };
 
     // Points away from the surface, length 1. Used for lighting.
-    math::vec3 normal { };
+    core::vec3 normal { };
 };
 
 // The vertex buffer is read as tightly packed floats: 3 for the position, then 3 for the normal.

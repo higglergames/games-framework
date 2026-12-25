@@ -1,4 +1,5 @@
 #include "values_file.hpp"
+#include "line_parser.hpp"
 
 #include "utf8.hpp"
 
@@ -94,11 +95,16 @@ core::vec2 ValuesFile::vec2(const std::string_view name) const
     return { numbers[0], numbers[1] };
 }
 
-math::vec3 ValuesFile::vec3(const std::string_view name) const
+core::vec3 ValuesFile::vec3(const std::string_view name) const
 {
     const std::vector<float>& numbers = numbers_of(name, 3);
 
-    return { numbers[0], numbers[1], numbers[2] };
+    return
+    {
+        .x = numbers[0],
+        .y = numbers[1],
+        .z = numbers[2]
+    };
 }
 
 void ValuesFile::reload(const TextFile& file)

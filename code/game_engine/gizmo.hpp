@@ -4,20 +4,16 @@
 #include "mesh.hpp"
 #include "renderer.hpp"
 
+#include "core/vec3.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
-#include "mathematics/vec3.hpp"
 
 #include "platforms/window_input.hpp"
 
-// What dragging the gizmo's handles does.
-enum class GizmoMode
+enum class gizmo_mode
 {
-    // Arrows that move the object along an axis.
-    Translate,
-
-    // Rings that turn the object around an axis.
-    Rotate
+    translate,
+    rotate
 };
 
 // Moves and turns a scene object with the mouse, along and around the world's x, y and z axes, drawn in red,
@@ -58,11 +54,11 @@ public:
     // being dragged is yellow. Draw it last, over a cleared depth buffer, so it shows in front of everything.
     void draw(Renderer& renderer, const Camera& camera, const SceneObject& object) const;
 
-    [[nodiscard]] GizmoMode mode() const;
+    [[nodiscard]] gizmo_mode mode() const;
 
     // Switches between moving and turning. Ignored while a handle is dragged, so a drag keeps doing what it
     // started doing.
-    void set_mode(GizmoMode mode);
+    void set_mode(gizmo_mode mode);
 
     // Forgets the handle under the mouse, for while it isn't updated, such as with the mouse over the interface,
     // so no handle stays drawn as hovered.
@@ -74,7 +70,7 @@ public:
         // Such as "x +1.25" or "y -45.0°", in UTF-8.
         [[nodiscard]] std::string label() const;
 
-        GizmoMode   mode { };
+        gizmo_mode   mode { };
         std::size_t axis { };
 
         // How far the object has moved along the axis, in world units, or turned around it, in radians,
@@ -83,7 +79,7 @@ public:
 
         // Where the mouse holds the handle, in the world: the arrow's tip, or the point of the ring under the
         // mouse. Labels go beside it.
-        math::vec3 anchor { };
+        core::vec3 anchor { };
     };
 
     // What the drag has done so far, or nothing if no handle is being dragged.
@@ -96,20 +92,20 @@ private:
         // 0, 1 or 2 for the x, y or z axis.
         std::size_t axis { };
 
-        math::vec3 start_position { };
+        core::vec3 start_position { };
         math::mat4 start_rotation;
 
         // When moving: the plane the mouse ray is crossed with, which holds the axis and faces the way the mouse
         // looked when the drag started, as its normal. How far along the axis, from start_position, the mouse ray
         // crossed it then, and how far the object has moved since, at most longest_move either way.
-        math::vec3 plane_normal { };
+        core::vec3 plane_normal { };
         float      start_offset { };
         float      distance     { };
         float      longest_move { };
 
         // When turning: from the object towards where the mouse ray crossed the ring's plane at the last update,
         // length 1, and the angle turned since the drag started.
-        math::vec3 previous_direction { };
+        core::vec3 previous_direction { };
         float      angle              { };
 
         // When turning a ring seen nearly edge-on, the mouse is followed across the screen instead, on the plane
@@ -118,10 +114,10 @@ private:
         // ring radius of mouse movement that way turns the object 1 radian. The direction the drag started from
         // turns with it, for the label.
         bool       across_screen   { };
-        math::vec3 screen_normal   { };
-        math::vec3 screen_start    { };
-        math::vec3 screen_along    { };
-        math::vec3 start_direction { };
+        core::vec3 screen_normal   { };
+        core::vec3 screen_start    { };
+        core::vec3 screen_along    { };
+        core::vec3 start_direction { };
         float      radius          { };
     };
 
@@ -134,18 +130,18 @@ private:
 
     // Where the ray crosses the plane through centre that faces plane_normal, measured along axis from centre.
     // Nothing if the ray runs along the plane or it is behind the ray.
-    [[nodiscard]] static std::optional<float> offset_on_axis(const math::ray& ray, const math::vec3& centre, const math::vec3& axis, const math::vec3& plane_normal);
+    [[nodiscard]] static std::optional<float> offset_on_axis(const math::ray& ray, const core::vec3& centre, const core::vec3& axis, const core::vec3& plane_normal);
 
     // From centre towards where the ray crosses the plane through centre that faces axis, with length 1.
     // Nothing if the ray misses the plane or crosses it at centre.
-    [[nodiscard]] static std::optional<math::vec3> direction_on_plane(const math::ray& ray, const math::vec3& centre, const math::vec3& axis);
+    [[nodiscard]] static std::optional<core::vec3> direction_on_plane(const math::ray& ray, const core::vec3& centre, const core::vec3& axis);
 
     // How close the ray comes to the ring around axis through centre.
-    [[nodiscard]] static float distance_to_ring(const math::ray& ray, const math::vec3& centre, std::size_t axis, float radius);
+    [[nodiscard]] static float distance_to_ring(const math::ray& ray, const core::vec3& centre, std::size_t axis, float radius);
 
     // The axis of the handle of the current mode that the ray passes closest to, if it passes close enough to
     // grab it.
-    [[nodiscard]] std::optional<std::size_t> handle_under(const math::ray& ray, const math::vec3& centre, float handle_size) const;
+    [[nodiscard]] std::optional<std::size_t> handle_under(const math::ray& ray, const core::vec3& centre, float handle_size) const;
 
     // Nothing if the drag can't start from this ray, such as when it runs along the arrow. handle_size is the
     // rings' radius.
@@ -162,7 +158,7 @@ private:
     settings m_settings;
     int      m_viewport_height { 1 };
 
-    GizmoMode                  m_mode { GizmoMode::Translate };
+    gizmo_mode                  m_mode { gizmo_mode::translate };
     std::optional<std::size_t> m_hovered;
     std::optional<drag>        m_drag;
 };

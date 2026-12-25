@@ -1,9 +1,9 @@
 #pragma once
 
 #include "core/vec2.hpp"
+#include "core/vec3.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
-#include "mathematics/vec3.hpp"
 #include "mathematics/view_axes.hpp"
 
 class Camera
@@ -11,8 +11,8 @@ class Camera
 public:
     struct settings
     {
-        math::vec3 position { };
-        math::vec3 target   { };
+        core::vec3 position { };
+        core::vec3 target   { };
 
         // The vertical angle the camera sees, in degrees.
         float field_of_view { 60.0f };
@@ -23,12 +23,12 @@ public:
 
     explicit Camera(const settings& settings);
 
-    void set_position(const math::vec3& position);
-    void set_target(const math::vec3& target);
+    void set_position(const core::vec3& position);
+    void set_target(const core::vec3& target);
     void set_aspect_ratio(float aspect_ratio);
 
-    [[nodiscard]] const math::vec3& position() const;
-    [[nodiscard]] const math::vec3& target() const;
+    [[nodiscard]] const core::vec3& position() const;
+    [[nodiscard]] const core::vec3& target() const;
 
     // The vertical angle the camera sees, in degrees.
     [[nodiscard]] float field_of_view() const;
@@ -58,7 +58,7 @@ public:
     // Where a point of the world shows on the screen, as ray_through takes it: x and y from -1 to 1, from the
     // left to the right edge and from the bottom to the top edge, or past them when it is off the screen. Nothing
     // if the point is level with the camera or behind it.
-    [[nodiscard]] std::optional<core::vec2> screen_point(const math::vec3& point) const;
+    [[nodiscard]] std::optional<core::vec2> screen_point(const core::vec3& point) const;
 
 private:
     settings m_settings;

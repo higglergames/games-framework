@@ -70,19 +70,19 @@ camera_pose CameraMove::pose() const
     const float distance = m_from_orbit.distance * std::pow(m_to_orbit.distance / m_from_orbit.distance, amount);
 
     const float      horizontal = distance * std::cos(pitch);
-    const math::vec3 target     = Blend::between(m_from.target, m_to.target, amount);
+    const core::vec3 target     = Blend::between(m_from.target, m_to.target, amount);
 
     return
     {
-        .position = target + math::vec3 { horizontal * std::sin(yaw), distance * std::sin(pitch), horizontal * std::cos(yaw) },
+        .position = target + core::vec3 { horizontal * std::sin(yaw), distance * std::sin(pitch), horizontal * std::cos(yaw) },
         .target   = target
     };
 }
 
 CameraMove::orbit CameraMove::orbit_of(const camera_pose& pose)
 {
-    const math::vec3 offset   = pose.position - pose.target;
-    const float      distance = offset.length();
+    const auto offset   = pose.position - pose.target;
+    const auto distance = offset.length();
 
     assert(std::isfinite(distance) && distance > 0.0f && "a camera is away from what it looks at");
 

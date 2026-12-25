@@ -1,9 +1,9 @@
 #pragma once
 
+#include "model.hpp"
+#include "core/vec3.hpp"
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
-#include "mathematics/vec3.hpp"
-#include "model.hpp"
 
 // One object of a model, placed in the world. It turns around the centre of its box, and its position is where
 // that centre is in the world, so it starts where the model file put it.
@@ -20,8 +20,8 @@ public:
     [[nodiscard]] const math::aabb& bounds() const;
 
     // Where the centre of its box is in the world.
-    [[nodiscard]] const math::vec3& position() const;
-    void set_position(const math::vec3& position);
+    [[nodiscard]] const core::vec3& position() const;
+    void set_position(const core::vec3& position);
 
     // How it is turned around the centre of its box, as a rotation matrix. It must be a pure rotation, with no
     // scaling or move, since inverse_transform() undoes it by transposing it.
@@ -43,6 +43,6 @@ public:
 private:
     const Model::object& m_object;
 
-    math::vec3 m_position { };
+    core::vec3 m_position { };
     math::mat4 m_rotation;
 };

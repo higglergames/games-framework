@@ -2,8 +2,8 @@
 
 #include "camera.hpp"
 #include "camera_pose.hpp"
-#include "mathematics/vec3.hpp"
 #include "timeline.hpp"
+#include "core/vec3.hpp"
 
 // A camera's moves over time, read from a text file, for showcases and cutscenes: where the camera is and what it
 // looks at, at keys in time, with the camera gliding between them. For one move around what it looks at, given in code,
@@ -53,8 +53,8 @@ public:
     static std::chrono::duration<float> record(const std::filesystem::path& path, const Camera& camera, std::chrono::duration<float> gap);
 
 private:
-    Timeline<math::vec3> m_positions;
-    Timeline<math::vec3> m_targets;
+    Timeline<core::vec3> m_positions;
+    Timeline<core::vec3> m_targets;
 
     float m_speed { 1.0f };
 };

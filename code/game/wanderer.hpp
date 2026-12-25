@@ -43,7 +43,7 @@ public:
 
     // Where the mouse points on the ground, which it runs from when it comes close, or nothing when the mouse is
     // elsewhere, such as over the interface.
-    void set_threat(const std::optional<math::vec3>& point);
+    void set_threat(const std::optional<core::vec3>& point);
 
     // Runs the tree a step, elapsed after the last update. While held, such as while the gizmo drags it, the tree
     // is stopped and starts again from the beginning once it is let go. It then stands upright at once, facing the
@@ -67,16 +67,16 @@ private:
 
     // Moves it on the ground, by offset, keeping it in the yard and out of the house, and turns it to face
     // the way it goes.
-    void walk(const math::vec3& offset, float elapsed);
+    void walk(const core::vec3& offset, float elapsed);
 
     // Whether the mouse, as the blackboard has it, is close enough to run from.
     [[nodiscard]] bool threatened(const behaviour::Blackboard& blackboard) const;
 
     // Where it stands on the ground: its position without the height of its centre.
-    [[nodiscard]] math::vec3 feet() const;
+    [[nodiscard]] core::vec3 feet() const;
 
     // Places it with its feet at point, facing m_heading.
-    void place(const math::vec3& point);
+    void place(const core::vec3& point) const;
 
     SceneObject& m_object;
 

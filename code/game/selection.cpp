@@ -37,11 +37,11 @@ void Selection::update(const platform::WindowInput& input, const std::optional<m
     {
         if (input.is_key_down(platform::Key::W))
         {
-            m_gizmo.set_mode(GizmoMode::Translate);
+            m_gizmo.set_mode(gizmo_mode::translate);
         }
         else if (input.is_key_down(platform::Key::E))
         {
-            m_gizmo.set_mode(GizmoMode::Rotate);
+            m_gizmo.set_mode(gizmo_mode::rotate);
         }
     }
 
@@ -79,7 +79,7 @@ void Selection::update(const platform::WindowInput& input, const std::optional<m
 std::string Selection::status() const
 {
     return std::format("Gizmo: {}\nSelected: {}\nHovered: {}",
-        m_gizmo.mode() == GizmoMode::Translate ? "move (W)" : "rotate (E)",
+        m_gizmo.mode() == gizmo_mode::translate ? "move (W)" : "rotate (E)",
         m_selected != nullptr ? m_selected->name() : "nothing",
         m_hovered ? m_hovered->object->name() : "nothing");
 }

@@ -4,7 +4,7 @@
 #include "model.hpp"
 #include "particle_flight.hpp"
 #include "renderer.hpp"
-#include "mathematics/vec3.hpp"
+#include "core/vec3.hpp"
 
 // Many small pieces thrown out and left to fly, such as confetti, snow, dust, sparks or debris. Each piece is one
 // object of a model, turning around the centre of its box. Pieces fall with gravity, slow down in the air and
@@ -17,10 +17,10 @@ class ParticleSystem
     {
         const Model::object* object { };
 
-        math::vec3 axis { };
+        core::vec3 axis { };
     };
 
-    using Flight = ParticleFlight<math::vec3, look>;
+    using Flight = ParticleFlight<core::vec3, look>;
 
 public:
     struct settings
@@ -41,7 +41,7 @@ public:
     ParticleSystem(const Model& model, settings settings, std::uint32_t seed);
 
     // The centre of the box pieces start in.
-    void set_position(const math::vec3& position);
+    void set_position(const core::vec3& position);
 
     // Starts count pieces at once, such as a burst of confetti, taking the oldest away past maximum_count. None
     // for a count of 0 or less.
@@ -94,7 +94,7 @@ private:
     void draw_see_through_run(Renderer& renderer, const Model::object& object, bool fading) const;
 
     // A random direction, length 1.
-    [[nodiscard]] math::vec3 random_axis();
+    [[nodiscard]] core::vec3 random_axis();
 
     const Model& m_model;
     Flight       m_flight;

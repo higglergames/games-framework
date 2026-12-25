@@ -21,16 +21,16 @@ ShadowMap::~ShadowMap()
 void ShadowMap::fit(const directional_light& light, const math::aabb& bounds)
 {
     // A sphere around the box covers it from any direction, so the light can turn without the box poking out.
-    const math::vec3 centre = bounds.centre();
+    const core::vec3 centre = bounds.centre();
     const float      radius = std::max(bounds.size().length() * 0.5f, 0.001f);
 
-    const math::vec3 direction = light.direction.normalized();
+    const core::vec3 direction = light.direction.normalized();
 
     // look_at needs an up direction that isn't along the view, which y is for a light straight down.
-    const math::vec3 up = std::abs(direction.y) > 0.99f ? math::vec3 { 0.0f, 0.0f, 1.0f } : math::vec3 { 0.0f, 1.0f, 0.0f };
+    const core::vec3 up = std::abs(direction.y) > 0.99f ? core::vec3 { 0.0f, 0.0f, 1.0f } : core::vec3 { 0.0f, 1.0f, 0.0f };
 
     // The light sits on the sphere, looking through it to the far side.
-    const math::vec3 eye = centre - direction * radius;
+    const core::vec3 eye = centre - direction * radius;
 
     const math::mat4 view       = math::mat4::look_at(eye, centre, up);
     const math::mat4 projection = math::mat4::orthographic(-radius, radius, -radius, radius, 0.0f, 2.0f * radius);
