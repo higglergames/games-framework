@@ -6,7 +6,6 @@
 #include "mathematics/vec3.hpp"
 #include "mathematics/view_axes.hpp"
 
-// A perspective camera looking from a position towards a target, with +y as up.
 class Camera
 {
 public:

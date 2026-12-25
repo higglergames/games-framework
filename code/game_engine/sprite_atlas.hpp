@@ -33,7 +33,7 @@ public:
     {
         // linear blends neighbouring pixels, which keeps sprites smooth when they are turned or scaled. nearest
         // keeps hard pixels, for pixel art.
-        graphics::opengl::texture_sampler_filter filter { graphics::opengl::texture_sampler_filter::linear };
+        graphics::opengl::sampler_filter filter { graphics::opengl::sampler_filter::linear };
     };
 
     // TODO move this into a separate file

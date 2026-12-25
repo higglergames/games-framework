@@ -3,7 +3,7 @@
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 
-#include "graphics/opengl/texture_sampler_enums.hpp"
+#include "graphics/opengl/sampler_enums.hpp"
 
 class TextureSampler : public OpenGLObject<TextureSampler>
 {
@@ -11,8 +11,8 @@ public:
     struct settings
     {
         // TODO remove the default values, opengl already has something by default
-        graphics::opengl::texture_sampler_filter filter { graphics::opengl::texture_sampler_filter::linear };
-        graphics::opengl::texture_sampler_wrap wrap { graphics::opengl::texture_sampler_wrap::repeat };
+        graphics::opengl::sampler_filter filter { graphics::opengl::sampler_filter::linear };
+        graphics::opengl::sampler_wrap wrap { graphics::opengl::sampler_wrap::repeat };
 
         // For depth textures read with a sampler2DShadow, such as shadow maps. Each read compares a depth with
         // the stored one, giving 1 where it is nearer or equal and 0 where it is farther. With linear filtering,

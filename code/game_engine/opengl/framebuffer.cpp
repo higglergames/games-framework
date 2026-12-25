@@ -2,6 +2,7 @@
 
 #include "graphics/opengl/commands.hpp"
 #include "graphics/opengl/pipeline.hpp"
+#include "graphics/opengl/sampler_enums.hpp"
 
 namespace
 {
@@ -271,14 +272,16 @@ void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::op
         throw std::runtime_error(std::format("A multisampled blit can't stretch {} x {} to {} x {}", m_width, m_height, target_width, target_height));
     }
 
-    // Stretching blends neighbouring pixels. At the same size, nearest copies each pixel exactly.
-    const graphics::opengl::GLenum filter = same_size ? graphics::opengl::GL_NEAREST : graphics::opengl::GL_LINEAR;
+    const auto filter = same_size
+                      ? graphics::opengl::sampler_filter::nearest
+                      : graphics::opengl::sampler_filter::linear;
 
     // Without this, a blit copies the values as they are, so a linear image would come out dark in an sRGB target.
     // It only changes how sRGB images are read and written.
     graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::framebuffer_srgb);
 
-    opengl().blit_named_framebuffer(id(), target, 0, 0, m_width, m_height, 0, 0, target_width, target_height, graphics::opengl::GL_COLOR_BUFFER_BIT, filter);
+    opengl().blit_named_framebuffer(id(), target, 0, 0, m_width, m_height, 0, 0, target_width, target_height,
+                                    std::to_underlying(graphics::opengl::command_clear_buffer::color), std::to_underlying(filter));
 }
 
 graphics::opengl::GLint Framebuffer::samples_of(const graphics::opengl::GLuint framebuffer) const

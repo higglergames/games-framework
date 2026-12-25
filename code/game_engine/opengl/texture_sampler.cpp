@@ -8,7 +8,7 @@ TextureSampler::TextureSampler(const OpenGLFunctions& opengl, const settings& se
         throw std::runtime_error("Failed to create texture sampler");
     }
 
-    const bool nearest = settings.filter == graphics::opengl::texture_sampler_filter::nearest;
+    const auto nearest = settings.filter == graphics::opengl::sampler_filter::nearest;
 
     // Minifying is drawing the texture smaller than its size, magnifying is drawing it larger. Only minifying
     // uses the mipmaps. A texture without mipmaps has just one level, which is then the closest one, so these
