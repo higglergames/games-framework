@@ -1,21 +1,13 @@
 #include "gizmo.hpp"
-
 #include "logger.hpp"
 
-#include "core/colors.hpp"
+#include "math/colors.hpp"
+#include "math/directions.hpp"
 #include "math/functions.hpp"
 
-// The world's axes, in the order the handles use them.
-constexpr std::array<core::vec3, 3> AXES
-{{
-    { 1.0f, 0.0f, 0.0f },
-    { 0.0f, 1.0f, 0.0f },
-    { 0.0f, 0.0f, 1.0f }
-}};
-
-constexpr std::array AXIS_NAMES { 'x', 'y', 'z' };
-
-constexpr std::array AXIS_COLORS { core::colors::red, core::colors::green, core::colors::blue };
+constexpr std::array AXES        { math::directions::right, math::directions::up, math::directions::front };
+constexpr std::array AXIS_COLORS { math::colors::red, math::colors::green, math::colors::blue };
+constexpr std::array AXIS_NAMES  { 'x', 'y', 'z' };
 
 // Objects closer than this in front of the camera, or behind it, are sized as if they were this far, which
 // keeps the size above 0.
@@ -107,7 +99,7 @@ void Gizmo::draw(Renderer& renderer, const Camera& camera, const SceneObject& ob
 
     for (std::size_t axis = 0; axis < AXES.size(); ++axis)
     {
-        const core::rgb& color = highlighted == axis ? core::colors::highlight : AXIS_COLORS[axis];
+        const core::rgb& color = highlighted == axis ? math::colors::highlight : AXIS_COLORS[axis];
 
         renderer.draw_unlit(mesh, graphics::opengl::command_primitive::triangles, color, placement * orientation(axis));
     }

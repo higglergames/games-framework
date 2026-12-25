@@ -28,7 +28,7 @@ void ShadowMap::fit(const directional_light& light, const math::aabb& bounds)
     const core::vec3 direction = light.direction.normalized();
 
     // look_at needs an up direction that isn't along the view, which y is for a light straight down.
-    const core::vec3 up = std::abs(direction.y) > 0.99f ? math::directions::back : math::directions::up;
+    const core::vec3 up = std::abs(direction.y) > 0.99f ? math::directions::front : math::directions::up;
 
     // The light sits on the sphere, looking through it to the far side.
     const core::vec3 eye = centre - direction * radius;

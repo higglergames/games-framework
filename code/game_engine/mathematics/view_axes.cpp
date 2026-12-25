@@ -9,13 +9,16 @@ namespace math
         // The sine of the smallest angle between direction and up, about 0.06 degrees. Any closer, and their cross
         // product is too short to give a reliable right axis.
         constexpr auto MINIMUM_SINE = 0.001f;
+
+        // The way a view with no direction looks.
+        constexpr core::vec3 CAMERA_FORWARD { .x = 0.0f, .y = 0.0f, .z = -1.0f };
     }
 
     view_axes view_axes::looking(const core::vec3& direction, const core::vec3& up)
     {
         assert(up.length() > 0.0f && "a view needs a way up");
 
-        const auto forward = direction.length() > 0.0f ? direction.normalized() : directions::forward;
+        const auto forward = direction.length() > 0.0f ? direction.normalized() : CAMERA_FORWARD;
 
         auto side = cross(forward, up);
 
@@ -23,7 +26,7 @@ namespace math
         {
             // An axis at right angles to up, always the same one. Crossing up with x gives it, or with z when up is
             // close to x.
-            const auto axis   = std::abs(up.x) < 0.9f * up.length() ? directions::right : directions::back;
+            const auto axis   = std::abs(up.x) < 0.9f * up.length() ? directions::right : directions::front;
             const auto across = cross(up, axis);
 
             // Turned around when looking up, so right is the same looking straight up as straight down.

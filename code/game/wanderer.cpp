@@ -1,7 +1,8 @@
 #include "wanderer.hpp"
 
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 #include "math/constants.hpp"
+#include "math/directions.hpp"
 
 namespace
 {
@@ -357,7 +358,7 @@ Model Wanderer::model()
 {
     // A warm orange, and nearly black, in linear color.
     const material body_surface { .diffuse = { 0.9f, 0.3f, 0.05f }, .specular = { 0.4f, 0.4f, 0.4f }, .shininess = 24.0f };
-    const material eye_surface  { .diffuse = { 0.02f, 0.02f, 0.02f }, .specular = core::colors::white, .shininess = 64.0f };
+    const material eye_surface  { .diffuse = { 0.02f, 0.02f, 0.02f }, .specular = math::colors::white, .shininess = 64.0f };
 
     const auto sphere = Geometry::sphere(32, 16);
     const auto eye    = Geometry::sphere(16, 8);
@@ -451,7 +452,7 @@ void Wanderer::update(const std::chrono::duration<float> elapsed, const bool hel
     if (held)
     {
         // The gizmo may have turned it, so it carries on facing that way.
-        const core::vec3 forward = m_object.rotation().transform_direction({ 0.0f, 0.0f, 1.0f });
+        const auto forward = m_object.rotation().transform_direction(math::directions::front);
 
         m_heading = std::atan2(forward.x, forward.z);
 

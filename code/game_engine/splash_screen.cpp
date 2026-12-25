@@ -122,7 +122,7 @@ void SplashScreen::draw()
     m_vertex_array.bind();
 
     draw_quad({ 0.0f, 0.0f }, viewport, m_settings.background, opacity, false);
-    draw_quad(corner, corner + size, core::colors::white, opacity * logo_opacity, true);
+    draw_quad(corner, corner + size, math::colors::white, opacity * logo_opacity, true);
 }
 
 void SplashScreen::draw_quad(const core::vec2& minimum, const core::vec2& maximum, const core::rgb& color, const float opacity, const bool textured)

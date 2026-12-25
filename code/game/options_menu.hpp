@@ -7,7 +7,7 @@
 #include "controls/label.hpp"
 #include "controls/layout_group.hpp"
 #include "controls/slider.hpp"
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 // The game's options menu, in a panel in the middle of the window over a darkened scene: sliders for the overall,
 // music and sound effect volumes, which change the Audio as they move, a fullscreen checkbox, and buttons to go
@@ -42,7 +42,7 @@ public:
 
         // In linear color, like the text renderer's.
         core::rgb title_color { 1.0f, 0.85f, 0.3f };
-        core::rgb text_color  { core::colors::white };
+        core::rgb text_color  { math::colors::white };
     };
 
     struct settings

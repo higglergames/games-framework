@@ -3,7 +3,7 @@
 #include "control.hpp"
 #include "font_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 // A control that shows text, on one line or more.
 class Label final : public Control
@@ -16,7 +16,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb color { core::colors::white };
+        core::rgb color { math::colors::white };
     };
 
     struct settings

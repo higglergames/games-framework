@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 // A control that shows a sprite, such as a logo or an icon, with a text on it if it has one, such as the result on
 // a blank ribbon or the number on a badge.
@@ -23,7 +23,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb text_color { core::colors::white };
+        core::rgb text_color { math::colors::white };
     };
 
     struct settings

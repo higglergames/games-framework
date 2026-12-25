@@ -1,9 +1,8 @@
 #include "selection.hpp"
-
 #include "logger.hpp"
 
-#include "core/colors.hpp"
 #include "graphics/opengl/commands.hpp"
+#include "math/colors.hpp"
 
 Selection::Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory)
     : m_unlit_program(opengl, shaders_directory / "unlit.vert", shaders_directory / "unlit.frag")
@@ -101,12 +100,12 @@ void Selection::draw(Renderer& renderer, const Camera& camera) const
 
     if (m_selected != nullptr)
     {
-        draw_box(renderer, *m_selected, core::colors::white);
+        draw_box(renderer, *m_selected, math::colors::white);
     }
 
     if (m_hovered && m_hovered->object != m_selected)
     {
-        draw_box(renderer, *m_hovered->object, core::colors::highlight);
+        draw_box(renderer, *m_hovered->object, math::colors::highlight);
     }
 
     if (m_selected != nullptr)

@@ -1,6 +1,6 @@
 #include "status_text.hpp"
 
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 namespace
 {
@@ -76,6 +76,6 @@ void StatusText::add_label(TextRenderer& renderer, const std::string_view text, 
 
 void StatusText::add_with_shadow(TextRenderer& renderer, const TextLayout& layout, const core::vec2& position)
 {
-    renderer.add(layout, position + SHADOW_OFFSET, core::colors::black);
-    renderer.add(layout, position, core::colors::white);
+    renderer.add(layout, position + SHADOW_OFFSET, math::colors::black);
+    renderer.add(layout, position, math::colors::white);
 }

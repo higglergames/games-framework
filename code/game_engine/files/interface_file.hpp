@@ -4,8 +4,8 @@
 #include "text_file.hpp"
 #include "text_layout.hpp"
 #include "controls/layout_group.hpp"
-#include "core/colors.hpp"
 #include "core/vec2.hpp"
+#include "math/colors.hpp"
 
 // How a game's interface looks, read from a text file: its fonts, colors, button styles and screens of controls.
 // InterfaceLayout makes the controls from it. The file says only how things look, and the code what they do.
@@ -64,7 +64,7 @@ public:
         // The font's name, or empty for none.
         std::string font;
 
-        core::rgb   color   { core::colors::white };
+        core::rgb   color   { math::colors::white };
         core::vec2  padding { 16.0f, 8.0f };
         float       border  { 8.0f };
         std::size_t line    { };
@@ -95,7 +95,7 @@ public:
         // set_texts.
         std::string text_name;
 
-        core::rgb  color       { core::colors::white };
+        core::rgb  color       { math::colors::white };
         core::vec2 text_centre { 0.5f, 0.5f };
 
         text_alignment text_align { text_alignment::left };

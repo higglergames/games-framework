@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 // A control that is on or off, shown as a box that is ticked or not, with a label beside it. Clicking the box or
 // the label switches it, as Clickable says.
@@ -27,7 +27,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb label_color { core::colors::white };
+        core::rgb label_color { math::colors::white };
 
         // Between the box and the label, in pixels.
         float spacing { 8.0f };

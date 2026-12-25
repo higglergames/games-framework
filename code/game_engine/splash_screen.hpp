@@ -1,9 +1,9 @@
 #pragma once
 
 #include "tween.hpp"
-#include "core/colors.hpp"
 #include "core/vec2.hpp"
 #include "graphics/opengl/vertex_array.hpp"
+#include "math/colors.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
 #include "opengl/texture_sampler.hpp"
@@ -38,7 +38,7 @@ public:
     struct settings
     {
         // Behind the logo, in linear color: white, which the logo's dark lettering shows on.
-        core::rgb background { core::colors::white };
+        core::rgb background { math::colors::white };
 
         std::chrono::duration<float> fade_in { 0.5f };
 

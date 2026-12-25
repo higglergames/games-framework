@@ -4,7 +4,7 @@
 #include "font_atlas.hpp"
 #include "sprite_atlas.hpp"
 #include "text_layout.hpp"
-#include "core/colors.hpp"
+#include "math/colors.hpp"
 
 // A control with a label that does something when it is clicked, as Clickable says.
 //
@@ -29,7 +29,7 @@ public:
         const FontAtlas* font { };
 
         // In linear color, like the text renderer's.
-        core::rgb label_color { core::colors::white };
+        core::rgb label_color { math::colors::white };
 
         // The space between the label and the button's edges, across and down, in pixels.
         core::vec2 padding { 16.0f, 8.0f };
