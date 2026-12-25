@@ -76,7 +76,7 @@ private:
     [[nodiscard]] core::vec3 feet() const;
 
     // Places it with its feet at point, facing m_heading.
-    void place(const core::vec3& point) const;
+    void place(const core::vec3& point);
 
     SceneObject& m_object;
 

@@ -308,7 +308,7 @@ protected:
         }
 
         // Right under the mouse there is no away, so it runs the way it faces.
-        const core::vec3 direction = distance > 0.001f ? away * (1.0f / distance) : facing(m_wanderer.m_heading);
+        const core::vec3 direction = distance > 0.001f ? away / distance : facing(m_wanderer.m_heading);
 
         m_wanderer.walk(direction * (RUN_SPEED * context.elapsed.count()), context.elapsed.count());
         return behaviour::node_status::running;
@@ -597,7 +597,7 @@ core::vec3 Wanderer::feet() const
     return { position.x, position.y - m_centre_height, position.z };
 }
 
-void Wanderer::place(const core::vec3& point) const
+void Wanderer::place(const core::vec3& point)
 {
     m_object.set_position({ point.x, point.y + m_centre_height, point.z });
     m_object.set_rotation(math::mat4::rotation_y(m_heading));

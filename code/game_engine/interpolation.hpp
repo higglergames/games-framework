@@ -2,7 +2,7 @@
 
 #include "core/rgb.hpp"
 
-// Values with +, - and * by a float, such as float, core::vec2 and math::vec3, that give the same type back. Whole
+// Values with +, - and * by a float, such as float, core::vec2 and core::vec3, that give the same type back. Whole
 // numbers don't: an int times a float is a float, and storing it in an int again would cut off its fraction.
 template <typename T>
 concept HasBlendOperators = requires(const T a, const T b, const float amount)

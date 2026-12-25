@@ -77,7 +77,7 @@ void Button::add_text(TextRenderer& renderer) const
 
     if (state() == ClickState::Pressed)
     {
-        label_position = label_position + m_style.pressed_offset;
+        label_position += m_style.pressed_offset;
     }
 
     renderer.add(*m_label, label_position, m_style.label_color);

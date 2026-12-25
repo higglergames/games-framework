@@ -9,16 +9,16 @@ namespace math
         return origin + direction * distance;
     }
 
-    std::optional<float> ray::intersect_plane(const core::vec3& point, const core::vec3& normal) const
+    std::optional<float> ray::intersect(const plane& plane) const
     {
-        const auto facing = dot(direction, normal);
+        const auto facing = dot(direction, plane.normal);
 
         if (std::abs(facing) < parallel_epsilon)
         {
             return std::nullopt;
         }
 
-        const auto distance = dot(point - origin, normal) / facing;
+        const auto distance = (plane.distance - dot(origin, plane.normal)) / facing;
 
         if (distance < 0.0f)
         {
@@ -34,8 +34,8 @@ namespace math
         // that for both distances gives the formulas below.
         const core::vec3 between = origin - line_origin;
 
-        const float ray_length_squared  = dot(direction, direction);
-        const float line_length_squared = dot(line_direction, line_direction);
+        const float ray_length_squared  = direction.length_squared();
+        const float line_length_squared = line_direction.length_squared();
         const float alignment           = dot(direction, line_direction);
 
         const float determinant = ray_length_squared * line_length_squared - alignment * alignment;
@@ -96,14 +96,14 @@ namespace math
     float ray::distance_to_segment(const core::vec3& start, const core::vec3& end) const
     {
         const core::vec3  along    = end - start;
-        const float length_squared = dot(along, along);
+        const float length_squared = along.length_squared();
 
         // The closest point of the whole line, kept on the segment. A parallel line is as close everywhere, so
         // its start will do.
         const float on_segment = std::clamp(closest_on_line(start, along).value_or(0.0f), 0.0f, 1.0f);
 
         // The point of the ray closest to that, kept on the ray.
-        const float on_ray = std::max(dot(start + along * on_segment - origin, direction) / dot(direction, direction), 0.0f);
+        const float on_ray = std::max(dot(start + along * on_segment - origin, direction) / direction.length_squared(), 0.0f);
 
         // Clamping the ray can move the closest point of the segment, so it is found again from the ray's point.
         const core::vec3  ray_point     = point_at(on_ray);

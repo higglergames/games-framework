@@ -116,7 +116,7 @@ void ParticleSystem::draw_see_through(Renderer& renderer, const Camera& camera)
         {
             const core::vec3 offset = particle.position - camera.position();
 
-            m_see_through.push_back({ .piece = &particle, .shown = shown, .distance = dot(offset, offset) });
+            m_see_through.push_back({ .piece = &particle, .shown = shown, .distance = offset.length_squared() });
         }
     }
 
@@ -185,7 +185,7 @@ core::vec3 ParticleSystem::random_axis()
 
         if (const auto length = point.length(); length > 0.01f && length <= 1.0f)
         {
-            return point * (1.0f / length);
+            return point / length;
         }
     }
 }

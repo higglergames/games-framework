@@ -8,6 +8,8 @@
 
 namespace
 {
+    constexpr math::plane GROUND { .normal = { 0.0f, 1.0f, 0.0f }, .distance = 0.0f };
+
     // The snowflakes' shape and surface.
     [[nodiscard]] Model make_snowflake()
     {
@@ -77,7 +79,7 @@ void Yard::update(const std::chrono::duration<float> elapsed, const std::optiona
 
     if (mouse_ray)
     {
-        if (const std::optional<float> distance = mouse_ray->intersect_plane({ 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }))
+        if (const std::optional<float> distance = mouse_ray->intersect(GROUND))
         {
             threat = mouse_ray->point_at(*distance);
         }

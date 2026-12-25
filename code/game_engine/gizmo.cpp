@@ -200,7 +200,7 @@ math::mat4 Gizmo::orientation(const std::size_t axis)
 
 std::optional<float> Gizmo::offset_on_axis(const math::ray& ray, const core::vec3& centre, const core::vec3& axis, const core::vec3& plane_normal)
 {
-    const std::optional<float> distance = ray.intersect_plane(centre, plane_normal);
+    const std::optional<float> distance = ray.intersect(math::plane_through(centre, plane_normal));
 
     if (!distance)
     {
@@ -212,7 +212,7 @@ std::optional<float> Gizmo::offset_on_axis(const math::ray& ray, const core::vec
 
 std::optional<core::vec3> Gizmo::direction_on_plane(const math::ray& ray, const core::vec3& centre, const core::vec3& axis)
 {
-    const std::optional<float> distance = ray.intersect_plane(centre, axis);
+    const std::optional<float> distance = ray.intersect(math::plane_through(centre, axis));
 
     if (!distance)
     {
@@ -318,7 +318,7 @@ std::optional<Gizmo::drag> Gizmo::begin_drag(const std::size_t axis, const math:
         started.across_screen = true;
         started.screen_normal = ray.direction.normalized();
 
-        const std::optional<float> distance = ray.intersect_plane(started.start_position, started.screen_normal);
+        const std::optional<float> distance = ray.intersect(math::plane_through(started.start_position, started.screen_normal));
 
         if (!distance || started.radius <= 0.0f)
         {
@@ -371,7 +371,7 @@ void Gizmo::continue_drag(const math::ray& ray, SceneObject& object)
 
     if (current.across_screen)
     {
-        const std::optional<float> distance = ray.intersect_plane(current.start_position, current.screen_normal);
+        const std::optional<float> distance = ray.intersect(math::plane_through(current.start_position, current.screen_normal));
 
         if (!distance)
         {

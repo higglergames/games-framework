@@ -125,7 +125,7 @@ namespace
 
                     normal_sum& sum = sums[m_corner_keys[vertex_index]];
 
-                    sum.sum = sum.sum + face_normal * angle;
+                    sum.sum += face_normal * angle;
 
                     if (sum.fallback.length() == 0.0f)
                     {

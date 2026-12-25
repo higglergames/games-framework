@@ -2,6 +2,8 @@
 
 #include "text_layout.hpp"
 
+#include "math/constants.hpp"
+
 namespace
 {
     // The names of the volumes, which also set how wide the names' column is.
@@ -22,7 +24,7 @@ namespace
     constexpr std::chrono::duration<float> OPENING_TIME { 0.2f };
 
     // The click's volume. Centred, as it is, each side plays at 0.71 of it, so this keeps it as loud as it was.
-    constexpr float CLICK_VOLUME = std::numbers::sqrt2_v<float>;
+    constexpr auto CLICK_VOLUME = math::sqrt2;
 }
 
 OptionsMenu::OptionsMenu(Audio& audio, const style& style, const settings& settings)

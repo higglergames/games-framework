@@ -48,7 +48,7 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
 
             const auto pan_scale = m_settings.pan_speed * m_distance;
 
-            m_target = m_target + right * (-delta_x * pan_scale) + up * (delta_y * pan_scale);
+            m_target += right * (-delta_x * pan_scale) + up * (delta_y * pan_scale);
         }
         else
         {

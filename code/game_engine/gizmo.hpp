@@ -70,7 +70,7 @@ public:
         // Such as "x +1.25" or "y -45.0°", in UTF-8.
         [[nodiscard]] std::string label() const;
 
-        gizmo_mode   mode { };
+        gizmo_mode  mode { };
         std::size_t axis { };
 
         // How far the object has moved along the axis, in world units, or turned around it, in radians,
@@ -158,7 +158,7 @@ private:
     settings m_settings;
     int      m_viewport_height { 1 };
 
-    gizmo_mode                  m_mode { gizmo_mode::translate };
+    gizmo_mode                 m_mode { gizmo_mode::translate };
     std::optional<std::size_t> m_hovered;
     std::optional<drag>        m_drag;
 };

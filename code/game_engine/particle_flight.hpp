@@ -2,6 +2,8 @@
 
 #include "air_motion.hpp"
 
+#include "math/constants.hpp"
+
 // What ParticleSystem and SpriteParticleSystem share, over their kind of vector: starting pieces at a rate or in
 // bursts, flying them through the air, ageing them, fading them out and taking them away. Look is what each
 // system keeps of a piece's own, such as the object or sprite it shows. Each system adds how its pieces look,
@@ -212,7 +214,7 @@ private:
         {
             const Vector offset   = between(m_settings.spread * -0.5f, m_settings.spread * 0.5f);
             const Vector velocity = between(m_settings.velocity_minimum, m_settings.velocity_maximum);
-            const float  angle    = between(0.0f, 2.0f * std::numbers::pi_v<float>);
+            const float  angle    = between(0.0f, 2.0f * math::pi);
             const float  spin     = between(m_settings.spin_minimum, m_settings.spin_maximum);
 
             m_particles.push_back({ .look = next_look(), .position = m_position + offset, .velocity = velocity, .angle = angle, .spin = spin });
@@ -234,7 +236,7 @@ private:
 
         const auto motion = air_motion<Vector>::over(particle.velocity, acceleration, m_settings.drag, seconds);
 
-        particle.position  = particle.position + motion.offset;
+        particle.position += motion.offset;
         particle.velocity  = motion.velocity;
         particle.angle    += particle.spin * seconds;
 

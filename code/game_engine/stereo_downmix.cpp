@@ -1,10 +1,12 @@
 #include "stereo_downmix.hpp"
 
+#include "math/constants.hpp"
+
 namespace
 {
     // A speaker in the middle, heard from both sides at this, sounds as loud as from one. The surrounds come in
     // at the same, a little behind the fronts.
-    constexpr float SIDE_GAIN = std::numbers::sqrt2_v<float> / 2.0f;
+    constexpr float SIDE_GAIN = math::sqrt2 / 2.0f;
 }
 
 StereoDownmix StereoDownmix::vorbis(const int channels)

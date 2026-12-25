@@ -93,7 +93,7 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
     {
         const core::vec3 offset = object->position() - camera.position();
 
-        return dot(offset, offset);
+        return offset.length_squared();
     };
 
     std::ranges::sort(see_through, std::ranges::greater { }, distance);
