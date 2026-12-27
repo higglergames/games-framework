@@ -3,7 +3,7 @@
 #include "shader_bindings.hpp"
 #include "utf8.hpp"
 
-ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType type, const TextFile& source)
+ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const graphics::opengl::shader_stage_type type, const TextFile& source)
     : OpenGLObject(opengl, type)
 {
     if (id() == 0)
@@ -24,7 +24,7 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const ShaderStageType ty
 
     if (compiled == graphics::opengl::GL_FALSE)
     {
-        graphics::opengl::GLint log_length = 0;
+        auto log_length = 0;
         opengl.get_shader_iv(id(), graphics::opengl::GL_INFO_LOG_LENGTH, &log_length);
 
         std::string log(static_cast<std::size_t>(log_length), '\0');
@@ -117,7 +117,7 @@ ShaderStage::assembled ShaderStage::assemble(const TextFile& source)
     return shader;
 }
 
-graphics::opengl::GLuint ShaderStage::create(const OpenGLFunctions& opengl, const ShaderStageType type)
+graphics::opengl::GLuint ShaderStage::create(const OpenGLFunctions& opengl, const graphics::opengl::shader_stage_type type)
 {
     return opengl.create_shader(std::to_underlying(type));
 }

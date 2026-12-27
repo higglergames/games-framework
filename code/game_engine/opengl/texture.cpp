@@ -93,11 +93,6 @@ void Texture::update(const std::span<const std::byte> pixels)
     }
 }
 
-void Texture::bind(const graphics::opengl::GLuint unit) const
-{
-    graphics::opengl::glBindTextureUnit(unit, _handle);
-}
-
 graphics::opengl::GLint Texture::width() const
 {
     return m_settings.width;

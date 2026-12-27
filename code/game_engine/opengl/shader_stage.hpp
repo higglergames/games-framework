@@ -4,12 +4,7 @@
 #include "opengl_object.hpp"
 #include "files/text_file.hpp"
 
-// TODO move this inside the graphics module
-enum class ShaderStageType : graphics::opengl::GLenum
-{
-    Vertex   = graphics::opengl::GL_VERTEX_SHADER,
-    Fragment = graphics::opengl::GL_FRAGMENT_SHADER
-};
+#include "graphics/opengl/shader_stage_enums.hpp"
 
 // A compiled shader stage. Throws with the compiler's log if the source does not compile. The binding points and
 // texture units of ShaderBindings are defined after the source's #version line, for its layout(binding = ...).
@@ -21,7 +16,7 @@ enum class ShaderStageType : graphics::opengl::GLenum
 class ShaderStage : public OpenGLObject<ShaderStage>
 {
 public:
-    ShaderStage(const OpenGLFunctions& opengl, ShaderStageType type, const TextFile& source);
+    ShaderStage(const OpenGLFunctions& opengl, graphics::opengl::shader_stage_type type, const TextFile& source);
 
 private:
     friend class OpenGLObject<ShaderStage>;
@@ -37,6 +32,6 @@ private:
     // Throws if there is no #version line, or an #include can't be read.
     [[nodiscard]] static assembled assemble(const TextFile& source);
 
-    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl, ShaderStageType type);
+    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl, graphics::opengl::shader_stage_type type);
     static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
 };

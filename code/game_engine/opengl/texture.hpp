@@ -2,7 +2,7 @@
 
 #include "graphics/opengl/texture.hpp"
 
-class Texture final : public graphics::opengl::Object
+class Texture final : public graphics::opengl::Texture
 {
 public:
     struct settings
@@ -14,17 +14,6 @@ public:
 
         bool mipmaps { };
     };
-
-    void create() noexcept override
-    {
-        // TODO this needs to come from a member - maybe some member from the Object (extra, info, meta, something)
-        graphics::opengl::glCreateTextures(graphics::opengl::GL_TEXTURE_2D, 1, &_handle);
-    }
-
-    void destroy() const noexcept override
-    {
-        graphics::opengl::glDeleteTextures(1, &_handle);
-    }
 
     // Gives it its size and format, which can't change afterwards, so call it once. Its texels are undefined until
     // something is drawn into it or update() fills it. Throws if a side is 0 or less, or longer than the graphics
@@ -38,10 +27,6 @@ public:
     // between rows. Throws if it holds a different number of bytes, or if the format isn't one of those 8-bit
     // formats.
     void update(std::span<const std::byte> pixels);
-
-    // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
-    // Bind a Sampler to the same unit to set how it is read.
-    void bind(graphics::opengl::GLuint unit) const;
 
     [[nodiscard]] graphics::opengl::GLint           width() const;
     [[nodiscard]] graphics::opengl::GLint          height() const;
