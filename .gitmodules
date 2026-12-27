@@ -18,3 +18,7 @@
 	path = modules/physics
 	url = https://github.com/higglergames/physics-module.git
 	branch = 0.0.1
+[submodule "modules/utilities"]
+	path = modules/utilities
+	url = https://github.com/higglergames/utilities-module.git
+	branch = 0.0.1
