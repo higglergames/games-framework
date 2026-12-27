@@ -53,11 +53,6 @@ OpenGLFunctions::OpenGLFunctions()
     load(use_program,          "glUseProgram");
     load(delete_program,       "glDeleteProgram");
 
-    load(create_samplers,     "glCreateSamplers");
-    load(sampler_parameter_i, "glSamplerParameteri");
-    load(bind_sampler,        "glBindSampler");
-    load(delete_samplers,     "glDeleteSamplers");
-
     load(create_renderbuffers,                   "glCreateRenderbuffers");
     load(named_renderbuffer_storage_multisample, "glNamedRenderbufferStorageMultisample");
     load(delete_renderbuffers,                   "glDeleteRenderbuffers");

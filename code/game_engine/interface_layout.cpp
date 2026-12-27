@@ -93,9 +93,8 @@ namespace
     }
 }
 
-InterfaceLayout::InterfaceLayout(const OpenGLFunctions& opengl, const InterfaceFile& file, const SpriteAtlas& atlas, const settings& settings)
-    : m_opengl(opengl)
-    , m_atlas(atlas)
+InterfaceLayout::InterfaceLayout(const InterfaceFile& file, const SpriteAtlas& atlas, const settings& settings)
+    : m_atlas(atlas)
     , m_settings(settings)
     , m_file(file)
 {
@@ -192,7 +191,7 @@ void InterfaceLayout::make_font(font_in_use& font) const
 
     const FontAtlas::settings settings { .pixel_size = font.size, .interface_scale = m_settings.interface_scale, .characters = font.characters };
 
-    font.atlas.emplace(m_opengl, BinaryFile { font.path }, settings, m_settings.cache_directory / cache_name);
+    font.atlas.emplace(BinaryFile { font.path }, settings, m_settings.cache_directory / cache_name);
 }
 
 void InterfaceLayout::check_sprites(const InterfaceFile& file) const

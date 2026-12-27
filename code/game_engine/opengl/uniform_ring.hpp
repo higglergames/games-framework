@@ -25,7 +25,7 @@ public:
         , m_second_claim(second_binding)
     {
         // INFO each range's offset has to be a multiple of this, which the driver chooses: often 256, or 16.
-        const auto alignment = graphics::opengl::Context::query(graphics::opengl::context_state::uniform_buffer_offset_alignment);
+        const auto alignment = graphics::opengl::Context::query(graphics::opengl::context_state::uniform_buffer_alignment);
 
         const auto step = static_cast<std::size_t>(std::max(alignment, 1));
 

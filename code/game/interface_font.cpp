@@ -10,9 +10,8 @@ namespace
     constexpr float FONT_SIZE = 20.0f;
 }
 
-InterfaceFont::InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, const float interface_scale)
-    : m_opengl(opengl)
-    , m_font_path(app_directory / "fonts" / "default.ttf")
+InterfaceFont::InterfaceFont(const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, const float interface_scale)
+    : m_font_path(app_directory / "fonts" / "default.ttf")
     , m_cache_directory(cache_directory)
 {
     if (exists(m_font_path))
@@ -50,7 +49,7 @@ void InterfaceFont::make(const float interface_scale)
 
     const std::filesystem::path cache_path = m_cache_directory / cache_name;
 
-    m_atlas.emplace(m_opengl, BinaryFile { m_font_path }, settings, cache_path);
+    m_atlas.emplace(BinaryFile { m_font_path }, settings, cache_path);
 
     if (m_atlas->loaded_from_cache())
     {

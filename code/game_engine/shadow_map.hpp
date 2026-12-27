@@ -1,13 +1,14 @@
 #pragma once
 
 #include "directional_light.hpp"
-#include "graphics/opengl/commands.hpp"
 #include "mathematics/aabb.hpp"
 #include "mathematics/mat4.hpp"
 #include "opengl/framebuffer.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
-#include "opengl/texture_sampler.hpp"
+
+#include "graphics/opengl/commands.hpp"
+#include "graphics/opengl/sampler.hpp"
 
 // The scene's depth as seen from a directional light. Drawing the scene into it first, then comparing each
 // pixel's distance from the light with it, shows which pixels something else hides from the light.
@@ -49,9 +50,9 @@ public:
     [[nodiscard]] float depth_bias() const;
 
 private:
-    Texture        m_depth;
-    Framebuffer    m_framebuffer;
-    TextureSampler m_sampler;
+    Texture                   m_depth;
+    Framebuffer               m_framebuffer;
+    graphics::opengl::Sampler m_sampler;
 
     math::mat4 m_view_projection;
     float      m_texel_size { };

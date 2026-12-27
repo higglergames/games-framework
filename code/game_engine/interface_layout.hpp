@@ -10,7 +10,7 @@
 // A game's interface made from an InterfaceFile: its fonts, and its screens with their controls. The file says how
 // it all looks, and the game what the controls do.
 //
-//     InterfaceLayout layout { opengl, InterfaceFile { TextFile { path } }, atlas, { .fonts_directory = fonts, .cache_directory = cache, .interface_scale = scale } };
+//     InterfaceLayout layout { InterfaceFile { TextFile { path } }, atlas, { .fonts_directory = fonts, .cache_directory = cache, .interface_scale = scale } };
 //
 //     InterfaceScreen& menu = layout.screen("menu");
 //     menu.find<Button>("easy").on_click([this] { start(Difficulty::Easy); });
@@ -36,7 +36,7 @@ public:
 
     // The OpenGL functions and the atlas must outlive it. Throws if a font can't be read, or the atlas has no sprite
     // the file names, saying on which line.
-    InterfaceLayout(const OpenGLFunctions& opengl, const InterfaceFile& file, const SpriteAtlas& atlas, const settings& settings);
+    InterfaceLayout(const InterfaceFile& file, const SpriteAtlas& atlas, const settings& settings);
 
     // Its controls refer to its fonts, so it stays where it is made.
     InterfaceLayout(const InterfaceLayout&)            = delete;
@@ -117,9 +117,8 @@ private:
 
     [[nodiscard]] LayoutGroup::settings group_settings(const InterfaceFile::control& described) const;
 
-    const OpenGLFunctions& m_opengl;
-    const SpriteAtlas&     m_atlas;
-    settings               m_settings;
+    const SpriteAtlas& m_atlas;
+    settings           m_settings;
 
     // The file as last read, to know what changes in it.
     InterfaceFile m_file;

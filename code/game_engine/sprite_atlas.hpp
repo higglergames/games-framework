@@ -2,9 +2,9 @@
 
 #include "image.hpp"
 #include "core/vec2.hpp"
-#include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
-#include "opengl/texture_sampler.hpp"
+
+#include "graphics/opengl/sampler.hpp"
 
 // Images packed side by side into one texture, so many sprites can be drawn with one texture in few draw calls.
 //
@@ -57,7 +57,7 @@ public:
     // Otherwise packs the images and saves the cache files, making their folder if needed. Damaged cache files,
     // or ones that can't be saved, are reported and the atlas packed without them. Throws if the folder holds
     // no PNG files, or one can't be read.
-    SpriteAtlas(const OpenGLFunctions& opengl, const std::filesystem::path& images_directory, const std::filesystem::path& cache_path, const settings& settings);
+    SpriteAtlas(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path, const settings& settings);
     ~SpriteAtlas();
 
     // It owns its texture, which can't be copied.
@@ -109,7 +109,7 @@ private:
         bool from_cache { };
     };
 
-    SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const settings& settings);
+    SpriteAtlas(contents contents, const settings& settings);
 
     // Every PNG file in the folder and its subfolders, by name, without reading them.
     [[nodiscard]] static std::vector<source> find_sources(const std::filesystem::path& images_directory);
@@ -149,6 +149,6 @@ private:
     int  m_height            { };
     bool m_loaded_from_cache { };
 
-    Texture        m_texture;
-    TextureSampler m_sampler;
+    Texture                   m_texture;
+    graphics::opengl::Sampler m_sampler;
 };

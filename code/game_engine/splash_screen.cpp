@@ -6,11 +6,10 @@
 
 constexpr auto QUAD_VERTICES = 6;
 
-SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem::path& logo_path, const settings& settings)
+SplashScreen::SplashScreen(const std::filesystem::path& logo_path, const settings& settings)
     : m_settings(settings)
     , m_logo_opacity(0.0f, 1.0f, { .duration = settings.fade_in, .easing = settings.easing })
     , m_opacity(1.0f, 0.0f, { .duration = settings.fade_out, .easing = settings.easing })
-    , m_sampler(opengl, { .filter = graphics::opengl::sampler_filter::linear, .wrap = graphics::opengl::sampler_wrap::clamp_to_edge })
     , m_splash_buffer(ShaderBindings::SPLASH_BLOCK)
 {
     const PngFile file { BinaryFile { logo_path } };
@@ -20,6 +19,10 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
     m_logo.allocate({ .width = image.width(), .height = image.height(), .format = graphics::opengl::texture_format::srgb8_alpha8 });
     m_logo.update(std::as_bytes(image.pixels()));
 
+    m_sampler.create();
+    m_sampler.filter(graphics::opengl::sampler_filter::linear, graphics::opengl::sampler_filter::linear);
+    m_sampler.wrap(graphics::opengl::sampler_wrap::clamp_to_edge);
+
     // The splash draws without vertex buffers, but OpenGL still needs a vertex array bound to draw.
     m_vertex_array.create();
 }
@@ -27,6 +30,7 @@ SplashScreen::SplashScreen(const OpenGLFunctions& opengl, const std::filesystem:
 SplashScreen::~SplashScreen()
 {
     m_vertex_array.destroy();
+    m_sampler.destroy();
     m_logo.destroy();
 }
 

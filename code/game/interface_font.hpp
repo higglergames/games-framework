@@ -12,7 +12,7 @@ class InterfaceFont
 {
 public:
     // Makes the atlas for the interface scale, if there is a font. The OpenGL functions must outlive it.
-    InterfaceFont(const OpenGLFunctions& opengl, const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, float interface_scale);
+    InterfaceFont(const std::filesystem::path& app_directory, const std::filesystem::path& cache_directory, float interface_scale);
 
     // Pointers to its atlas are kept, so it stays where it is made.
     InterfaceFont(const InterfaceFont&)            = delete;
@@ -26,8 +26,6 @@ public:
 
 private:
     void make(float interface_scale);
-
-    const OpenGLFunctions& m_opengl;
 
     std::filesystem::path m_font_path;
     std::filesystem::path m_cache_directory;

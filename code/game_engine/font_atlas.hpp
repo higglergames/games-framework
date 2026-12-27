@@ -3,9 +3,9 @@
 #include "core/vec2.hpp"
 #include "files/binary_file.hpp"
 #include "files/ttf_file.hpp"
-#include "opengl/opengl_functions.hpp"
 #include "opengl/texture.hpp"
-#include "opengl/texture_sampler.hpp"
+
+#include "graphics/opengl/sampler.hpp"
 
 // A font's glyphs filled into one texture at one pixel size, ready to draw text with. Each texel is how much
 // of that pixel the glyph covers, so text is drawn by using it as alpha.
@@ -58,13 +58,13 @@ public:
     };
 
     // Fills the font's glyphs.
-    FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings);
+    FontAtlas(const TtfFile& font, const settings& settings);
 
     // Loads the atlas from the cache file if it was made from the same font file at the same size, with the same
     // characters. Otherwise reads
     // the font, fills its glyphs and saves the atlas to the cache file, making its folder if needed. A damaged
     // cache file, or one that can't be saved, is reported and the atlas made without it.
-    FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path);
+    FontAtlas(const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path);
     ~FontAtlas();
 
     // It owns its texture, which can't be copied.
@@ -112,7 +112,7 @@ private:
         bool from_cache { };
     };
 
-    FontAtlas(const OpenGLFunctions& opengl, contents contents, float interface_scale);
+    FontAtlas(contents contents, float interface_scale);
 
     // Fills the glyph of each character the atlas holds, 32 to 255 and the others, and the missing glyph, and packs them
     // into the smallest texture they fit in. Throws if they don't fit in the largest one, or the font has no glyph for
@@ -145,6 +145,6 @@ private:
 
     bool m_loaded_from_cache { };
 
-    Texture        m_texture;
-    TextureSampler m_sampler; // TODO to be moved in a common place where can be used by all the font_atlases/font_renderers?
+    Texture                   m_texture;
+    graphics::opengl::Sampler m_sampler; // TODO to be moved in a common place where can be used by all the font_atlases/font_renderers?
 };

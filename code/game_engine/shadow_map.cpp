@@ -5,10 +5,17 @@
 
 ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
     : m_framebuffer(opengl)
-    , m_sampler(opengl, { .filter = graphics::opengl::sampler_filter::linear, .wrap = graphics::opengl::sampler_wrap::clamp_to_edge, .compare_depth = true })
 {
     m_depth.create();
     m_depth.allocate({ .width = settings.size, .height = settings.size, .format = graphics::opengl::texture_format::depth32f });
+
+    // The shaders read it with a sampler2DShadow: each read compares a depth with the stored one, giving 1 where it is
+    // nearer or equal and 0 where it is farther. Linear filtering blends the 4 closest comparisons, which softens the
+    // shadows' edges.
+    m_sampler.create();
+    m_sampler.filter(graphics::opengl::sampler_filter::linear, graphics::opengl::sampler_filter::linear);
+    m_sampler.wrap(graphics::opengl::sampler_wrap::clamp_to_edge);
+    m_sampler.depth();
 
     m_framebuffer.attach_depth(m_depth);
     m_framebuffer.check_complete();
@@ -16,6 +23,7 @@ ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
 
 ShadowMap::~ShadowMap()
 {
+    m_sampler.destroy();
     m_depth.destroy();
 }
 

@@ -156,17 +156,17 @@ namespace
     };
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const TtfFile& font, const settings& settings)
-    : FontAtlas(opengl, fill(font, settings.pixel_size * settings.interface_scale, others_in(settings.characters)), settings.interface_scale)
+FontAtlas::FontAtlas(const TtfFile& font, const settings& settings)
+    : FontAtlas(fill(font, settings.pixel_size * settings.interface_scale, others_in(settings.characters)), settings.interface_scale)
 {
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path)
-    : FontAtlas(opengl, load_or_fill(font_file, settings.pixel_size * settings.interface_scale, others_in(settings.characters), cache_path), settings.interface_scale)
+FontAtlas::FontAtlas(const BinaryFile& font_file, const settings& settings, const std::filesystem::path& cache_path)
+    : FontAtlas(load_or_fill(font_file, settings.pixel_size * settings.interface_scale, others_in(settings.characters), cache_path), settings.interface_scale)
 {
 }
 
-FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const float interface_scale)
+FontAtlas::FontAtlas(contents contents, const float interface_scale)
     : m_images(std::move(contents.images))
     , m_glyph_indices(std::move(contents.glyph_indices))
     , m_ascent(contents.ascent)
@@ -174,7 +174,6 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
     , m_interface_scale(interface_scale)
     , m_serial(++last_serial)
     , m_loaded_from_cache(contents.from_cache)
-    , m_sampler(opengl, { .filter = graphics::opengl::sampler_filter::linear, .wrap = graphics::opengl::sampler_wrap::clamp_to_edge })
 {
     if (!(interface_scale > 0.0f))
     {
@@ -184,6 +183,10 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
     m_texture.create();
     m_texture.allocate({ .width = contents.width, .height = contents.height, .format = graphics::opengl::texture_format::r8 });
     m_texture.update(contents.pixels);
+
+    m_sampler.create();
+    m_sampler.filter(graphics::opengl::sampler_filter::linear, graphics::opengl::sampler_filter::linear);
+    m_sampler.wrap(graphics::opengl::sampler_wrap::clamp_to_edge);
 
     const float texture_width  = static_cast<float>(contents.width);
     const float texture_height = static_cast<float>(contents.height);
@@ -197,6 +200,7 @@ FontAtlas::FontAtlas(const OpenGLFunctions& opengl, contents contents, const flo
 
 FontAtlas::~FontAtlas()
 {
+    m_sampler.destroy();
     m_texture.destroy();
 }
 

@@ -31,11 +31,6 @@ public:
     void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
     void   (APIENTRY *delete_program)(graphics::opengl::GLuint program);
 
-    void   (APIENTRY *create_samplers)(graphics::opengl::GLint count, graphics::opengl::GLuint* samplers);
-    void   (APIENTRY *sampler_parameter_i)(graphics::opengl::GLuint sampler, graphics::opengl::GLenum name, graphics::opengl::GLint value);
-    void   (APIENTRY *bind_sampler)(graphics::opengl::GLuint unit, graphics::opengl::GLuint sampler);
-    void   (APIENTRY *delete_samplers)(graphics::opengl::GLint count, const graphics::opengl::GLuint* samplers);
-
     void   (APIENTRY *create_renderbuffers)(graphics::opengl::GLint count, graphics::opengl::GLuint* renderbuffers);
     void   (APIENTRY *named_renderbuffer_storage_multisample)(graphics::opengl::GLuint renderbuffer, graphics::opengl::GLint samples, graphics::opengl::GLenum internal_format, graphics::opengl::GLint width, graphics::opengl::GLint height);
     void   (APIENTRY *delete_renderbuffers)(graphics::opengl::GLint count, const graphics::opengl::GLuint* renderbuffers);

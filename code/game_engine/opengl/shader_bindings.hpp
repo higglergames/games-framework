@@ -20,7 +20,7 @@ public:
     // Shader storage buffer binding points, which are numbered apart from the uniform blocks'.
     static constexpr graphics::opengl::GLuint INSTANCE_STORAGE = 0;
 
-    // Texture units, used with Texture::bind and TextureSampler::bind.
+    // Texture units, used with Texture::bind and Sampler::bind.
     static constexpr graphics::opengl::GLuint SHADOW_MAP_UNIT   = 0;
     static constexpr graphics::opengl::GLuint FONT_ATLAS_UNIT   = 1;
     static constexpr graphics::opengl::GLuint SPRITE_ATLAS_UNIT = 2;

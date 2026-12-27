@@ -194,21 +194,24 @@ namespace
     };
 }
 
-SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, const std::filesystem::path& images_directory, const std::filesystem::path& cache_path, const settings& settings)
-    : SpriteAtlas(opengl, load_or_pack(images_directory, cache_path), settings)
+SpriteAtlas::SpriteAtlas(const std::filesystem::path& images_directory, const std::filesystem::path& cache_path, const settings& settings)
+    : SpriteAtlas(load_or_pack(images_directory, cache_path), settings)
 {
 }
 
-SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const settings& settings)
+SpriteAtlas::SpriteAtlas(contents contents, const settings& settings)
     : m_sprites(std::move(contents.sprites))
     , m_width(contents.image.width())
     , m_height(contents.image.height())
     , m_loaded_from_cache(contents.from_cache)
-    , m_sampler(opengl, { .filter = settings.filter, .wrap = graphics::opengl::sampler_wrap::clamp_to_edge })
 {
     m_texture.create();
     m_texture.allocate({ .width = m_width, .height = m_height, .format = graphics::opengl::texture_format::srgb8_alpha8 });
     m_texture.update(std::as_bytes(contents.image.pixels()));
+
+    m_sampler.create();
+    m_sampler.filter(settings.filter, settings.filter);
+    m_sampler.wrap(graphics::opengl::sampler_wrap::clamp_to_edge);
 
     // The rows are uploaded from the top, so the texture's v goes down the image like y does.
     const float texture_width  = static_cast<float>(m_width);
@@ -223,6 +226,7 @@ SpriteAtlas::SpriteAtlas(const OpenGLFunctions& opengl, contents contents, const
 
 SpriteAtlas::~SpriteAtlas()
 {
+    m_sampler.destroy();
     m_texture.destroy();
 }
 

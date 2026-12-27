@@ -40,7 +40,7 @@ public:
     void update(std::span<const std::byte> pixels);
 
     // Makes the texture available to the shaders' samplers that use this unit, as in layout(binding = unit).
-    // Bind a TextureSampler to the same unit to set how it is read.
+    // Bind a Sampler to the same unit to set how it is read.
     void bind(graphics::opengl::GLuint unit) const;
 
     [[nodiscard]] graphics::opengl::GLint           width() const;

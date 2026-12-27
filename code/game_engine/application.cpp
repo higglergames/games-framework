@@ -112,7 +112,7 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     , m_debug_output(m_opengl)
     , m_splash_program(m_opengl, folders.app() / "shaders" / "splash.vert", folders.app() / "shaders" / "splash.frag")
     , m_overlay_pipeline(PipelineState::overlay_settings())
-    , m_splash(m_opengl, folders.app() / "splash" / "logo.png", settings.splash)
+    , m_splash(folders.app() / "splash" / "logo.png", settings.splash)
     , m_debug_keys(folders.user() / "screenshots")
 {
     Logger::info("Samples {}", graphics::opengl::Context::query(graphics::opengl::context_state::samples));
