@@ -1,8 +1,8 @@
 #include "showcase.hpp"
 
-#include "logger.hpp"
 #include "platforms/file_system.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -19,7 +19,7 @@ Showcase::Showcase(const std::filesystem::path& app_directory, const bool playin
     {
         m_timeline.emplace(m_path);
 
-        Logger::info("Playing the showcase {}: {} keys over {:g} seconds{}", core::utf8::to_string(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
+        core::Logger::info("Playing the showcase {}: {} keys over {:g} seconds{}", core::utf8::to_string(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
     }
 }
 
@@ -53,7 +53,7 @@ void Showcase::record(const Camera& camera) const
 {
     if (m_source_directory.empty())
     {
-        Logger::info("Only Debug builds record showcase keys");
+        core::Logger::info("Only Debug builds record showcase keys");
 
         return;
     }
@@ -66,10 +66,10 @@ void Showcase::record(const Camera& camera) const
         platform::FileSystem::make_folder_of(m_path);
         platform::FileSystem::copy_file(path, m_path);
 
-        Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), core::utf8::to_string(path));
+        core::Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), core::utf8::to_string(path));
     }
     catch (const std::exception& exception)
     {
-        Logger::error("Couldn't record a showcase key: {}", exception.what());
+        core::Logger::error("Couldn't record a showcase key: {}", exception.what());
     }
 }

@@ -1,7 +1,6 @@
 #include "opengl_debug_output.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "graphics/opengl/context.hpp"
 #include "graphics/opengl/pipeline.hpp"
 
@@ -24,7 +23,7 @@ OpenGLDebugOutput::OpenGLDebugOutput(const OpenGLFunctions& opengl)
 
     m_opengl.debug_message_control(graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DONT_CARE, graphics::opengl::GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, graphics::opengl::GL_FALSE);
 
-    Logger::info("OpenGL debug output is on");
+    core::Logger::info("OpenGL debug output is on");
 }
 
 OpenGLDebugOutput::~OpenGLDebugOutput()
@@ -52,7 +51,7 @@ void APIENTRY OpenGLDebugOutput::on_message(const graphics::opengl::GLenum sourc
 
     // Logger throws nothing, which matters here: the driver's C code, which called this, can't let an exception
     // through.
-    Logger::error("OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
+    core::Logger::error("OpenGL {} {} from {} ({}): {}", severity_name(severity), type_name(type), source_name(source), id, text);
 
     // Stop at the call that caused an error, while it is still on the call stack. Without a debugger this ends the
     // program, so a mistake can't go unnoticed.

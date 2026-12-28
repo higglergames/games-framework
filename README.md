@@ -141,7 +141,7 @@ chooses, `SettingsFile::set_text` keeps their choice.
 |---|---|
 | `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Object`, `Buffer`, `VertexArray`, `Commands`, `Pipeline`, `Context`, `Sampler` and `Texture` classes |
 | `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `math::pi` |
-| `utilities` | `utf8`, which turns UTF-8 text into characters or a path and back, and `File`, which reads a whole file |
+| `utilities` | `utf8`, which turns UTF-8 text into characters or a path and back, `File`, which reads a whole file, and `Logger` |
 | `platforms`, `physics`, `resources` | Placeholders for later, not built yet |
 
 The modules are header-only libraries, each with its own precompiled header for the standard library. The engine is

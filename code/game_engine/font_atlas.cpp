@@ -2,12 +2,12 @@
 
 #include "fingerprint.hpp"
 #include "glyph_rasterizer.hpp"
-#include "logger.hpp"
 #include "rectangle_packer.hpp"
 #include "files/line_parser.hpp"
 #include "files/png_file.hpp"
 #include "platforms/file_system.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -271,7 +271,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        Logger::info("{}, so the font atlas will be made again", error.what());
+        core::Logger::info("{}, so the font atlas will be made again", error.what());
     }
 
     contents filled = fill(TtfFile { font_file }, pixel_size, others);
@@ -282,7 +282,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        Logger::info("Failed to save the font atlas to '{}': {}", core::utf8::to_string(cache_path), error.what());
+        core::Logger::info("Failed to save the font atlas to '{}': {}", core::utf8::to_string(cache_path), error.what());
     }
 
     return filled;

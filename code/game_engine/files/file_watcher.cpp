@@ -1,8 +1,8 @@
 #include "file_watcher.hpp"
 
-#include "logger.hpp"
 #include "platforms/file_system.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -51,11 +51,11 @@ void FileWatcher::update()
     {
         m_reload(m_path);
 
-        Logger::info("Read {} again", core::utf8::to_string(m_path));
+        core::Logger::info("Read {} again", core::utf8::to_string(m_path));
     }
     catch (const std::runtime_error& error)
     {
-        Logger::error("Kept things as they were: {}", error.what());
+        core::Logger::error("Kept things as they were: {}", error.what());
     }
 }
 

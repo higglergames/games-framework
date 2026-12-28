@@ -1,8 +1,8 @@
 #include "interface_font.hpp"
 
-#include "logger.hpp"
 #include "files/binary_file.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -21,7 +21,7 @@ InterfaceFont::InterfaceFont(const std::filesystem::path& app_directory, const s
     }
     else
     {
-        Logger::info("No font at {}, so there will be no text", core::utf8::to_string(m_font_path));
+        core::Logger::info("No font at {}, so there will be no text", core::utf8::to_string(m_font_path));
     }
 }
 
@@ -54,10 +54,10 @@ void InterfaceFont::make(const float interface_scale)
 
     if (m_atlas->loaded_from_cache())
     {
-        Logger::info("Loaded the atlas of font {} from {}", core::utf8::to_string(m_font_path), core::utf8::to_string(cache_path));
+        core::Logger::info("Loaded the atlas of font {} from {}", core::utf8::to_string(m_font_path), core::utf8::to_string(cache_path));
     }
     else
     {
-        Logger::info("Made the atlas of font {} at an interface scale of {:g}", core::utf8::to_string(m_font_path), interface_scale);
+        core::Logger::info("Made the atlas of font {} at an interface scale of {:g}", core::utf8::to_string(m_font_path), interface_scale);
     }
 }

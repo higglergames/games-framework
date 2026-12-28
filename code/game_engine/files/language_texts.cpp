@@ -1,7 +1,6 @@
 #include "language_texts.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -140,7 +139,7 @@ LanguageTexts::LanguageTexts(const TextFile& english, const TextFile& translatio
 
     if (!missing.empty())
     {
-        Logger::info("{} doesn't have these texts, which show in English: {}", core::utf8::to_string(translation.path()), missing);
+        core::Logger::info("{} doesn't have these texts, which show in English: {}", core::utf8::to_string(translation.path()), missing);
     }
 }
 

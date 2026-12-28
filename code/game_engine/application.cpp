@@ -1,9 +1,9 @@
 #include "application.hpp"
 
-#include "logger.hpp"
 #include "opengl/framebuffer.hpp"
 #include "platforms/log_file.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 #include "graphics/opengl/context.hpp"
 #include "graphics/opengl/functions.hpp"
@@ -73,7 +73,7 @@ int Application::run(const settings& settings, const game_maker& make_game)
         // Only now that the log is open.
         if (!folders.problem().empty())
         {
-            Logger::error("Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", folders.problem());
+            core::Logger::error("Couldn't make the game's folder in %LOCALAPPDATA% ({}), so it writes beside the app", folders.problem());
         }
 
         Application application { settings, folders };
@@ -85,7 +85,7 @@ int Application::run(const settings& settings, const game_maker& make_game)
         // The box first, so the player is told even if the log line can't be written. The builds without a console would
         // otherwise close without a word.
         MessageBoxW(nullptr, wide(exception.what()).c_str(), wide(settings.name).c_str(), MB_OK | MB_ICONERROR);
-        Logger::error("{}", exception.what());
+        core::Logger::error("{}", exception.what());
 
         return 1;
     }
@@ -115,7 +115,7 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     , m_splash(folders.app() / "splash" / "logo.png", settings.splash)
     , m_debug_keys(folders.user() / "screenshots")
 {
-    Logger::info("Samples {}", graphics::opengl::Context::query(graphics::opengl::context_state::samples));
+    core::Logger::info("Samples {}", graphics::opengl::Context::query(graphics::opengl::context_state::samples));
 
     m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
 }
@@ -149,7 +149,7 @@ void Application::save_settings()
 
     if (m_player_settings.save())
     {
-        Logger::info("Saved the settings to {}", core::utf8::to_string(m_player_settings.path()));
+        core::Logger::info("Saved the settings to {}", core::utf8::to_string(m_player_settings.path()));
     }
 }
 
@@ -189,8 +189,8 @@ OpenGLFunctions Application::load_opengl()
 
     graphics::opengl::Functions::load();
 
-    Logger::info("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
-    Logger::info("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
+    core::Logger::info("OpenGL {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_VERSION)));
+    core::Logger::info("Renderer {}", reinterpret_cast<const char*>(opengl.get_string(graphics::opengl::GL_RENDERER)));
 
     return opengl;
 }

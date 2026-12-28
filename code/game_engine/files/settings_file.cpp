@@ -1,10 +1,10 @@
 #include "settings_file.hpp"
 
-#include "logger.hpp"
 #include "text_file.hpp"
 #include "platforms/file_replacer.hpp"
 #include "platforms/file_system.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -41,7 +41,7 @@ SettingsFile::SettingsFile(std::filesystem::path path)
         {
             m_unreadable = true;
 
-            Logger::error("{}, so the settings take their defaults, and the file is left as it is", error.what());
+            core::Logger::error("{}, so the settings take their defaults, and the file is left as it is", error.what());
         }
     }
 }
@@ -67,7 +67,7 @@ void SettingsFile::read(const std::string_view content)
 
         if (value.empty())
         {
-            Logger::error("{}:{}: skipped a setting with no value", core::utf8::to_string(m_path), line_number);
+            core::Logger::error("{}:{}: skipped a setting with no value", core::utf8::to_string(m_path), line_number);
             continue;
         }
 
@@ -91,7 +91,7 @@ float SettingsFile::get_float(const std::string_view name, const float fallback)
 
     if (error != std::errc { } || end != text.data() + text.size() || !std::isfinite(value))
     {
-        Logger::error("{}: the setting {} isn't a number: {}", core::utf8::to_string(m_path), name, text);
+        core::Logger::error("{}: the setting {} isn't a number: {}", core::utf8::to_string(m_path), name, text);
         return fallback;
     }
 
@@ -119,7 +119,7 @@ bool SettingsFile::get_bool(const std::string_view name, const bool fallback) co
         return false;
     }
 
-    Logger::error("{}: the setting {} isn't true or false: {}", core::utf8::to_string(m_path), name, text);
+    core::Logger::error("{}: the setting {} isn't true or false: {}", core::utf8::to_string(m_path), name, text);
     return fallback;
 }
 
@@ -154,7 +154,7 @@ bool SettingsFile::save() const
 {
     if (m_unreadable)
     {
-        Logger::error("The settings weren't saved to {}, as the ones in it couldn't be read and would be lost", core::utf8::to_string(m_path));
+        core::Logger::error("The settings weren't saved to {}, as the ones in it couldn't be read and would be lost", core::utf8::to_string(m_path));
         return false;
     }
 
@@ -172,7 +172,7 @@ bool SettingsFile::save() const
     }
     catch (const std::exception& exception)
     {
-        Logger::error("Couldn't save the settings to {}: {}", core::utf8::to_string(m_path), exception.what());
+        core::Logger::error("Couldn't save the settings to {}: {}", core::utf8::to_string(m_path), exception.what());
         return false;
     }
 

@@ -1,6 +1,6 @@
 #include "window.hpp"
 
-#include "logger.hpp"
+#include "core/logger.hpp"
 
 namespace platform
 {
@@ -152,7 +152,7 @@ namespace platform
 
             if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !(area = monitor_area()))
             {
-                Logger::error("Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
+                core::Logger::error("Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
                 return;
             }
 
@@ -202,7 +202,7 @@ namespace platform
 
         if (!area)
         {
-            Logger::error("Couldn't find the monitor to fit the fullscreen window to (error {})", GetLastError());
+            core::Logger::error("Couldn't find the monitor to fit the fullscreen window to (error {})", GetLastError());
             return;
         }
 
@@ -239,7 +239,7 @@ namespace platform
         // ERROR_ACCESS_DENIED means it was already set, by an earlier window or a manifest.
         if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) == FALSE && GetLastError() != ERROR_ACCESS_DENIED)
         {
-            Logger::error("Couldn't make the window DPI aware (error {}), so it may be blurry when the display is scaled", GetLastError());
+            core::Logger::error("Couldn't make the window DPI aware (error {}), so it may be blurry when the display is scaled", GetLastError());
         }
     }
 

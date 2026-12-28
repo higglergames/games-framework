@@ -1,7 +1,6 @@
 #include "window_context.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "graphics/opengl/constants.hpp"
 
 namespace platform
@@ -83,7 +82,7 @@ namespace platform
 
         if (value == 0 || value == 1 || value == 2 || value == 3 || value == -1)
         {
-            Logger::info("The OpenGL driver doesn't support WGL_EXT_swap_control, so frames aren't held to the screen's refresh rate");
+            core::Logger::info("The OpenGL driver doesn't support WGL_EXT_swap_control, so frames aren't held to the screen's refresh rate");
             return;
         }
 
@@ -91,7 +90,7 @@ namespace platform
 
         if (swap_interval(SWAP_INTERVAL) == FALSE)
         {
-            Logger::info("Failed to turn on vertical sync (error {}), so frames aren't held to the screen's refresh rate", GetLastError());
+            core::Logger::info("Failed to turn on vertical sync (error {}), so frames aren't held to the screen's refresh rate", GetLastError());
         }
     }
 

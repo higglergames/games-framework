@@ -1,8 +1,8 @@
 #include "ttf_file.hpp"
 
 #include "big_endian_reader.hpp"
-#include "logger.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -995,12 +995,12 @@ TtfFile::TtfFile(const BinaryFile& file)
 
         for (std::size_t index = 0; index < std::min(skipped.size(), SHOWN_SKIPPED); ++index)
         {
-            Logger::error("{}: skipped {}", core::utf8::to_string(file.path()), skipped[index]);
+            core::Logger::error("{}: skipped {}", core::utf8::to_string(file.path()), skipped[index]);
         }
 
         if (skipped.size() > SHOWN_SKIPPED)
         {
-            Logger::error("{}: skipped {} more broken parts", core::utf8::to_string(file.path()), skipped.size() - SHOWN_SKIPPED);
+            core::Logger::error("{}: skipped {} more broken parts", core::utf8::to_string(file.path()), skipped.size() - SHOWN_SKIPPED);
         }
     }
     catch (const std::runtime_error& error)
@@ -1040,11 +1040,11 @@ TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
 
         if (m_broken_glyphs_shown < SHOWN_BROKEN_GLYPHS)
         {
-            Logger::error("{}: skipped glyph {}: {}", core::utf8::to_string(m_path), index, error.what());
+            core::Logger::error("{}: skipped glyph {}: {}", core::utf8::to_string(m_path), index, error.what());
         }
         else if (m_broken_glyphs_shown == SHOWN_BROKEN_GLYPHS)
         {
-            Logger::error("{}: more broken glyphs are skipped without a warning", core::utf8::to_string(m_path));
+            core::Logger::error("{}: more broken glyphs are skipped without a warning", core::utf8::to_string(m_path));
         }
 
         ++m_broken_glyphs_shown;

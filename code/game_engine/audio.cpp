@@ -1,7 +1,6 @@
 #include "audio.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "math/constants.hpp"
 
 namespace
@@ -28,11 +27,11 @@ Audio::Audio(const settings& settings)
 
         m_sample_rate = m_device->sample_rate();
 
-        Logger::info("Playing audio at {} Hz", m_sample_rate);
+        core::Logger::info("Playing audio at {} Hz", m_sample_rate);
     }
     catch (const std::exception& exception)
     {
-        Logger::error("{}, so there will be no sound", exception.what());
+        core::Logger::error("{}, so there will be no sound", exception.what());
     }
 }
 
@@ -283,7 +282,7 @@ void Audio::render(const std::span<float> output)
     }
     catch (const std::exception& exception)
     {
-        Logger::error("The music stopped, since decoding it failed: {}", exception.what());
+        core::Logger::error("The music stopped, since decoding it failed: {}", exception.what());
 
         m_music.reset();
         m_fading_music.clear();

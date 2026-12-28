@@ -1,6 +1,6 @@
 #include "audio_device.hpp"
 
-#include "logger.hpp"
+#include "core/logger.hpp"
 
 using Microsoft::WRL::ComPtr;
 
@@ -365,14 +365,14 @@ namespace platform
             {
                 output.emplace(*enumerator.Get(), wants_more->handle(), sample_rate, m_settings.latency);
 
-                Logger::info("Playing audio through the default output again");
+                core::Logger::info("Playing audio through the default output again");
                 logged_reason.clear();
             }
             catch (const std::exception& exception)
             {
                 if (logged_reason != exception.what())
                 {
-                    Logger::error("{}, so there is no sound until there is an output", exception.what());
+                    core::Logger::error("{}, so there is no sound until there is an output", exception.what());
                     logged_reason = exception.what();
                 }
             }
@@ -401,7 +401,7 @@ namespace platform
 
                 if (woke == WAIT_OBJECT_0 + 1)
                 {
-                    Logger::info("The default audio output changed");
+                    core::Logger::info("The default audio output changed");
 
                     reopen();
                     last_retry = now;
@@ -411,7 +411,7 @@ namespace platform
                 // again, and only a call to it says so.
                 if (output && !output->fill(m_render))
                 {
-                    Logger::error("The audio output stopped");
+                    core::Logger::error("The audio output stopped");
 
                     reopen();
                     last_retry = now;
@@ -445,11 +445,11 @@ namespace platform
         // An exception leaving this thread would end the whole process. Instead the sound stops.
         catch (const std::exception& exception)
         {
-            Logger::error("Making the sound failed, so there will be no sound: {}", exception.what());
+            core::Logger::error("Making the sound failed, so there will be no sound: {}", exception.what());
         }
         catch (...)
         {
-            Logger::error("Making the sound failed, so there will be no sound");
+            core::Logger::error("Making the sound failed, so there will be no sound");
         }
 
         m_running = false;

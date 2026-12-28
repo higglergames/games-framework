@@ -1,7 +1,6 @@
 #include "star_demo.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "math/constants.hpp"
 
 namespace
@@ -217,7 +216,7 @@ void StarDemo::follow_controls()
         m_title_label->set_text(name.empty() ? std::string { DEFAULT_NAME } : name);
         m_panel_changed = true;
 
-        Logger::info("Named the star '{}'", name);
+        core::Logger::info("Named the star '{}'", name);
     }
 
     if (m_spin_button->clicked())

@@ -1,7 +1,6 @@
 #include "line_parser.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 constexpr std::string_view SEPARATORS = " \t\r";
@@ -127,7 +126,7 @@ void LineParser::fail(const std::string_view message) const
 
 void LineParser::warn(const std::string_view message) const
 {
-    Logger::error("{} (line {}): {}", core::utf8::to_string(m_path), m_line_number, message);
+    core::Logger::error("{} (line {}): {}", core::utf8::to_string(m_path), m_line_number, message);
 }
 
 const std::filesystem::path& LineParser::path() const

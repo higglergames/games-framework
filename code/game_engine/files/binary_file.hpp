@@ -7,8 +7,8 @@ public:
     // TODO transform this into a static class with a single read/load method (and write later)?
     explicit BinaryFile(const std::filesystem::path& path);
 
-    [[nodiscard]] const std::filesystem::path& path() const;
-    [[nodiscard]] std::span<const std::byte>   content() const;
+    [[nodiscard]] const std::filesystem::path&  path() const;
+    [[nodiscard]] std::span<const std::byte> content() const;
 
 private:
     std::filesystem::path  m_path;

@@ -1,7 +1,6 @@
 #include "demo.hpp"
 
-#include "logger.hpp"
-
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 Demo::Demo(Application& application, const bool showcase)
@@ -69,15 +68,15 @@ Demo::Demo(Application& application, const bool showcase)
     }
     , m_camera_controller(m_camera, { })
 {
-    Logger::info("Loaded shaders from {}", core::utf8::to_string(application.app_directory() / "shaders"));
+    core::Logger::info("Loaded shaders from {}", core::utf8::to_string(application.app_directory() / "shaders"));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
-        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), core::utf8::to_string(application.user_directory() / "cache" / "sprites.png"));
+        core::Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), core::utf8::to_string(application.user_directory() / "cache" / "sprites.png"));
     }
     else
     {
-        Logger::info("Packed {} sprites into a {} x {} atlas", m_sprite_atlas.sprites().size(), m_sprite_atlas.width(), m_sprite_atlas.height());
+        core::Logger::info("Packed {} sprites into a {} x {} atlas", m_sprite_atlas.sprites().size(), m_sprite_atlas.width(), m_sprite_atlas.height());
     }
 
     // It starts under the logo.
@@ -85,7 +84,7 @@ Demo::Demo(Application& application, const bool showcase)
     {
         application.audio().play_music(*m_music, { .volume = 0.5f });
 
-        Logger::info("Playing the music {}", core::utf8::to_string(m_music->path()));
+        core::Logger::info("Playing the music {}", core::utf8::to_string(m_music->path()));
     }
 }
 
@@ -295,7 +294,7 @@ std::optional<Sound> Demo::load_sound(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        Logger::error("No sound {}: {}", core::utf8::to_string(path.filename()), exception.what());
+        core::Logger::error("No sound {}: {}", core::utf8::to_string(path.filename()), exception.what());
         return std::nullopt;
     }
 }
@@ -308,7 +307,7 @@ std::optional<Music> Demo::load_music(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        Logger::error("No music: {}", exception.what());
+        core::Logger::error("No music: {}", exception.what());
         return std::nullopt;
     }
 }

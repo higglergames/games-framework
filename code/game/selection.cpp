@@ -1,6 +1,6 @@
 #include "selection.hpp"
-#include "logger.hpp"
 
+#include "core/logger.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "math/colors.hpp"
 
@@ -66,11 +66,11 @@ void Selection::update(const platform::WindowInput& input, const std::optional<m
 
         if (m_selected != nullptr)
         {
-            Logger::info("Selected {} at a distance of {:.2f}", m_selected->name(), m_hovered->distance);
+            core::Logger::info("Selected {} at a distance of {:.2f}", m_selected->name(), m_hovered->distance);
         }
         else
         {
-            Logger::info("Selected nothing");
+            core::Logger::info("Selected nothing");
         }
     }
 }

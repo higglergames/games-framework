@@ -1,10 +1,10 @@
 #include "debug_keys.hpp"
 
-#include "logger.hpp"
 #include "files/png_file.hpp"
 #include "opengl/framebuffer.hpp"
 #include "platforms/file_system.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -32,7 +32,7 @@ std::chrono::duration<float> DebugKeys::update(const platform::WindowInput& inpu
     {
         m_clock.toggle_pause();
 
-        Logger::info("{}", m_clock.paused() ? "Paused" : "Going on");
+        core::Logger::info("{}", m_clock.paused() ? "Paused" : "Going on");
     }
 
     if (input.was_key_pressed(platform::Key::F6))
@@ -44,14 +44,14 @@ std::chrono::duration<float> DebugKeys::update(const platform::WindowInput& inpu
     {
         m_clock.slow_down();
 
-        Logger::info("Speed {:g}", m_clock.speed());
+        core::Logger::info("Speed {:g}", m_clock.speed());
     }
 
     if (input.was_key_pressed(platform::Key::F8))
     {
         m_clock.speed_up();
 
-        Logger::info("Speed {:g}", m_clock.speed());
+        core::Logger::info("Speed {:g}", m_clock.speed());
     }
 
     if (input.was_key_pressed(platform::Key::F9))
@@ -81,11 +81,11 @@ void DebugKeys::finish_frame(const OpenGLFunctions& opengl, const int width, con
         platform::FileSystem::make_folder_of(path);
         PngFile::write(Framebuffer::read_window(opengl, width, height), path, { });
 
-        Logger::info("Saved {}", core::utf8::to_string(path));
+        core::Logger::info("Saved {}", core::utf8::to_string(path));
     }
     catch (const std::runtime_error& error)
     {
-        Logger::error("Couldn't save a picture of the window: {}", error.what());
+        core::Logger::error("Couldn't save a picture of the window: {}", error.what());
     }
 }
 

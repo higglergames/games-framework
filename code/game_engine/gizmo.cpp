@@ -1,6 +1,6 @@
 #include "gizmo.hpp"
-#include "logger.hpp"
 
+#include "core/logger.hpp"
 #include "math/colors.hpp"
 #include "math/directions.hpp"
 #include "math/functions.hpp"
@@ -407,10 +407,10 @@ void Gizmo::end_drag(const SceneObject& object)
     {
         const core::vec3& position = object.position();
 
-        Logger::info("Moved {} to ({:.2f}, {:.2f}, {:.2f})", object.name(), position.x, position.y, position.z);
+        core::Logger::info("Moved {} to ({:.2f}, {:.2f}, {:.2f})", object.name(), position.x, position.y, position.z);
     }
     else
     {
-        Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), math::degrees(finished.angle), AXIS_NAMES[finished.axis]);
+        core::Logger::info("Turned {} by {:.1f} degrees around {}", object.name(), math::degrees(finished.angle), AXIS_NAMES[finished.axis]);
     }
 }

@@ -1,9 +1,9 @@
 #include "yard.hpp"
 
-#include "logger.hpp"
 #include "opengl/framebuffer.hpp"
 #include "opengl/shader_bindings.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "math/directions.hpp"
@@ -57,7 +57,7 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
     , m_solid_pipeline({ .depth_test = true, .cull_back_faces = true, .srgb_framebuffer = true })
     , m_see_through_pipeline({ .depth_test = true, .depth_write = false, .cull_back_faces = true, .srgb_framebuffer = true, .alpha_blending = true })
 {
-    Logger::info("Loaded models from {}", core::utf8::to_string(models_directory));
+    core::Logger::info("Loaded models from {}", core::utf8::to_string(models_directory));
 
     const math::aabb scene_bounds = m_scene.bounds();
 

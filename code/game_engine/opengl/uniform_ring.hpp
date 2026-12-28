@@ -1,8 +1,8 @@
 #pragma once
 
-#include "logger.hpp"
 #include "shader_bindings.hpp"
 
+#include "core/logger.hpp"
 #include "graphics/opengl/buffer.hpp"
 #include "graphics/opengl/context.hpp"
 
@@ -55,7 +55,7 @@ public:
             m_buffer.destroy();
             make_buffer();
 
-            Logger::info("The per-draw uniform buffer grew to {} draws a frame", m_slots_per_frame);
+            core::Logger::info("The per-draw uniform buffer grew to {} draws a frame", m_slots_per_frame);
         }
 
         m_frame = (m_frame + 1) % FRAMES;

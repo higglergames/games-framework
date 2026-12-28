@@ -1,7 +1,6 @@
 #include "sprite_atlas.hpp"
 
 #include "fingerprint.hpp"
-#include "logger.hpp"
 #include "rectangle_packer.hpp"
 #include "files/binary_file.hpp"
 #include "files/line_parser.hpp"
@@ -11,6 +10,7 @@
 #include "platforms/file_system.hpp"
 #include "platforms/windows_error.hpp"
 
+#include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 namespace
@@ -368,7 +368,7 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
     }
     catch (const std::runtime_error& error)
     {
-        Logger::info("{}, so the sprite atlas will be packed again", error.what());
+        core::Logger::info("{}, so the sprite atlas will be packed again", error.what());
     }
 
     if (fingerprints.sources.empty())
@@ -384,7 +384,7 @@ SpriteAtlas::contents SpriteAtlas::load_or_pack(const std::filesystem::path& ima
     }
     catch (const std::runtime_error& error)
     {
-        Logger::info("Failed to save the sprite atlas to '{}': {}", core::utf8::to_string(cache_path), error.what());
+        core::Logger::info("Failed to save the sprite atlas to '{}': {}", core::utf8::to_string(cache_path), error.what());
     }
 
     return packed;
@@ -476,7 +476,7 @@ std::optional<SpriteAtlas::contents> SpriteAtlas::load(const std::filesystem::pa
         }
         catch (const std::runtime_error& error)
         {
-            Logger::info("Failed to update the sprite atlas's text file: {}", error.what());
+            core::Logger::info("Failed to update the sprite atlas's text file: {}", error.what());
         }
     }
 
