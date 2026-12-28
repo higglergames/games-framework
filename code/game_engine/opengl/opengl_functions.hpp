@@ -13,7 +13,6 @@ public:
 
     // OpenGL 1.1.
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
-    void   (APIENTRY *read_pixels)(graphics::opengl::GLint x, graphics::opengl::GLint y, graphics::opengl::GLint width, graphics::opengl::GLint height, graphics::opengl::GLenum format, graphics::opengl::GLenum type, void* pixels);
 
     graphics::opengl::GLuint (APIENTRY *create_shader)(graphics::opengl::GLenum type);
     void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLint count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);

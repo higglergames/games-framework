@@ -145,7 +145,7 @@ Image Framebuffer::read_window(const OpenGLFunctions& opengl, const graphics::op
 
     std::vector<rgba8> read(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
 
-    opengl.read_pixels(0, 0, width, height, std::to_underlying(graphics::opengl::pixel_format::rgba), graphics::opengl::GL_UNSIGNED_BYTE, read.data());
+    graphics::opengl::Commands::read_pixels(0, 0, width, height, std::as_writable_bytes(std::span { read }));
 
     // OpenGL's rows go from the bottom up, and an image's from the top down.
     std::vector<rgba8> pixels;

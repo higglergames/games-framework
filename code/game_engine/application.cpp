@@ -5,7 +5,6 @@
 
 #include "core/logger.hpp"
 #include "core/utf8.hpp"
-#include "graphics/opengl/context.hpp"
 #include "graphics/opengl/functions.hpp"
 
 // INFO on laptops with two GPUs, NVIDIA Optimus and AMD switchable graphics start an app on the power-saving
@@ -115,8 +114,6 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     , m_splash(folders.app() / "splash" / "logo.png", settings.splash)
     , m_debug_keys(folders.user() / "screenshots")
 {
-    core::Logger::info("Samples {}", graphics::opengl::Context::query(graphics::opengl::context_state::samples));
-
     m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
 }
 
