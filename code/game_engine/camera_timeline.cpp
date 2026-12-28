@@ -1,10 +1,11 @@
 #include "camera_timeline.hpp"
 
-#include "utf8.hpp"
 #include "files/line_parser.hpp"
 #include "files/text_file.hpp"
 #include "platforms/file_replacer.hpp"
 #include "platforms/file_system.hpp"
+
+#include "core/utf8.hpp"
 
 constexpr auto FILE_VERSION = 1;
 
@@ -162,7 +163,7 @@ CameraTimeline::CameraTimeline(const std::filesystem::path& path)
 
     if (result.keys.empty())
     {
-        throw std::runtime_error(std::format("The camera timeline {} has no keys", Utf8::from_path(path)));
+        throw std::runtime_error(std::format("The camera timeline {} has no keys", core::utf8::to_string(path)));
     }
 
     const Timeline<core::vec3>::settings settings { .curve = result.curve, .loop = result.loop };
@@ -255,7 +256,7 @@ std::chrono::duration<float> CameraTimeline::record(const std::filesystem::path&
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Couldn't write the camera timeline {}: {}", Utf8::from_path(path), error.what()));
+        throw std::runtime_error(std::format("Couldn't write the camera timeline {}: {}", core::utf8::to_string(path), error.what()));
     }
 
     return time;

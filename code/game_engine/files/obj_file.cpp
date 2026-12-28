@@ -1,8 +1,8 @@
 #include "obj_file.hpp"
 
 #include "line_parser.hpp"
-#include "utf8.hpp"
 
+#include "core/utf8.hpp"
 #include "math/directions.hpp"
 
 namespace
@@ -341,20 +341,18 @@ namespace
         // name is there, and else a name for each word.
         void read_material_libraries(std::string_view line)
         {
-            const std::filesystem::path folder = path().parent_path();
-            const std::filesystem::path whole  = folder / Utf8::to_path(trim(line));
+            const auto folder = path().parent_path();
+            const auto whole  = folder / core::utf8::to_path(trim(line));
 
-            std::error_code error;
-
-            if (std::filesystem::is_regular_file(whole, error))
+            if (std::error_code error; is_regular_file(whole, error))
             {
                 m_material_libraries.push_back(whole);
                 return;
             }
 
-            for (std::string_view name = take_word(line); !name.empty(); name = take_word(line))
+            for (auto name = take_word(line); !name.empty(); name = take_word(line))
             {
-                m_material_libraries.push_back(folder / Utf8::to_path(name));
+                m_material_libraries.push_back(folder / core::utf8::to_path(name));
             }
         }
 
@@ -367,9 +365,7 @@ namespace
                 return;
             }
 
-            const auto group = parse_integer<std::uint32_t>(value);
-
-            if (group == 0)
+            if (const auto group = parse_integer<std::uint32_t>(value); group == 0)
             {
                 m_smoothing_group.reset();
             }
@@ -387,17 +383,17 @@ namespace
                 start_object({ });
             }
 
-            ObjectBuilder& object = m_objects.back();
-            PartBuilder&   part   = object.part_for(m_material_name);
+            auto& object = m_objects.back();
+            auto& part   = object.part_for(m_material_name);
 
             // A flat face has a key of its own, so its corners share no normal with another face.
-            const std::uint64_t smoothing = m_smoothing_group ? *m_smoothing_group : FLAT_FACE | m_face_count;
+            const auto smoothing = m_smoothing_group ? *m_smoothing_group : FLAT_FACE | m_face_count;
 
             ++m_face_count;
 
             std::vector<std::uint32_t> corners;
 
-            for (std::string_view corner = take_word(text); !corner.empty(); corner = take_word(text))
+            for (auto corner = take_word(text); !corner.empty(); corner = take_word(text))
             {
                 corners.push_back(corner_vertex(corner, object, part, smoothing));
             }

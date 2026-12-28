@@ -27,10 +27,11 @@ public:
     void record(const Camera& camera) const;
 
 private:
-    // The file the showcase plays, beside the executable, and the repository's copy, which keys are recorded into in
-    // Debug builds.
+    // The file the showcase plays, beside the executable.
     std::filesystem::path m_path;
-    std::filesystem::path m_source_path;
+
+    // The repository's folder, whose copy of the file keys are recorded into. Empty outside Debug builds.
+    std::filesystem::path m_source_directory;
 
     // Only while playing.
     std::optional<CameraTimeline> m_timeline;

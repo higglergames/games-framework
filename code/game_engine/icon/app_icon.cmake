@@ -13,14 +13,14 @@ function(add_app_icon name picture)
     # A small program that makes the icon file, built like the engine from the parts it needs.
     set(maker ${name}_icon_maker)
 
-    add_executable(${maker} ${engine_directory}/icon/icon_maker.cpp ${engine_directory}/image.cpp ${engine_directory}/utf8.cpp
+    add_executable(${maker} ${engine_directory}/icon/icon_maker.cpp ${engine_directory}/image.cpp
         ${engine_directory}/files/big_endian_reader.cpp ${engine_directory}/files/binary_file.cpp ${engine_directory}/files/icon_file.cpp ${engine_directory}/files/png_file.cpp ${engine_directory}/files/zlib.cpp
         ${engine_directory}/platforms/file_replacer.cpp ${engine_directory}/platforms/windows_error.cpp)
 
     target_include_directories(${maker} PRIVATE ${engine_directory})
     target_precompile_headers(${maker} PRIVATE ${engine_directory}/headers.hpp)
     target_compile_definitions(${maker} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-    target_link_libraries(${maker} PRIVATE graphics_module mathematics_module)
+    target_link_libraries(${maker} PRIVATE graphics_module mathematics_module utilities_module)
 
     if(MSVC)
         target_compile_options(${maker} PRIVATE /W4 /permissive- /utf-8)

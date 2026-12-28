@@ -4,10 +4,11 @@
 #include "glyph_rasterizer.hpp"
 #include "logger.hpp"
 #include "rectangle_packer.hpp"
-#include "utf8.hpp"
 #include "files/line_parser.hpp"
 #include "files/png_file.hpp"
 #include "platforms/file_system.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -281,7 +282,7 @@ FontAtlas::contents FontAtlas::load_or_fill(const BinaryFile& font_file, const f
     }
     catch (const std::runtime_error& error)
     {
-        Logger::info("Failed to save the font atlas to '{}': {}", Utf8::from_path(cache_path), error.what());
+        Logger::info("Failed to save the font atlas to '{}': {}", core::utf8::to_string(cache_path), error.what());
     }
 
     return filled;
@@ -300,7 +301,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 
     if (!text)
     {
-        throw std::runtime_error(std::format("'{}' has no font atlas text", Utf8::from_path(cache_path)));
+        throw std::runtime_error(std::format("'{}' has no font atlas text", core::utf8::to_string(cache_path)));
     }
 
     CacheReader::result cache = CacheReader { cache_path, *text }.take_result();
@@ -314,7 +315,7 @@ std::optional<FontAtlas::contents> FontAtlas::load(const std::filesystem::path& 
 
     const auto fail = [&cache_path](const std::string_view message)
     {
-        throw std::runtime_error(std::format("'{}' is damaged: {}", Utf8::from_path(cache_path), message));
+        throw std::runtime_error(std::format("'{}' is damaged: {}", core::utf8::to_string(cache_path), message));
     };
 
     if (!std::has_single_bit(static_cast<unsigned int>(image.width())) || !std::has_single_bit(static_cast<unsigned int>(image.height())) || image.width() > MAXIMUM_SIZE || image.height() > MAXIMUM_SIZE)
@@ -470,7 +471,7 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size,
 
         if (glyph_index == 0)
         {
-            missing += std::format(" {} (U+{:04X})", Utf8::encode({ &character, 1 }), static_cast<std::uint32_t>(character));
+            missing += std::format(" {} (U+{:04X})", core::utf8::encode({ &character, 1 }), static_cast<std::uint32_t>(character));
         }
 
         add_character(character, glyph_index);
@@ -478,7 +479,7 @@ FontAtlas::contents FontAtlas::fill(const TtfFile& font, const float pixel_size,
 
     if (!missing.empty())
     {
-        throw std::runtime_error(std::format("The font '{}' has no glyph for{}", Utf8::from_path(font.path()), missing));
+        throw std::runtime_error(std::format("The font '{}' has no glyph for{}", core::utf8::to_string(font.path()), missing));
     }
 
     // Each glyph's image and coverage, before they are placed.

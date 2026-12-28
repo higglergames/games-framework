@@ -1,6 +1,6 @@
 #include "text_layout.hpp"
 
-#include "utf8.hpp"
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -99,9 +99,9 @@ void TextLayout::lay_out() const
     std::vector<float>       line_widths;
     std::vector<std::size_t> line_starts { 0 };
 
-    const float tab_stop = TAB_STOP_SPACES * m_font->glyph_for(U' ').advance;
+    const auto tab_stop = TAB_STOP_SPACES * m_font->glyph_for(U' ').advance;
 
-    for (const char32_t character : Utf8::decode(m_text))
+    for (const auto character : core::utf8::decode(m_text))
     {
         if (character == U'\n')
         {
@@ -124,7 +124,7 @@ void TextLayout::lay_out() const
             continue;
         }
 
-        const FontAtlas::glyph_image& image = m_font->glyph_for(character);
+        const auto &image = m_font->glyph_for(character);
 
         if (image.width > 0)
         {
@@ -146,7 +146,7 @@ void TextLayout::lay_out() const
 
     line_widths.push_back(pen.x);
 
-    const float widest = std::ranges::max(line_widths);
+    const auto widest = std::ranges::max(line_widths);
 
     if (m_alignment != text_alignment::left)
     {

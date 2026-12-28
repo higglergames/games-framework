@@ -5,3 +5,5 @@ add_subdirectory(mathematics)
 add_subdirectory(physics)
 
 add_subdirectory(resources)
+
+add_subdirectory(utilities)

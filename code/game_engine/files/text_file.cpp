@@ -1,13 +1,13 @@
 #include "text_file.hpp"
 
-#include "file_reader.hpp"
+#include "core/file.hpp"
 
 // What a UTF-8 byte order mark, U+FEFF, is in UTF-8.
 constexpr std::string_view BYTE_ORDER_MARK = "\xEF\xBB\xBF";
 
 TextFile::TextFile(const std::filesystem::path& path)
     : m_path(path)
-    , m_content(FileReader::read<std::string>(path))
+    , m_content(core::File::read<std::string>(path))
 {
     if (m_content.starts_with(BYTE_ORDER_MARK))
     {

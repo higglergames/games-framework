@@ -1,8 +1,9 @@
 #include "showcase.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
 #include "platforms/file_system.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -12,13 +13,13 @@ namespace
 
 Showcase::Showcase(const std::filesystem::path& app_directory, const bool playing)
     : m_path(app_directory / "cinematics" / "showcase.txt")
-    , m_source_path((Utf8::to_path(SOURCE_DIRECTORY) / "cinematics" / "showcase.txt").make_preferred())
+    , m_source_directory(core::utf8::to_path(SOURCE_DIRECTORY))
 {
     if (playing)
     {
         m_timeline.emplace(m_path);
 
-        Logger::info("Playing the showcase {}: {} keys over {:g} seconds{}", Utf8::from_path(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
+        Logger::info("Playing the showcase {}: {} keys over {:g} seconds{}", core::utf8::to_string(m_path), m_timeline->key_count(), m_timeline->end().count(), m_timeline->loops() ? ", looping" : "");
     }
 }
 
@@ -50,7 +51,7 @@ bool Showcase::update(const std::chrono::duration<float> elapsed, Camera& camera
 
 void Showcase::record(const Camera& camera) const
 {
-    if (std::string_view { SOURCE_DIRECTORY }.empty())
+    if (m_source_directory.empty())
     {
         Logger::info("Only Debug builds record showcase keys");
 
@@ -59,12 +60,13 @@ void Showcase::record(const Camera& camera) const
 
     try
     {
-        const std::chrono::duration<float> time = CameraTimeline::record(m_source_path, camera, RECORDED_KEY_GAP);
+        const auto path = (m_source_directory / "cinematics" / "showcase.txt").make_preferred();
+        const auto time = CameraTimeline::record(path, camera, RECORDED_KEY_GAP);
 
         platform::FileSystem::make_folder_of(m_path);
-        platform::FileSystem::copy_file(m_source_path, m_path);
+        platform::FileSystem::copy_file(path, m_path);
 
-        Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), Utf8::from_path(m_source_path));
+        Logger::info("Recorded a showcase key at {:g} seconds in {}", time.count(), core::utf8::to_string(path));
     }
     catch (const std::exception& exception)
     {

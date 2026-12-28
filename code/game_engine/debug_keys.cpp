@@ -1,10 +1,11 @@
 #include "debug_keys.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
 #include "files/png_file.hpp"
 #include "opengl/framebuffer.hpp"
 #include "platforms/file_system.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -59,7 +60,7 @@ std::chrono::duration<float> DebugKeys::update(const platform::WindowInput& inpu
     }
 
     // The time a picture took to save isn't the game's.
-    const bool saved = std::exchange(m_screenshot_saved, false);
+    const auto saved = std::exchange(m_screenshot_saved, false);
 
     return m_clock.advance(saved ? std::chrono::duration<float>::zero() : elapsed);
 }
@@ -75,12 +76,12 @@ void DebugKeys::finish_frame(const OpenGLFunctions& opengl, const int width, con
 
     try
     {
-        const std::filesystem::path path = next_screenshot_path();
+        const auto path = next_screenshot_path();
 
         platform::FileSystem::make_folder_of(path);
         PngFile::write(Framebuffer::read_window(opengl, width, height), path, { });
 
-        Logger::info("Saved {}", Utf8::from_path(path));
+        Logger::info("Saved {}", core::utf8::to_string(path));
     }
     catch (const std::runtime_error& error)
     {

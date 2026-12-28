@@ -1,7 +1,8 @@
 #include "file_system.hpp"
 
-#include "utf8.hpp"
 #include "windows_error.hpp"
+
+#include "core/utf8.hpp"
 
 namespace platform
 {
@@ -13,7 +14,7 @@ namespace platform
 
         if (error)
         {
-            throw std::runtime_error(std::format("Couldn't look for '{}': {}", Utf8::from_path(path), WindowsError::message(error)));
+            throw std::runtime_error(std::format("Couldn't look for '{}': {}", core::utf8::to_string(path), WindowsError::message(error)));
         }
 
         return found;
@@ -33,7 +34,7 @@ namespace platform
 
         if (error)
         {
-            throw std::runtime_error(std::format("Couldn't make the folder '{}': {}", Utf8::from_path(file.parent_path()), WindowsError::message(error)));
+            throw std::runtime_error(std::format("Couldn't make the folder '{}': {}", core::utf8::to_string(file.parent_path()), WindowsError::message(error)));
         }
     }
 
@@ -45,7 +46,7 @@ namespace platform
 
         if (error)
         {
-            throw std::runtime_error(std::format("Couldn't copy '{}' to '{}': {}", Utf8::from_path(from), Utf8::from_path(to), WindowsError::message(error)));
+            throw std::runtime_error(std::format("Couldn't copy '{}' to '{}': {}", core::utf8::to_string(from), core::utf8::to_string(to), WindowsError::message(error)));
         }
     }
 

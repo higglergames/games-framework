@@ -1,13 +1,14 @@
 #include "language_texts.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
     constexpr std::string_view FILE_VERSION = "1";
 
-    // What Utf8 makes of bytes that aren't UTF-8.
+    // What utf8 makes of bytes that aren't UTF-8.
     constexpr char32_t BROKEN_CHARACTER = 0xFFFD;
 
     // Those before it, such as a new line, aren't drawn.
@@ -76,7 +77,7 @@ private:
             fail("The text is missing");
         }
 
-        if (Utf8::decode(written).contains(BROKEN_CHARACTER))
+        if (core::utf8::decode(written).contains(BROKEN_CHARACTER))
         {
             fail("The text isn't UTF-8. Save the file in that encoding");
         }
@@ -139,7 +140,7 @@ LanguageTexts::LanguageTexts(const TextFile& english, const TextFile& translatio
 
     if (!missing.empty())
     {
-        Logger::info("{} doesn't have these texts, which show in English: {}", Utf8::from_path(translation.path()), missing);
+        Logger::info("{} doesn't have these texts, which show in English: {}", core::utf8::to_string(translation.path()), missing);
     }
 }
 
@@ -166,7 +167,7 @@ std::u32string LanguageTexts::characters() const
 
     for (const std::string& text : m_texts | std::views::values)
     {
-        found.insert_range(Utf8::decode(text));
+        found.insert_range(core::utf8::decode(text));
     }
 
     return found | std::views::filter([](const char32_t character) { return character >= FIRST_DRAWN_CHARACTER; }) | std::ranges::to<std::u32string>();

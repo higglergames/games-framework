@@ -1,10 +1,11 @@
 #include "model.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
 #include "files/mtl_file.hpp"
 #include "files/obj_file.hpp"
 #include "files/text_file.hpp"
+
+#include "core/utf8.hpp"
 
 Model::part::part(const Geometry& geometry, const material& surface)
     : mesh(geometry)
@@ -54,7 +55,7 @@ Model::Model(const std::filesystem::path& path)
         }
         catch (const std::runtime_error& error)
         {
-            Logger::error("{}: its parts use the default material instead of those in {}: {}", Utf8::from_path(path), Utf8::from_path(library.filename()), error.what());
+            Logger::error("{}: its parts use the default material instead of those in {}: {}", core::utf8::to_string(path), core::utf8::to_string(library.filename()), error.what());
         }
     }
 

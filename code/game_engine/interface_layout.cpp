@@ -1,10 +1,11 @@
 #include "interface_layout.hpp"
 
 #include "fingerprint.hpp"
-#include "utf8.hpp"
 #include "controls/label.hpp"
 #include "controls/picture.hpp"
 #include "files/binary_file.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -76,7 +77,7 @@ namespace
 
                 if (used == font && control.text_name.empty())
                 {
-                    found.insert_range(Utf8::decode(control.text));
+                    found.insert_range(core::utf8::decode(control.text));
                 }
 
                 self(self, control.controls);
@@ -204,7 +205,7 @@ void InterfaceLayout::check_sprites(const InterfaceFile& file) const
         }
         catch (const std::runtime_error& error)
         {
-            throw std::runtime_error(std::format("{} (line {}): {}", Utf8::from_path(file.path()), line, error.what()));
+            throw std::runtime_error(std::format("{} (line {}): {}", core::utf8::to_string(file.path()), line, error.what()));
         }
     };
 
@@ -239,7 +240,7 @@ void InterfaceLayout::check_in_use(const InterfaceFile& file) const
 {
     const auto fail = [&](const std::string_view message)
     {
-        throw std::runtime_error(std::format("{}: {}", Utf8::from_path(file.path()), message));
+        throw std::runtime_error(std::format("{}: {}", core::utf8::to_string(file.path()), message));
     };
 
     for (const auto& [name, screen] : m_screens)
@@ -285,7 +286,7 @@ void InterfaceLayout::take_definitions(const InterfaceFile& file, const Language
 
     for (const auto& [name, font] : file.fonts())
     {
-        const std::filesystem::path path = m_settings.fonts_directory / Utf8::to_path(font.file);
+        const std::filesystem::path path = m_settings.fonts_directory / core::utf8::to_path(font.file);
 
         const std::u32string characters = text_characters + characters_in(file, name);
 

@@ -1,6 +1,6 @@
 #include "interface_file.hpp"
 
-#include "utf8.hpp"
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -541,13 +541,13 @@ void InterfaceFile::set_texts(const LanguageTexts* const texts)
 
 void InterfaceFile::set_texts(const LanguageTexts* const texts, std::vector<control>& controls) const
 {
-    for (control& control : controls)
+    for (auto& control : controls)
     {
         if (!control.text_name.empty())
         {
             if (texts == nullptr || !texts->contains(control.text_name))
             {
-                throw std::runtime_error(std::format("{} (line {}): There is no text named '{}'. A text itself goes in double quotes", Utf8::from_path(m_path), control.line, control.text_name));
+                throw std::runtime_error(std::format("{} (line {}): There is no text named '{}'. A text itself goes in double quotes", core::utf8::to_string(m_path), control.line, control.text_name));
             }
 
             control.text = texts->text(control.text_name);

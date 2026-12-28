@@ -1,8 +1,9 @@
 #include "file_watcher.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
 #include "platforms/file_system.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -19,7 +20,7 @@ FileWatcher::FileWatcher(std::filesystem::path path, std::function<void(const st
 
     if (!now)
     {
-        throw std::runtime_error(std::format("There is no file {} to watch", Utf8::from_path(m_path)));
+        throw std::runtime_error(std::format("There is no file {} to watch", core::utf8::to_string(m_path)));
     }
 
     m_saved = *now;
@@ -50,7 +51,7 @@ void FileWatcher::update()
     {
         m_reload(m_path);
 
-        Logger::info("Read {} again", Utf8::from_path(m_path));
+        Logger::info("Read {} again", core::utf8::to_string(m_path));
     }
     catch (const std::runtime_error& error)
     {
@@ -62,7 +63,7 @@ std::optional<std::filesystem::file_time_type> FileWatcher::saved() const
 {
     std::error_code error;
 
-    const std::filesystem::file_time_type time = std::filesystem::last_write_time(m_path, error);
+    const auto time = last_write_time(m_path, error);
 
     return error ? std::nullopt : std::optional { time };
 }

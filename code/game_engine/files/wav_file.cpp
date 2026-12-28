@@ -1,6 +1,6 @@
 #include "wav_file.hpp"
 
-#include "utf8.hpp"
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -50,7 +50,7 @@ WavFile::WavFile(const BinaryFile& file)
 
     const auto fail = [&file](const std::string_view message)
     {
-        throw std::runtime_error(std::format("{}: {}", Utf8::from_path(file.path()), message));
+        throw std::runtime_error(std::format("{}: {}", core::utf8::to_string(file.path()), message));
     };
 
     if (!has_tag(data, 0, "RIFF") || !has_tag(data, 8, "WAVE"))

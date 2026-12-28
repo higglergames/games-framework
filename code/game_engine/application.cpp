@@ -1,10 +1,10 @@
 #include "application.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
 #include "opengl/framebuffer.hpp"
 #include "platforms/log_file.hpp"
 
+#include "core/utf8.hpp"
 #include "graphics/opengl/context.hpp"
 #include "graphics/opengl/functions.hpp"
 
@@ -36,7 +36,7 @@ namespace
     // The UTF-8 text in Windows' UTF-16.
     [[nodiscard]] std::wstring wide(const std::string_view text)
     {
-        return Utf8::to_path(text).wstring();
+        return core::utf8::to_path(text).wstring();
     }
 
     // Has the window's events draw frames while the window is moved or resized, for as long as it lives.
@@ -149,7 +149,7 @@ void Application::save_settings()
 
     if (m_player_settings.save())
     {
-        Logger::info("Saved the settings to {}", Utf8::from_path(m_player_settings.path()));
+        Logger::info("Saved the settings to {}", core::utf8::to_string(m_player_settings.path()));
     }
 }
 

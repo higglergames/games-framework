@@ -1,6 +1,6 @@
 #include "text_field.hpp"
 
-#include "utf8.hpp"
+#include "core/utf8.hpp"
 
 TextField::TextField(const settings& settings, const style& style)
     : m_settings(settings)
@@ -132,7 +132,7 @@ const std::string& TextField::text() const
 
 void TextField::set_text(const std::string_view text)
 {
-    m_text = Utf8::decode(text);
+    m_text = core::utf8::decode(text);
 
     // The same ones that typing drops: those below the space, and Delete.
     std::erase_if(m_text, [](const char32_t character) { return character < U' ' || character == U'\x7F'; });
@@ -398,19 +398,19 @@ void TextField::lay_out_visible_text()
     const auto visible = std::u32string_view { m_text }.substr(m_first_visible, last_visible - m_first_visible);
 
     // Only lays it out again if it differs.
-    m_visible_text.set_text(Utf8::encode(visible));
+    m_visible_text.set_text(core::utf8::encode(visible));
 }
 
 void TextField::keep_text()
 {
-    m_settings.text = Utf8::encode(m_text);
+    m_settings.text = core::utf8::encode(m_text);
 
     m_character_starts.resize(m_text.size() + 1);
     m_character_starts[0] = 0.0f;
 
     // The font's advances are in its atlas's pixels. In interface pixels they are the same at every interface scale,
     // so the text needs no measuring again when it changes.
-    const float to_interface = 1.0f / m_style.font->interface_scale();
+    const auto to_interface = 1.0f / m_style.font->interface_scale();
 
     for (std::size_t index = 0; index < m_text.size(); ++index)
     {

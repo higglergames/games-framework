@@ -5,7 +5,7 @@
 class Texture final : public graphics::opengl::Texture
 {
 public:
-    struct settings
+    struct settings // TODO rename this to description? or settings?
     {
         graphics::opengl::GLint width  { 1 };
         graphics::opengl::GLint height { 1 };
@@ -28,12 +28,8 @@ public:
     // formats.
     void update(std::span<const std::byte> pixels);
 
-    [[nodiscard]] graphics::opengl::GLint           width() const;
-    [[nodiscard]] graphics::opengl::GLint          height() const;
-    [[nodiscard]] graphics::opengl::texture_format format() const;
-
     [[nodiscard]] bool has_mipmaps() const;
 
 private:
-    settings m_settings { };
+    bool m_mipmaps { };
 };

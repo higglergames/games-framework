@@ -6,39 +6,38 @@
 
 namespace
 {
-    // Where an image of a given format is attached.
-    enum class AttachmentKind
+    enum class attachment_kind
     {
-        Color,
-        Depth,
-        DepthStencil
+        color,
+        depth,
+        depth_stencil
     };
 
-    [[nodiscard]] AttachmentKind kind_of(const graphics::opengl::texture_format format)
+    [[nodiscard]] attachment_kind kind_of(const graphics::opengl::texture_format format)
     {
         switch (format)
         {
             case graphics::opengl::texture_format::depth24:
             case graphics::opengl::texture_format::depth32f:
-                return AttachmentKind::Depth;
+                return attachment_kind::depth;
 
             case graphics::opengl::texture_format::depth24_stencil8:
-                return AttachmentKind::DepthStencil;
+                return attachment_kind::depth_stencil;
 
             default:
-                return AttachmentKind::Color;
+                return attachment_kind::color;
         }
     }
 
     // The attachment point for a depth image, which throws for a color image.
-    [[nodiscard]] graphics::opengl::GLenum depth_attachment(const AttachmentKind kind)
+    [[nodiscard]] graphics::opengl::GLenum depth_attachment(const attachment_kind kind)
     {
         switch (kind)
         {
-            case AttachmentKind::Depth:
+            case attachment_kind::depth:
                 return graphics::opengl::GL_DEPTH_ATTACHMENT;
 
-            case AttachmentKind::DepthStencil:
+            case attachment_kind::depth_stencil:
                 return graphics::opengl::GL_DEPTH_STENCIL_ATTACHMENT;
 
             default:
@@ -80,7 +79,7 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Textu
 {
     assert(!texture.has_mipmaps() && "only the largest level is drawn into, so shaders would read undefined smaller ones");
 
-    if (kind_of(texture.format()) != AttachmentKind::Color)
+    if (kind_of(texture.format()) != attachment_kind::color)
     {
         throw std::runtime_error("A depth texture can't be attached as color");
     }
@@ -92,7 +91,7 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Textu
 
 void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Renderbuffer& renderbuffer)
 {
-    if (kind_of(renderbuffer.format()) != AttachmentKind::Color)
+    if (kind_of(renderbuffer.format()) != attachment_kind::color)
     {
         throw std::runtime_error("A depth renderbuffer can't be attached as color");
     }

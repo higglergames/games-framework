@@ -60,55 +60,43 @@ void Texture::allocate(const settings& settings)
     // The size and format are fixed from here on, which lets the driver check and lay out the texture once.
     graphics::opengl::glTextureStorage2D(_handle, levels, std::to_underlying(settings.format), settings.width, settings.height);
 
-    m_settings = settings;
+    _width    = settings.width;
+    _height   = settings.height;
+    _format   = settings.format;
+    m_mipmaps = settings.mipmaps;
 }
 
 void Texture::update(const std::span<const std::byte> pixels)
 {
-    const std::optional<pixel_layout> layout = pixel_layout_of(m_settings.format);
+    const std::optional<pixel_layout> layout = pixel_layout_of(_format);
 
     if (!layout)
     {
         throw std::runtime_error("Only 8-bit r, rgb and rgba textures can be filled with pixels");
     }
 
-    const std::size_t expected = static_cast<std::size_t>(m_settings.width) * static_cast<std::size_t>(m_settings.height) * layout->bytes_per_pixel;
+    const std::size_t expected = static_cast<std::size_t>(_width) * static_cast<std::size_t>(_height) * layout->bytes_per_pixel;
 
     if (pixels.size() != expected)
     {
-        throw std::runtime_error(std::format("A {} x {} texture needs {} bytes of pixels, not {}", m_settings.width, m_settings.height, expected, pixels.size()));
+        throw std::runtime_error(std::format("A {} x {} texture needs {} bytes of pixels, not {}", _width, _height, expected, pixels.size()));
     }
 
     // TODO when we are having mipmaps computed from a file, lets use them
 
     if (layout->bytes_per_pixel == 4)
     {
-        graphics::opengl::glTextureSubImage2D(_handle, 0, 0, 0, m_settings.width, m_settings.height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
+        graphics::opengl::glTextureSubImage2D(_handle, 0, 0, 0, _width, _height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
     }
     else
     {
         graphics::opengl::Pipeline::pixel_store(graphics::opengl::pixel_store_option::unpack_alignment, 1);
-        graphics::opengl::glTextureSubImage2D(_handle, 0, 0, 0, m_settings.width, m_settings.height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
+        graphics::opengl::glTextureSubImage2D(_handle, 0, 0, 0, _width, _height, layout->format, graphics::opengl::GL_UNSIGNED_BYTE, pixels.data());
         graphics::opengl::Pipeline::pixel_store(graphics::opengl::pixel_store_option::unpack_alignment, 4);
     }
 }
 
-graphics::opengl::GLint Texture::width() const
-{
-    return m_settings.width;
-}
-
-graphics::opengl::GLint Texture::height() const
-{
-    return m_settings.height;
-}
-
-graphics::opengl::texture_format Texture::format() const
-{
-    return m_settings.format;
-}
-
 bool Texture::has_mipmaps() const
 {
-    return m_settings.mipmaps;
+    return m_mipmaps;
 }

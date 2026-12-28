@@ -54,7 +54,7 @@ public:
     // indices go in pairs, so reversing them as triangles would join the wrong points.
     [[nodiscard]] Geometry transformed(const math::mat4& matrix) const;
 
-    [[nodiscard]] const std::vector<vertex>&        vertices() const;
+    [[nodiscard]] const std::vector<vertex>&       vertices() const;
     [[nodiscard]] const std::vector<std::uint32_t>& indices() const;
 
 private:

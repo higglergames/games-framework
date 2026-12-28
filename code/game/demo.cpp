@@ -1,7 +1,8 @@
 #include "demo.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
+
+#include "core/utf8.hpp"
 
 Demo::Demo(Application& application, const bool showcase)
     : m_application(application)
@@ -68,11 +69,11 @@ Demo::Demo(Application& application, const bool showcase)
     }
     , m_camera_controller(m_camera, { })
 {
-    Logger::info("Loaded shaders from {}", Utf8::from_path(application.app_directory() / "shaders"));
+    Logger::info("Loaded shaders from {}", core::utf8::to_string(application.app_directory() / "shaders"));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
-        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), Utf8::from_path(application.user_directory() / "cache" / "sprites.png"));
+        Logger::info("Loaded the atlas of {} sprites from {}", m_sprite_atlas.sprites().size(), core::utf8::to_string(application.user_directory() / "cache" / "sprites.png"));
     }
     else
     {
@@ -84,7 +85,7 @@ Demo::Demo(Application& application, const bool showcase)
     {
         application.audio().play_music(*m_music, { .volume = 0.5f });
 
-        Logger::info("Playing the music {}", Utf8::from_path(m_music->path()));
+        Logger::info("Playing the music {}", core::utf8::to_string(m_music->path()));
     }
 }
 
@@ -294,7 +295,7 @@ std::optional<Sound> Demo::load_sound(const std::filesystem::path& path)
     }
     catch (const std::exception& exception)
     {
-        Logger::error("No sound {}: {}", Utf8::from_path(path.filename()), exception.what());
+        Logger::error("No sound {}: {}", core::utf8::to_string(path.filename()), exception.what());
         return std::nullopt;
     }
 }

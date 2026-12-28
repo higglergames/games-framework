@@ -1,14 +1,15 @@
 #include "shader_stage.hpp"
 
 #include "shader_bindings.hpp"
-#include "utf8.hpp"
+
+#include "core/utf8.hpp"
 
 ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const graphics::opengl::shader_stage_type type, const TextFile& source)
     : OpenGLObject(opengl, type)
 {
     if (id() == 0)
     {
-        throw std::runtime_error(std::format("Failed to create shader for '{}'", Utf8::from_path(source.path())));
+        throw std::runtime_error(std::format("Failed to create shader for '{}'", core::utf8::to_string(source.path())));
     }
 
     const assembled shader = assemble(source);
@@ -39,7 +40,7 @@ ShaderStage::ShaderStage(const OpenGLFunctions& opengl, const graphics::opengl::
         }
 
         // The base class deletes the shader as this exception leaves the constructor.
-        throw std::runtime_error(std::format("Failed to compile shader '{}':\n{}{}", Utf8::from_path(source.path()), log.c_str(), sources));
+        throw std::runtime_error(std::format("Failed to compile shader '{}':\n{}{}", core::utf8::to_string(source.path()), log.c_str(), sources));
     }
 }
 
@@ -53,7 +54,7 @@ ShaderStage::assembled ShaderStage::assemble(const TextFile& source)
 
     if (version_start == std::string_view::npos)
     {
-        throw std::runtime_error(std::format("Shader '{}' has no #version line", Utf8::from_path(source.path())));
+        throw std::runtime_error(std::format("Shader '{}' has no #version line", core::utf8::to_string(source.path())));
     }
 
     const std::size_t version_end = text.find('\n', version_start);
@@ -98,15 +99,15 @@ ShaderStage::assembled ShaderStage::assemble(const TextFile& source)
 
         if (close == std::string_view::npos || close == open + 1)
         {
-            throw std::runtime_error(std::format("Shader '{}' has an #include without a \"file\" on line {}", Utf8::from_path(source.path()), line));
+            throw std::runtime_error(std::format("Shader '{}' has an #include without a \"file\" on line {}", core::utf8::to_string(source.path()), line));
         }
 
         const std::string_view name = directive.substr(open + 1, close - open - 1);
-        const TextFile         file { source.path().parent_path() / Utf8::to_path(name) };
+        const TextFile         file { source.path().parent_path() / core::utf8::to_path(name) };
 
         if (file.content().contains("#include"))
         {
-            throw std::runtime_error(std::format("'{}', included by shader '{}', includes another file, which isn't supported", Utf8::from_path(file.path()), Utf8::from_path(source.path())));
+            throw std::runtime_error(std::format("'{}', included by shader '{}', includes another file, which isn't supported", core::utf8::to_string(file.path()), core::utf8::to_string(source.path())));
         }
 
         shader.included.emplace_back(name);

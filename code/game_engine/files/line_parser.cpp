@@ -1,7 +1,8 @@
 #include "line_parser.hpp"
 
 #include "logger.hpp"
-#include "utf8.hpp"
+
+#include "core/utf8.hpp"
 
 constexpr std::string_view SEPARATORS = " \t\r";
 
@@ -121,12 +122,12 @@ core::vec3 LineParser::take_vec3(std::string_view& text) const
 
 void LineParser::fail(const std::string_view message) const
 {
-    throw std::runtime_error(std::format("{} (line {}): {}", Utf8::from_path(m_path), m_line_number, message));
+    throw std::runtime_error(std::format("{} (line {}): {}", core::utf8::to_string(m_path), m_line_number, message));
 }
 
 void LineParser::warn(const std::string_view message) const
 {
-    Logger::error("{} (line {}): {}", Utf8::from_path(m_path), m_line_number, message);
+    Logger::error("{} (line {}): {}", core::utf8::to_string(m_path), m_line_number, message);
 }
 
 const std::filesystem::path& LineParser::path() const

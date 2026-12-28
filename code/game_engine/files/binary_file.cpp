@@ -1,10 +1,10 @@
 #include "binary_file.hpp"
 
-#include "file_reader.hpp"
+#include "core/file.hpp"
 
 BinaryFile::BinaryFile(const std::filesystem::path& path)
     : m_path(path)
-    , m_content(FileReader::read<std::vector<std::byte>>(path))
+    , m_content(core::File::read<std::vector<std::byte>>(path))
 {
 }
 

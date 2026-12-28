@@ -1,7 +1,7 @@
 #include "values_file.hpp"
 #include "line_parser.hpp"
 
-#include "utf8.hpp"
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -59,7 +59,7 @@ private:
             fail(std::format("There is already a value named '{}'", name));
         }
 
-        std::vector<float>& numbers = added->second.numbers;
+        auto& numbers = added->second.numbers;
 
         do
         {
@@ -122,12 +122,12 @@ void ValuesFile::reload(const TextFile& file)
 
         if (found == read.end())
         {
-            throw std::runtime_error(std::format("{} no longer has the value '{}', which the game uses", Utf8::from_path(m_path), name));
+            throw std::runtime_error(std::format("{} no longer has the value '{}', which the game uses", core::utf8::to_string(m_path), name));
         }
 
         if (found->second.numbers.size() != old.numbers.size())
         {
-            throw std::runtime_error(std::format("'{}' in {} has {} numbers now, and the game uses {}", name, Utf8::from_path(m_path), found->second.numbers.size(), old.numbers.size()));
+            throw std::runtime_error(std::format("'{}' in {} has {} numbers now, and the game uses {}", name, core::utf8::to_string(m_path), found->second.numbers.size(), old.numbers.size()));
         }
 
         found->second.asked = true;
@@ -142,12 +142,12 @@ const std::vector<float>& ValuesFile::numbers_of(const std::string_view name, co
 
     if (found == m_values.end())
     {
-        throw std::runtime_error(std::format("{} has no value '{}'", Utf8::from_path(m_path), name));
+        throw std::runtime_error(std::format("{} has no value '{}'", core::utf8::to_string(m_path), name));
     }
 
     if (found->second.numbers.size() != count)
     {
-        throw std::runtime_error(std::format("'{}' in {} has {} numbers, not {}", name, Utf8::from_path(m_path), found->second.numbers.size(), count));
+        throw std::runtime_error(std::format("'{}' in {} has {} numbers, not {}", name, core::utf8::to_string(m_path), found->second.numbers.size(), count));
     }
 
     found->second.asked = true;

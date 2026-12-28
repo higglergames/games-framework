@@ -1,7 +1,8 @@
 #include "app_folders.hpp"
 
-#include "utf8.hpp"
 #include "windows_error.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -29,7 +30,7 @@ namespace platform
 
         if (SUCCEEDED(found))
         {
-            directory = std::filesystem::path { local_app_data } / Utf8::to_path(name);
+            directory = std::filesystem::path { local_app_data } / core::utf8::to_path(name);
         }
 
         // Freed even when it failed, as the function asks.

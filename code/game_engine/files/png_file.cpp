@@ -2,9 +2,10 @@
 
 #include "big_endian_reader.hpp"
 #include "rgba8.hpp"
-#include "utf8.hpp"
 #include "zlib.hpp"
 #include "platforms/file_replacer.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -878,7 +879,7 @@ void PngFile::write(const Image& image, const std::filesystem::path& path, const
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Failed to write file '{}': {}", Utf8::from_path(path), error.what()));
+        throw std::runtime_error(std::format("Failed to write file '{}': {}", core::utf8::to_string(path), error.what()));
     }
 }
 
@@ -892,6 +893,6 @@ PngFile::contents PngFile::read(const BinaryFile& file)
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Failed to read PNG '{}': {}", Utf8::from_path(file.path()), error.what()));
+        throw std::runtime_error(std::format("Failed to read PNG '{}': {}", core::utf8::to_string(file.path()), error.what()));
     }
 }

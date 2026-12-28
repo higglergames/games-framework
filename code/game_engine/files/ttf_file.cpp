@@ -2,7 +2,8 @@
 
 #include "big_endian_reader.hpp"
 #include "logger.hpp"
-#include "utf8.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -990,21 +991,21 @@ TtfFile::TtfFile(const BinaryFile& file)
         // A few, so a badly broken font doesn't fill the console.
         constexpr std::size_t SHOWN_SKIPPED = 3;
 
-        const std::vector<std::string> skipped = parser.take_skipped();
+        const auto skipped = parser.take_skipped();
 
         for (std::size_t index = 0; index < std::min(skipped.size(), SHOWN_SKIPPED); ++index)
         {
-            Logger::error("{}: skipped {}", Utf8::from_path(file.path()), skipped[index]);
+            Logger::error("{}: skipped {}", core::utf8::to_string(file.path()), skipped[index]);
         }
 
         if (skipped.size() > SHOWN_SKIPPED)
         {
-            Logger::error("{}: skipped {} more broken parts", Utf8::from_path(file.path()), skipped.size() - SHOWN_SKIPPED);
+            Logger::error("{}: skipped {} more broken parts", core::utf8::to_string(file.path()), skipped.size() - SHOWN_SKIPPED);
         }
     }
     catch (const std::runtime_error& error)
     {
-        throw std::runtime_error(std::format("Failed to read font '{}': {}", Utf8::from_path(file.path()), error.what()));
+        throw std::runtime_error(std::format("Failed to read font '{}': {}", core::utf8::to_string(file.path()), error.what()));
     }
 }
 
@@ -1022,7 +1023,7 @@ TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
 {
     if (index >= m_advances.size())
     {
-        throw std::out_of_range(std::format("Glyph {} is out of range, the font '{}' has {}", index, Utf8::from_path(m_path), m_advances.size()));
+        throw std::out_of_range(std::format("Glyph {} is out of range, the font '{}' has {}", index, core::utf8::to_string(m_path), m_advances.size()));
     }
 
     glyph read { .contours = { }, .advance = m_advances[index] };
@@ -1039,11 +1040,11 @@ TtfFile::glyph TtfFile::read_glyph(const std::uint32_t index) const
 
         if (m_broken_glyphs_shown < SHOWN_BROKEN_GLYPHS)
         {
-            Logger::error("{}: skipped glyph {}: {}", Utf8::from_path(m_path), index, error.what());
+            Logger::error("{}: skipped glyph {}: {}", core::utf8::to_string(m_path), index, error.what());
         }
         else if (m_broken_glyphs_shown == SHOWN_BROKEN_GLYPHS)
         {
-            Logger::error("{}: more broken glyphs are skipped without a warning", Utf8::from_path(m_path));
+            Logger::error("{}: more broken glyphs are skipped without a warning", core::utf8::to_string(m_path));
         }
 
         ++m_broken_glyphs_shown;

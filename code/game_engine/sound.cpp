@@ -1,9 +1,10 @@
 #include "sound.hpp"
 
 #include "stereo_downmix.hpp"
-#include "utf8.hpp"
 #include "files/binary_file.hpp"
 #include "files/wav_file.hpp"
+
+#include "core/utf8.hpp"
 
 namespace
 {
@@ -56,7 +57,7 @@ Sound::Sound(const std::filesystem::path& path)
         {
             if (sound.values.size() > MAXIMUM_DECODED_SAMPLES)
             {
-                throw std::runtime_error(std::format("{}: is too long for a sound, which is held whole in memory: play it as music instead", Utf8::from_path(path)));
+                throw std::runtime_error(std::format("{}: is too long for a sound, which is held whole in memory: play it as music instead", core::utf8::to_string(path)));
             }
         }
     }
@@ -72,7 +73,7 @@ Sound::Sound(const std::filesystem::path& path)
     }
     else
     {
-        throw std::runtime_error(std::format("{}: isn't a WAV or Ogg file", Utf8::from_path(path)));
+        throw std::runtime_error(std::format("{}: isn't a WAV or Ogg file", core::utf8::to_string(path)));
     }
 
     sound.values   = downmix->applied(std::move(sound.values));
