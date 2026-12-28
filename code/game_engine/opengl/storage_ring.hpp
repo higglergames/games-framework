@@ -1,0 +1,86 @@
+#pragma once
+
+#include "core/logger.hpp"
+#include "graphics/opengl/buffer.hpp"
+
+// A shader storage buffer of Elements written anew each frame, such as the placements of everything drawn
+// instanced, attached to a binding point from ShaderBindings. It holds FRAMES frames of elements, and each frame
+// writes its own part, so the GPU is long done with a part by the time it is written again. When a frame writes
+// more than its part holds, the buffer is made again larger at once; draws already made keep the old one until
+// the GPU is done with it. Element must match the shader's std430 layout.
+template <typename Element>
+class StorageRing
+{
+    // Its bytes are copied to the buffer as they are.
+    static_assert(std::is_trivially_copyable_v<Element>, "a storage buffer's elements must be trivially copyable");
+
+public:
+    explicit StorageRing(const graphics::opengl::GLuint binding)
+        : m_binding(binding)
+    {
+        make_buffer();
+    }
+
+    ~StorageRing()
+    {
+        m_buffer.destroy();
+    }
+
+    // It owns its buffer, which can't be copied.
+    StorageRing(const StorageRing&)            = delete;
+    StorageRing& operator=(const StorageRing&) = delete;
+
+    // Moves on to the next frame's part of the buffer.
+    void begin_frame()
+    {
+        m_frame = (m_frame + 1) % FRAMES;
+        m_used  = 0;
+    }
+
+    // Writes the elements after the ones written this frame, and attaches the buffer. Returns the index of the
+    // first of them in the whole buffer, for the shader to start reading at.
+    [[nodiscard]] std::size_t write(const std::span<const Element> elements)
+    {
+        if (m_used + elements.size() > m_per_frame)
+        {
+            m_per_frame = std::bit_ceil(m_used + elements.size());
+
+            m_buffer.destroy();
+            make_buffer();
+
+            core::Logger::info("The instance buffer grew to {} instances a frame", m_per_frame);
+        }
+
+        const auto first = m_frame * m_per_frame + m_used;
+
+        m_buffer.upload(std::as_bytes(elements), static_cast<graphics::opengl::GLintptr>(first * sizeof(Element)));
+        m_buffer.bind(graphics::opengl::buffer_target::storage, m_binding, 0, static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)));
+
+        m_used += elements.size();
+
+        return first;
+    }
+
+private:
+    // How many frames of elements the buffer holds: the GPU can be this many frames behind before a part is
+    // written while it may still read it. Drivers queue up to about 3.
+    static constexpr std::size_t FRAMES = 3;
+
+    // Elements each frame has at first, which grows when a frame writes more.
+    static constexpr std::size_t FIRST_PER_FRAME = 1024;
+
+    void make_buffer()
+    {
+        m_buffer.create();
+        m_buffer.allocate(static_cast<graphics::opengl::GLintptr>(FRAMES * m_per_frame * sizeof(Element)), graphics::opengl::buffer_flags::dynamic);
+    }
+
+    graphics::opengl::GLuint m_binding { };
+
+    // How many elements each frame's part holds, which part is this frame's, and how many it has written.
+    std::size_t m_per_frame { FIRST_PER_FRAME };
+    std::size_t m_frame     { };
+    std::size_t m_used      { };
+
+    graphics::opengl::Buffer m_buffer;
+};

@@ -1,0 +1,72 @@
+#include "opengl_functions.hpp"
+
+namespace
+{
+    // Whether wglGetProcAddress found the function. Some drivers return 1, 2, 3 or -1 instead of nullptr for a
+    // missing one.
+    bool found(const PROC address)
+    {
+        const auto value = reinterpret_cast<std::intptr_t>(address);
+
+        return value != 0 && value != 1 && value != 2 && value != 3 && value != -1;
+    }
+
+    template <typename Function>
+    void load(Function& function, const char* name)
+    {
+        PROC address = wglGetProcAddress(name);
+
+        // wglGetProcAddress only knows the functions above OpenGL 1.1. The 1.1 ones are exported by opengl32.dll,
+        // which is loaded while there is an OpenGL context.
+        if (!found(address))
+        {
+            address = GetProcAddress(GetModuleHandleW(L"opengl32.dll"), name);
+        }
+
+        if (!found(address))
+        {
+            throw std::runtime_error(std::format("Failed to load OpenGL function {}", name));
+        }
+
+        function = reinterpret_cast<Function>(address);
+    }
+}
+
+OpenGLFunctions::OpenGLFunctions()
+{
+    load(get_string,      "glGetString");
+
+    load(create_shader,        "glCreateShader");
+    load(shader_source,        "glShaderSource");
+    load(compile_shader,       "glCompileShader");
+    load(get_shader_iv,        "glGetShaderiv");
+    load(get_shader_info_log,  "glGetShaderInfoLog");
+    load(delete_shader,        "glDeleteShader");
+
+    load(create_program,       "glCreateProgram");
+    load(attach_shader,        "glAttachShader");
+    load(detach_shader,        "glDetachShader");
+    load(link_program,         "glLinkProgram");
+    load(get_program_iv,       "glGetProgramiv");
+    load(get_program_info_log, "glGetProgramInfoLog");
+    load(use_program,          "glUseProgram");
+    load(delete_program,       "glDeleteProgram");
+
+    load(create_renderbuffers,                   "glCreateRenderbuffers");
+    load(named_renderbuffer_storage_multisample, "glNamedRenderbufferStorageMultisample");
+    load(delete_renderbuffers,                   "glDeleteRenderbuffers");
+
+    load(create_framebuffers,                "glCreateFramebuffers");
+    load(named_framebuffer_texture,          "glNamedFramebufferTexture");
+    load(named_framebuffer_renderbuffer,     "glNamedFramebufferRenderbuffer");
+    load(named_framebuffer_draw_buffers,     "glNamedFramebufferDrawBuffers");
+    load(named_framebuffer_read_buffer,      "glNamedFramebufferReadBuffer");
+    load(check_named_framebuffer_status,     "glCheckNamedFramebufferStatus");
+    load(get_named_framebuffer_parameter_iv, "glGetNamedFramebufferParameteriv");
+    load(bind_framebuffer,                   "glBindFramebuffer");
+    load(blit_named_framebuffer,             "glBlitNamedFramebuffer");
+    load(delete_framebuffers,                "glDeleteFramebuffers");
+
+    load(debug_message_callback, "glDebugMessageCallback");
+    load(debug_message_control,  "glDebugMessageControl");
+}
