@@ -40,7 +40,7 @@ void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4
 
 void Renderer::draw(const draw_pass pass, const Model& model, const math::mat4& placement, const model_look& look)
 {
-    for (const Model::object& object : model.objects())
+    for (const auto& object : model.objects())
     {
         draw(pass, object, placement, look);
     }
@@ -70,7 +70,7 @@ void Renderer::draw_instanced(const Mesh& mesh, const material& material, const 
 
 void Renderer::draw_solid(const Scene& scene)
 {
-    for (const SceneObject& object : scene.objects())
+    for (const auto& object : scene.objects())
     {
         draw_parts(draw_pass::solid, object.parts(), object.transform(), { });
     }
@@ -80,7 +80,7 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
 {
     std::vector<const SceneObject*> see_through;
 
-    for (const SceneObject& object : scene.objects())
+    for (const auto& object : scene.objects())
     {
         if (std::ranges::any_of(object.parts(), [](const Model::part& part) { return part.surface.is_see_through(); }))
         {
@@ -91,7 +91,7 @@ void Renderer::draw_see_through(const Scene& scene, const Camera& camera)
     // By the distance of each object's centre, so the parts of one object keep the model's order.
     const auto distance = [&camera](const SceneObject* object)
     {
-        const core::vec3 offset = object->position() - camera.position();
+        const auto offset = object->position() - camera.position();
 
         return offset.length_squared();
     };
@@ -126,7 +126,7 @@ void Renderer::draw_parts(const draw_pass pass, const std::deque<Model::part>& p
 {
     const model_block block { .model = placement, .normal_matrix = placement.normal_matrix() };
 
-    for (const Model::part& part : parts)
+    for (const auto& part : parts)
     {
         const material surface = look.applied_to(part.surface);
 

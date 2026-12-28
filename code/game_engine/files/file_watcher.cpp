@@ -28,7 +28,7 @@ FileWatcher::FileWatcher(std::filesystem::path path, std::function<void(const st
 
 void FileWatcher::update()
 {
-    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now();
 
     if (now - m_looked < LOOK_INTERVAL)
     {
@@ -37,7 +37,7 @@ void FileWatcher::update()
 
     m_looked = now;
 
-    const std::optional<std::filesystem::file_time_type> last_saved = saved();
+    const auto last_saved = saved();
 
     // One still being written is left for a later look.
     if (!last_saved || *last_saved == m_saved || !platform::FileSystem::is_settled(m_path))

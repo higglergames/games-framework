@@ -34,7 +34,7 @@ namespace
 
 OpenGLFunctions::OpenGLFunctions()
 {
-    load(get_string,      "glGetString");
+    load(get_string, "glGetString");
 
     load(create_shader,        "glCreateShader");
     load(shader_source,        "glShaderSource");

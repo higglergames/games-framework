@@ -4,8 +4,6 @@
 
 using GLDEBUGPROC = void (APIENTRY*)(graphics::opengl::GLenum source, graphics::opengl::GLenum type, graphics::opengl::GLuint id, graphics::opengl::GLenum severity, graphics::opengl::GLint length, const graphics::opengl::GLchar* message, const void* user_parameter);
 
-// The OpenGL functions the framework uses. Those above 1.1 come from the driver, and the OpenGL 1.1 ones from
-// opengl32.dll, which exports them itself. An OpenGL context must be current when this is created.
 class OpenGLFunctions
 {
 public:
