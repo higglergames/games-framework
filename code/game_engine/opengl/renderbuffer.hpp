@@ -2,7 +2,8 @@
 
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
-#include "texture.hpp"
+
+#include "graphics/opengl/texture_enums.hpp"
 
 // An image a Framebuffer draws into, which shaders can't read, unlike a Texture. It can be multisampled, for
 // anti-aliasing: its samples are then averaged into one color per pixel by blitting it into a framebuffer that

@@ -2,9 +2,9 @@
 
 #include "image.hpp"
 #include "core/vec2.hpp"
-#include "opengl/texture.hpp"
 
 #include "graphics/opengl/sampler.hpp"
+#include "graphics/opengl/texture.hpp"
 
 // Images packed side by side into one texture, so many sprites can be drawn with one texture in few draw calls.
 //
@@ -149,6 +149,6 @@ private:
     int  m_height            { };
     bool m_loaded_from_cache { };
 
-    Texture                   m_texture;
+    graphics::opengl::Texture m_texture;
     graphics::opengl::Sampler m_sampler;
 };

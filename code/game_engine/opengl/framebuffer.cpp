@@ -75,10 +75,8 @@ Framebuffer::Framebuffer(const OpenGLFunctions& opengl)
     update_draw_buffers();
 }
 
-void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Texture& texture)
+void Framebuffer::attach_color(const graphics::opengl::GLuint index, const graphics::opengl::Texture& texture)
 {
-    assert(!texture.has_mipmaps() && "only the largest level is drawn into, so shaders would read undefined smaller ones");
-
     if (kind_of(texture.format()) != attachment_kind::color)
     {
         throw std::runtime_error("A depth texture can't be attached as color");
@@ -101,10 +99,8 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Rende
     update_draw_buffers();
 }
 
-void Framebuffer::attach_depth(const Texture& texture)
+void Framebuffer::attach_depth(const graphics::opengl::Texture& texture)
 {
-    assert(!texture.has_mipmaps() && "only the largest level is drawn into, so shaders would read undefined smaller ones");
-
     const graphics::opengl::GLenum attachment = depth_attachment(kind_of(texture.format()));
 
     prepare_size(texture.width(), texture.height());
@@ -149,7 +145,7 @@ Image Framebuffer::read_window(const OpenGLFunctions& opengl, const graphics::op
 
     std::vector<rgba8> read(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
 
-    opengl.read_pixels(0, 0, width, height, graphics::opengl::GL_RGBA, graphics::opengl::GL_UNSIGNED_BYTE, read.data());
+    opengl.read_pixels(0, 0, width, height, std::to_underlying(graphics::opengl::pixel_format::rgba), graphics::opengl::GL_UNSIGNED_BYTE, read.data());
 
     // OpenGL's rows go from the bottom up, and an image's from the top down.
     std::vector<rgba8> pixels;

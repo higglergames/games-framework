@@ -3,9 +3,9 @@
 #include "core/vec2.hpp"
 #include "files/binary_file.hpp"
 #include "files/ttf_file.hpp"
-#include "opengl/texture.hpp"
 
 #include "graphics/opengl/sampler.hpp"
+#include "graphics/opengl/texture.hpp"
 
 // A font's glyphs filled into one texture at one pixel size, ready to draw text with. Each texel is how much
 // of that pixel the glyph covers, so text is drawn by using it as alpha.
@@ -145,6 +145,6 @@ private:
 
     bool m_loaded_from_cache { };
 
-    Texture                   m_texture;
+    graphics::opengl::Texture m_texture;
     graphics::opengl::Sampler m_sampler; // TODO to be moved in a common place where can be used by all the font_atlases/font_renderers?
 };

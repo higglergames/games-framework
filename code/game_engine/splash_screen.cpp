@@ -16,8 +16,8 @@ SplashScreen::SplashScreen(const std::filesystem::path& logo_path, const setting
     const Image&  image = file.image();
 
     m_logo.create();
-    m_logo.allocate({ .width = image.width(), .height = image.height(), .format = graphics::opengl::texture_format::srgb8_alpha8 });
-    m_logo.update(std::as_bytes(image.pixels()));
+    m_logo.allocate(image.width(), image.height(), graphics::opengl::texture_format::srgb8_alpha8, graphics::opengl::pixel_format::rgba, 1);
+    m_logo.upload(std::as_bytes(image.pixels()));
 
     m_sampler.create();
     m_sampler.filter(graphics::opengl::sampler_filter::linear, graphics::opengl::sampler_filter::linear);

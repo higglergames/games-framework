@@ -4,7 +4,8 @@
 #include "opengl_functions.hpp"
 #include "opengl_object.hpp"
 #include "renderbuffer.hpp"
-#include "texture.hpp"
+
+#include "graphics/opengl/texture.hpp"
 
 // Somewhere to draw other than the window: textures that shaders can read afterwards (for post-processing or
 // shadow maps), or renderbuffers that are only copied on. Attach the images, check that it is complete, then
@@ -20,15 +21,13 @@ public:
     explicit Framebuffer(const OpenGLFunctions& opengl);
 
     // Sends the fragment shader's output at layout(location = index) into this image. Throws for a depth format,
-    // or for an image of a different size than those already attached. A texture must be made without mipmaps, as
-    // only its largest level is drawn into.
-    void attach_color(graphics::opengl::GLuint index, const Texture& texture);
+    // or for an image of a different size than those already attached.
+    void attach_color(graphics::opengl::GLuint index, const graphics::opengl::Texture& texture);
     void attach_color(graphics::opengl::GLuint index, const Renderbuffer& renderbuffer);
 
     // Uses this image as the depth buffer, and also as the stencil buffer for depth24_stencil8.
-    // Throws for a color format, or for an image of a different size than those already attached. A texture must be
-    // made without mipmaps, as for attach_color.
-    void attach_depth(const Texture& texture);
+    // Throws for a color format, or for an image of a different size than those already attached.
+    void attach_depth(const graphics::opengl::Texture& texture);
     void attach_depth(const Renderbuffer& renderbuffer);
 
     // Throws, naming the problem, unless the framebuffer can be drawn into. Call it once everything is attached.

@@ -207,8 +207,8 @@ SpriteAtlas::SpriteAtlas(contents contents, const settings& settings)
     , m_loaded_from_cache(contents.from_cache)
 {
     m_texture.create();
-    m_texture.allocate({ .width = m_width, .height = m_height, .format = graphics::opengl::texture_format::srgb8_alpha8 });
-    m_texture.update(std::as_bytes(contents.image.pixels()));
+    m_texture.allocate(m_width, m_height, graphics::opengl::texture_format::srgb8_alpha8, graphics::opengl::pixel_format::rgba, 1);
+    m_texture.upload(std::as_bytes(contents.image.pixels()));
 
     m_sampler.create();
     m_sampler.filter(settings.filter, settings.filter);

@@ -3,9 +3,9 @@
 #include "tween.hpp"
 #include "core/vec2.hpp"
 #include "graphics/opengl/sampler.hpp"
+#include "graphics/opengl/texture.hpp"
 #include "graphics/opengl/vertex_array.hpp"
 #include "math/colors.hpp"
-#include "opengl/texture.hpp"
 #include "opengl/uniform_buffer.hpp"
 #include "platforms/window_input.hpp"
 
@@ -126,7 +126,7 @@ private:
     int m_viewport_width  { 1 };
     int m_viewport_height { 1 };
 
-    Texture                   m_logo;
+    graphics::opengl::Texture m_logo;
     graphics::opengl::Sampler m_sampler;
 
     // Holds no vertices: the vertex shader makes each quad's corners from gl_VertexID.

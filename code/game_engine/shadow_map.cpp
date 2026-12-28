@@ -7,7 +7,7 @@ ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
     : m_framebuffer(opengl)
 {
     m_depth.create();
-    m_depth.allocate({ .width = settings.size, .height = settings.size, .format = graphics::opengl::texture_format::depth32f });
+    m_depth.allocate(settings.size, settings.size, graphics::opengl::texture_format::depth32f, graphics::opengl::pixel_format::none, 1);
 
     // The shaders read it with a sampler2DShadow: each read compares a depth with the stored one, giving 1 where it is
     // nearer or equal and 0 where it is farther. Linear filtering blends the 4 closest comparisons, which softens the

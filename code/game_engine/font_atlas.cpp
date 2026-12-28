@@ -182,8 +182,8 @@ FontAtlas::FontAtlas(contents contents, const float interface_scale)
     }
 
     m_texture.create();
-    m_texture.allocate({ .width = contents.width, .height = contents.height, .format = graphics::opengl::texture_format::r8 });
-    m_texture.update(contents.pixels);
+    m_texture.allocate(contents.width, contents.height, graphics::opengl::texture_format::r8, graphics::opengl::pixel_format::red, 1);
+    m_texture.upload(contents.pixels);
 
     m_sampler.create();
     m_sampler.filter(graphics::opengl::sampler_filter::linear, graphics::opengl::sampler_filter::linear);
