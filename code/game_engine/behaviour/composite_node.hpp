@@ -4,7 +4,6 @@
 
 namespace behaviour
 {
-    // A node with any number of children, which it runs in its own way, such as one after the other.
     class CompositeNode : public Node
     {
     public:

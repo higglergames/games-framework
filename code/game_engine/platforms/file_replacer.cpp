@@ -6,10 +6,9 @@
 
 namespace
 {
-    // The reason for the last Win32 error, such as "Access is denied.", for messages.
     std::string last_error()
     {
-        const DWORD error = GetLastError();
+        const auto error = GetLastError();
 
         return std::format("{} (error {})", platform::WindowsError::message(error), error);
     }

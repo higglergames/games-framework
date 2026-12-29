@@ -9,7 +9,7 @@ namespace
 {
     // The smoothing key of a flat face, which shares its normals with no other face: this bit, with the face's
     // number. A smoothing group's key is its number, so the two never meet.
-    constexpr std::uint64_t FLAT_FACE = std::uint64_t { 1 } << 63;
+    constexpr auto FLAT_FACE = std::uint64_t { 1 } << 63;
 
     // A corner as the file gives it: its position's index, its normal's index plus 1, or 0 if it has none, and,
     // when it has none, the smoothing key of its face, which says which faces its normal is averaged over.
@@ -26,7 +26,7 @@ namespace
     {
         std::size_t operator()(const corner_key& key) const
         {
-            std::size_t hash = std::hash<std::size_t> { }(key.position);
+            auto hash = std::hash<std::size_t> { }(key.position);
 
             hash ^= std::hash<std::size_t> { }(key.normal) + 0x9E3779B97F4A7C15 + (hash << 6) + (hash >> 2);
             hash ^= std::hash<std::uint64_t> { }(key.smoothing) + 0x9E3779B97F4A7C15 + (hash << 6) + (hash >> 2);
@@ -99,7 +99,7 @@ namespace
         {
             for (std::size_t index = 0; index + 2 < m_indices.size(); index += 3)
             {
-                const std::array<std::uint32_t, 3> corners { m_indices[index], m_indices[index + 1], m_indices[index + 2] };
+                const std::array corners { m_indices[index], m_indices[index + 1], m_indices[index + 2] };
 
                 const core::vec3& a = m_vertices[corners[0]].position;
                 const core::vec3& b = m_vertices[corners[1]].position;

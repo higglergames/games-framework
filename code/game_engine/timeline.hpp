@@ -94,7 +94,7 @@ public:
             return time;
         }
 
-        float t = first + std::fmod(time.count() - first, span);
+        auto t = first + std::fmod(time.count() - first, span);
 
         if (t < first)
         {

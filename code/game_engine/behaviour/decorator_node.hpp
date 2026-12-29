@@ -34,7 +34,7 @@ namespace behaviour
 
     protected:
         // Ticks the child. Failure if there is none.
-        node_status tick_child(const tick_context& context);
+        node_status tick_child(const tick_context& context) const;
 
         // Aborts the child if it is running.
         void on_abort() override;

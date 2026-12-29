@@ -37,7 +37,6 @@ namespace platform
                 _dup2(_fileno(streams.front()), _fileno(stream));
             }
 
-            // Written as it happens, so the log holds everything up to a crash, in the order it happened.
             setvbuf(stream, nullptr, _IONBF, 0);
         }
     }

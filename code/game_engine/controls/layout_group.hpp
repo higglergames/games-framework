@@ -3,30 +3,21 @@
 #include "control.hpp"
 #include "sprite_atlas.hpp"
 
-// Which way a layout group lines its controls up.
 enum class layout_direction
 {
     horizontal,
     vertical
 };
 
-// Where a layout group puts each control across its direction: up and down for a horizontal group, left and
-// right for a vertical one.
 enum class layout_alignment
 {
+    stretch,
+
     start,
     centre,
-    end,
-
-    stretch
+    end
 };
 
-// A control that holds other controls and lines them up in a row or a column, each at its preferred size along
-// the direction, with space between them and around them. Groups can hold groups, such as rows of buttons in a
-// column. It can draw a nine-sliced sprite behind them, as a panel.
-//
-// Changing what a control shows can change its size, so arrange or place the outermost group again before
-// drawing, such as every frame.
 class LayoutGroup : public Control
 {
 public:
@@ -35,10 +26,8 @@ public:
         layout_direction direction { layout_direction::vertical };
         layout_alignment alignment { layout_alignment::start };
 
-        // Between neighbouring controls, in pixels.
         float spacing { 8.0f };
 
-        // Between the controls and the group's edges, across and down, in pixels.
         core::vec2 padding { };
 
         // Drawn behind the controls, nine-sliced to the group's size, if both are set. The atlas must outlive

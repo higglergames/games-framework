@@ -2,29 +2,29 @@
 
 void Scene::add(const Model& model)
 {
-    for (const Model::object& object : model.objects())
+    for (const auto& object : model.objects())
     {
-        m_objects.emplace_back(object);
+        _objects.emplace_back(object);
     }
 }
 
 std::deque<SceneObject>& Scene::objects()
 {
-    return m_objects;
+    return _objects;
 }
 
 const std::deque<SceneObject>& Scene::objects() const
 {
-    return m_objects;
+    return _objects;
 }
 
 std::optional<ray_hit> Scene::raycast(const math::ray& ray)
 {
     std::optional<ray_hit> nearest;
 
-    for (SceneObject& object : m_objects)
+    for (auto& object : _objects)
     {
-        const std::optional<float> distance = object.raycast(ray);
+        const auto distance = object.raycast(ray);
 
         if (distance && (!nearest || *distance < nearest->distance))
         {
@@ -37,17 +37,17 @@ std::optional<ray_hit> Scene::raycast(const math::ray& ray)
 
 math::aabb Scene::bounds() const
 {
-    if (m_objects.empty())
+    if (_objects.empty())
     {
         return { .minimum = { }, .maximum = { } };
     }
 
     // The first object's box is the start, which the others then widen.
-    math::aabb result = m_objects.front().bounds().transformed(m_objects.front().transform());
+    auto result = _objects.front().bounds().transformed(_objects.front().transform());
 
-    for (const SceneObject& object : m_objects | std::views::drop(1))
+    for (const auto& object : _objects | std::views::drop(1))
     {
-        const math::aabb placed = object.bounds().transformed(object.transform());
+        const auto placed = object.bounds().transformed(object.transform());
 
         result.include(placed.minimum);
         result.include(placed.maximum);

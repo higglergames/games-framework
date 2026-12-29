@@ -2,6 +2,7 @@
 
 #include "core/vec2.hpp"
 #include "core/vec3.hpp"
+
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
 #include "mathematics/view_axes.hpp"

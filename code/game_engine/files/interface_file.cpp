@@ -1,4 +1,5 @@
 #include "interface_file.hpp"
+#include "line_parser.hpp"
 
 #include "core/utf8.hpp"
 

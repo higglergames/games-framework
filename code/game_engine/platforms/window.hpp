@@ -3,20 +3,13 @@
 namespace platform
 {
     // TODO extend from a base class that lives in the platforms module core folder
-    // A Win32 window. Messages are handled by WindowEvents. Any number can be open at once, made from one window
-    // class.
     class Window
     {
     public:
-        // width and height are the client area in pixels at a display scale of 100%, without the
-        // title bar and borders, so the window takes the same part of a monitor at any display scale. The window
-        // is centred on its monitor, and the client area shrinks, keeping its shape, if it doesn't fit there. Both
-        // must be above 0.
-        Window(const std::wstring& title, int width, int height);
+         Window(const std::wstring& title, int width, int height);
         ~Window();
 
-        // Copying would leave two objects with the same window, and both would destroy it.
-        Window(const Window&)            = delete;
+        Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
         void show() const;

@@ -47,7 +47,6 @@ protected:
         return value;
     }
 
-    // Takes the next 3 numbers from text.
     [[nodiscard]] core::vec3 take_vec3(std::string_view& text) const;
 
     [[noreturn]] void fail(std::string_view message) const;

@@ -2,6 +2,7 @@
 
 #include "files/binary_file.hpp"
 #include "files/png_file.hpp"
+
 #include "graphics/opengl/commands.hpp"
 
 constexpr auto QUAD_VERTICES = 6;

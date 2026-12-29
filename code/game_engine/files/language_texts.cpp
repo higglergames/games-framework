@@ -1,4 +1,5 @@
 #include "language_texts.hpp"
+#include "line_parser.hpp"
 
 #include "core/logger.hpp"
 #include "core/utf8.hpp"

@@ -14,7 +14,7 @@ namespace behaviour
 
     void CompositeNode::abort_from(const std::size_t first)
     {
-        for (std::size_t index = first; index < m_children.size(); ++index)
+        for (auto index = first; index < m_children.size(); ++index)
         {
             m_children[index]->abort();
         }

@@ -8,9 +8,6 @@ namespace platform
     class FileSystem
     {
     public:
-        // Only static functions: there is nothing to create.
-        FileSystem() = delete;
-
         // Whether there is a file or folder at the path. Throws if that can't be told, such as when the drive isn't
         // ready.
         [[nodiscard]] static bool exists(const std::filesystem::path& path);
@@ -24,5 +21,7 @@ namespace platform
 
         // Whether the file is there and can be read whole: no program has it open to write to it, as while saving it.
         [[nodiscard]] static bool is_settled(const std::filesystem::path& file);
+
+        FileSystem() = delete;
     };
 }

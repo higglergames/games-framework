@@ -28,7 +28,6 @@ namespace behaviour
         function m_action;
     };
 
-    // Runs for a time, then succeeds, such as standing guard for a moment between patrols.
     class Wait : public ActionNode
     {
     public:

@@ -26,7 +26,7 @@ Renderbuffer::Renderbuffer(const OpenGLFunctions& opengl, const settings& settin
     }
 
     // OpenGL counts a renderbuffer without multisampling as 0 samples.
-    const graphics::opengl::GLint samples = m_settings.samples > 1 ? m_settings.samples : 0;
+    const auto samples = m_settings.samples > 1 ? m_settings.samples : 0;
 
     opengl.named_renderbuffer_storage_multisample(id(), samples, std::to_underlying(m_settings.format), m_settings.width, m_settings.height);
 }

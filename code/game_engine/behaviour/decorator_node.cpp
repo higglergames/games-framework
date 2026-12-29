@@ -12,7 +12,7 @@ namespace behaviour
         return m_child.get();
     }
 
-    node_status DecoratorNode::tick_child(const tick_context& context)
+    node_status DecoratorNode::tick_child(const tick_context& context) const
     {
         return m_child ? m_child->tick(context) : node_status::failure;
     }

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "line_parser.hpp"
 #include "text_file.hpp"
 
 // The game's texts in the player's language, by name, from a UTF-8 file for each language: a text a line, its name, then

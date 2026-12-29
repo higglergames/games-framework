@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/vec2.hpp"
+
 #include "files/binary_file.hpp"
 #include "files/ttf_file.hpp"
 
@@ -141,7 +142,7 @@ private:
     float m_line_height { };
 
     float         m_interface_scale { };
-    std::uint64_t m_serial        { };
+    std::uint64_t m_serial          { };
 
     bool m_loaded_from_cache { };
 

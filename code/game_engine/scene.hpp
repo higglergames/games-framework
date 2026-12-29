@@ -10,7 +10,6 @@
 class Scene
 {
 public:
-    // Places each of the model's objects where the model file put it. The model must outlive the scene.
     void add(const Model& model);
 
     // A deque, so adding objects never moves the ones already there and pointers to them stay valid.
@@ -25,5 +24,5 @@ public:
     [[nodiscard]] math::aabb bounds() const;
 
 private:
-    std::deque<SceneObject> m_objects;
+    std::deque<SceneObject> _objects;
 };

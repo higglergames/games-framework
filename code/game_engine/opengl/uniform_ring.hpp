@@ -2,9 +2,10 @@
 
 #include "shader_bindings.hpp"
 
-#include "core/logger.hpp"
 #include "graphics/opengl/buffer.hpp"
 #include "graphics/opengl/context.hpp"
+
+#include "core/logger.hpp"
 
 // Two uniform blocks that change with every draw, such as an object's placement and its material. Each draw's pair
 // goes to a slot of its own in one buffer, which is then attached to the two binding points with

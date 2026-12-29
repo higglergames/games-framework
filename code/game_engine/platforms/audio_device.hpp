@@ -22,7 +22,7 @@ namespace platform
             std::chrono::duration<float> latency { 0.03f };
         };
 
-        static constexpr int CHANNELS = 2;
+        static constexpr auto CHANNELS = 2;
 
         // Opens the default output and starts asking for sound. Throws if there is no output at first or it can't
         // be opened.

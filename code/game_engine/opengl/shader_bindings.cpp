@@ -4,17 +4,17 @@ std::string ShaderBindings::glsl_definitions()
 {
     std::string definitions;
 
-    for (const binding& binding : BLOCKS)
+    for (const auto& binding : BLOCKS)
     {
         definitions += std::format("#define {} {}\n", binding.name, binding.index);
     }
 
-    for (const binding& binding : STORAGE)
+    for (const auto& binding : STORAGE)
     {
         definitions += std::format("#define {} {}\n", binding.name, binding.index);
     }
 
-    for (const binding& binding : UNITS)
+    for (const auto& binding : UNITS)
     {
         definitions += std::format("#define {} {}\n", binding.name, binding.index);
     }
