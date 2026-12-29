@@ -1,6 +1,7 @@
 #include "easing.hpp"
 
 #include "math/constants.hpp"
+#include "math/functions.hpp"
 
 namespace
 {
@@ -50,9 +51,9 @@ float Ease::apply(const Easing easing, const float t)
         case Easing::Linear:     return x;
         case Easing::Smoothstep: return x * x * (3.0f - 2.0f * x);
 
-        case Easing::SineIn:     return 1.0f - std::cos(x * math::pi / 2.0f);
-        case Easing::SineOut:    return std::sin(x * math::pi / 2.0f);
-        case Easing::SineInOut:  return (1.0f - std::cos(x * math::pi)) / 2.0f;
+        case Easing::SineIn:     return 1.0f - math::cos(x * math::pi / 2.0f);
+        case Easing::SineOut:    return math::sin(x * math::pi / 2.0f);
+        case Easing::SineInOut:  return (1.0f - math::cos(x * math::pi)) / 2.0f;
 
         case Easing::QuadIn:     return x * x;
         case Easing::QuadOut:    return 1.0f - (1.0f - x) * (1.0f - x);
@@ -87,7 +88,7 @@ float Ease::apply(const Easing easing, const float t)
                 return x;
             }
 
-            return std::pow(2.0f, -10.0f * x) * std::sin((x * 10.0f - 0.75f) * ELASTIC_FREQUENCY) + 1.0f;
+            return std::pow(2.0f, -10.0f * x) * math::sin((x * 10.0f - 0.75f) * ELASTIC_FREQUENCY) + 1.0f;
         }
         case Easing::BounceOut:
             return bounce_out(x);

@@ -1,5 +1,7 @@
 #include "sprite_particle_system.hpp"
 
+#include "math/functions.hpp"
+
 SpriteParticleSystem::SpriteParticleSystem(const SpriteAtlas& atlas, std::vector<const SpriteAtlas::sprite*> sprites, settings settings, const std::uint32_t seed)
     : m_atlas(atlas)
     , m_sprites(std::move(sprites))
@@ -74,7 +76,7 @@ void SpriteParticleSystem::land(particle& particle) const
     // edge at whatever angle it comes down, and keeps that angle.
     const float width       = static_cast<float>(particle.look.sprite->width) * particle.look.scale;
     const float height      = static_cast<float>(particle.look.sprite->height) * particle.look.scale;
-    const float half_height = (std::abs(width * std::sin(particle.angle)) + std::abs(height * std::cos(particle.angle))) * 0.5f;
+    const float half_height = (std::abs(width * math::sin(particle.angle)) + std::abs(height * math::cos(particle.angle))) * 0.5f;
     const float rest_y      = m_floor(particle.position.x) - half_height;
 
     if (particle.position.y >= rest_y)

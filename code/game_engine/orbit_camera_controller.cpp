@@ -2,6 +2,7 @@
 
 #include "math/constants.hpp"
 #include "math/directions.hpp"
+#include "math/functions.hpp"
 
 #include "mathematics/view_axes.hpp"
 
@@ -68,12 +69,12 @@ void OrbitCameraController::update(const platform::WindowInput& input, Camera& c
 
 core::vec3 OrbitCameraController::offset() const
 {
-    const auto horizontal = m_distance * std::cos(m_pitch);
+    const auto horizontal = m_distance * math::cos(m_pitch);
 
     return
     {
-        .x = horizontal * std::sin(m_yaw),
-        .y = m_distance * std::sin(m_pitch),
-        .z = horizontal * std::cos(m_yaw)
+        .x = horizontal * math::sin(m_yaw),
+        .y = m_distance * math::sin(m_pitch),
+        .z = horizontal * math::cos(m_yaw)
     };
 }

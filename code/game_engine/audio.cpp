@@ -2,6 +2,7 @@
 
 #include "core/logger.hpp"
 #include "math/constants.hpp"
+#include "math/functions.hpp"
 
 namespace
 {
@@ -536,7 +537,7 @@ std::pair<float, float> Audio::pan_volumes(const float volume, const float pan)
     // Each side is at most the volume, at its end, so panning never makes a sound louder than it was asked to be.
     const float angle = ((std::isnan(pan) ? 0.0f : std::clamp(pan, -1.0f, 1.0f)) + 1.0f) * math::pi / 4.0f;
 
-    return { volume * std::cos(angle), volume * std::sin(angle) };
+    return { volume * math::cos(angle), volume * math::sin(angle) };
 }
 
 float Audio::checked_volume(const float volume)

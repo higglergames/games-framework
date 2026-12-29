@@ -1,5 +1,7 @@
 #include "sprite_renderer.hpp"
 
+#include "math/functions.hpp"
+
 constexpr graphics::opengl::GLuint POSITION_LOCATION           = 0;
 constexpr graphics::opengl::GLuint TEXTURE_COORDINATE_LOCATION = 1;
 constexpr graphics::opengl::GLuint OPACITY_LOCATION            = 2;
@@ -65,8 +67,8 @@ void SpriteRenderer::add(const SpriteAtlas& atlas, const std::span<const sprite_
         };
 
         // With y going down the screen, this turns clockwise.
-        const float cosine = std::cos(placement.rotation);
-        const float sine   = std::sin(placement.rotation);
+        const float cosine = math::cos(placement.rotation);
+        const float sine   = math::sin(placement.rotation);
 
         std::array<core::vec2, ScreenQuads::VERTICES_PER_QUAD> positions { };
 

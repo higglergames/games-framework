@@ -1,9 +1,11 @@
 #include "interface_transform.hpp"
 
+#include "math/functions.hpp"
+
 interface_transform interface_transform::around(const core::vec2& point, const float scale, const float rotation, const float opacity)
 {
-    const float cosine = std::cos(rotation) * scale;
-    const float sine   = std::sin(rotation) * scale;
+    const float cosine = math::cos(rotation) * scale;
+    const float sine   = math::sin(rotation) * scale;
 
     // With y going down the screen, this turns clockwise.
     interface_transform result { .across = { cosine, sine }, .down = { -sine, cosine }, .opacity = opacity };

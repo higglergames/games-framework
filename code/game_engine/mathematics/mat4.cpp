@@ -2,6 +2,8 @@
 
 #include "view_axes.hpp"
 
+#include "math/functions.hpp"
+
 namespace
 {
     // Below this, inverse() treats a matrix as flattening space. Its axes then span less than a millionth of the
@@ -40,8 +42,8 @@ namespace math
 
     mat4 mat4::rotation_y(const float angle)
     {
-        const auto cosine = std::cos(angle);
-        const auto sine   = std::sin(angle);
+        const auto cosine = math::cos(angle);
+        const auto sine   = math::sin(angle);
 
         mat4 result;
 
@@ -55,8 +57,8 @@ namespace math
 
     mat4 mat4::rotation(const core::vec3& axis, const float angle)
     {
-        const float cosine = std::cos(angle);
-        const float sine   = std::sin(angle);
+        const float cosine = math::cos(angle);
+        const float sine   = math::sin(angle);
 
         // Rodrigues' formula: cosine * identity + (1 - cosine) * axis * axis^T + sine * the cross product
         // matrix of axis.
@@ -81,7 +83,7 @@ namespace math
 
     mat4 mat4::perspective(const float field_of_view, const float aspect_ratio, const float near_plane, const float far_plane)
     {
-        const auto focal_length = 1.0f / std::tan(field_of_view / 2.0f);
+        const auto focal_length = 1.0f / math::tan(field_of_view / 2.0f);
 
         mat4 result;
 

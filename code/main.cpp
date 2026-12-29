@@ -3,11 +3,9 @@
 
 int main(const int argc, char* argv[])
 {
-    // --showcase flies the camera along cinematics/showcase.txt, with only the scene on the screen, as a demo reel of the
-    // framework.
     const std::vector<std::string_view> arguments(argv + 1, argv + argc);
 
-    const bool showcase = std::ranges::contains(arguments, std::string_view { "--showcase" });
+    const auto showcase = std::ranges::contains(arguments, std::string_view { "--showcase" });
 
     const Application::settings settings
     {

@@ -233,7 +233,7 @@ float Gizmo::distance_to_ring(const math::ray& ray, const core::vec3& centre, co
     for (std::uint32_t segment = 1; segment <= RING_PICK_SEGMENTS; ++segment)
     {
         const float      angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(RING_PICK_SEGMENTS);
-        const core::vec3 point = centre + across * std::cos(angle) + along * std::sin(angle);
+        const core::vec3 point = centre + across * math::cos(angle) + along * math::sin(angle);
 
         closest  = std::min(closest, ray.distance_to_segment(previous, point));
         previous = point;

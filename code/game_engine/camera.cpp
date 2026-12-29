@@ -50,7 +50,7 @@ math::view_axes Camera::axes() const
 
 core::vec2 Camera::half_size_at_unit_depth() const
 {
-    const auto half_height = std::tan(math::radians(m_settings.field_of_view) / 2.0f);
+    const auto half_height = math::tan(math::radians(m_settings.field_of_view) / 2.0f);
 
     return { half_height * m_settings.aspect_ratio, half_height };
 }

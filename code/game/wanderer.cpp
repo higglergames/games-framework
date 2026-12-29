@@ -3,6 +3,7 @@
 #include "math/colors.hpp"
 #include "math/constants.hpp"
 #include "math/directions.hpp"
+#include "math/functions.hpp"
 
 namespace
 {
@@ -52,7 +53,7 @@ namespace
     // The direction heading faces on the ground, in radians around the y axis from +z.
     core::vec3 facing(const float heading)
     {
-        return { std::sin(heading), 0.0f, std::cos(heading) };
+        return { math::sin(heading), 0.0f, math::cos(heading) };
     }
 
     // The same direction as an angle between -pi and pi, so turning takes the short way round.
@@ -341,7 +342,7 @@ protected:
     {
         const float progress = std::min(static_cast<float>((context.time - m_started) / LOOK_AROUND_TIME), 1.0f);
 
-        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * std::sin(2.0f * math::pi * progress);
+        m_wanderer.m_heading = m_start_heading + LOOK_AROUND_ANGLE * math::sin(2.0f * math::pi * progress);
         m_wanderer.place(m_wanderer.feet());
 
         return progress >= 1.0f ? behaviour::node_status::success : behaviour::node_status::running;

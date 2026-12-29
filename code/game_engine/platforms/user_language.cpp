@@ -6,7 +6,7 @@ namespace platform
     {
         std::array<wchar_t, 9> code { };
 
-        const auto length = GetLocaleInfoW(MAKELCID(language, SORT_DEFAULT), LOCALE_SISO639LANGNAME, code.data(), code.size());
+        const auto length = GetLocaleInfoW(MAKELCID(language, SORT_DEFAULT), LOCALE_SISO639LANGNAME, code.data(), static_cast<int>(code.size()));
 
         if (length == 0)
         {

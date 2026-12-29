@@ -1,6 +1,7 @@
 #include "geometry.hpp"
 
 #include "math/constants.hpp"
+#include "math/functions.hpp"
 
 namespace
 {
@@ -137,8 +138,8 @@ Geometry Geometry::ring(const std::uint32_t segments, const std::uint32_t sides)
     for (std::uint32_t side = 0; side <= sides; ++side)
     {
         const float angle  = 2.0f * math::pi * static_cast<float>(side) / static_cast<float>(sides);
-        const float cosine = std::cos(angle);
-        const float sine   = std::sin(angle);
+        const float cosine = math::cos(angle);
+        const float sine   = math::sin(angle);
 
         profile.push_back({ .radius = 1.0f + TUBE_RADIUS * cosine, .height = -TUBE_RADIUS * sine, .normal_out = cosine, .normal_up = -sine });
     }
@@ -159,15 +160,15 @@ Geometry Geometry::sphere(const std::uint32_t segments, const std::uint32_t ring
     for (std::uint32_t ring = 0; ring <= rings; ++ring)
     {
         const float polar_angle = math::pi * static_cast<float>(ring) / static_cast<float>(rings);
-        const float y           = std::cos(polar_angle);
-        const float row_radius  = std::sin(polar_angle);
+        const float y           = math::cos(polar_angle);
+        const float row_radius  = math::sin(polar_angle);
 
         for (std::uint32_t segment = 0; segment <= segments; ++segment)
         {
             const float angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(segments);
 
             // On a sphere centred on the origin the normal points straight out from the centre.
-            const core::vec3 normal { row_radius * std::sin(angle), y, row_radius * std::cos(angle) };
+            const core::vec3 normal { row_radius * math::sin(angle), y, row_radius * math::cos(angle) };
 
             vertices.push_back({ .position = normal * 0.5f, .normal = normal });
         }
@@ -207,7 +208,7 @@ Geometry Geometry::lathe(const std::vector<profile_point>& profile, const std::u
         for (std::uint32_t segment = 0; segment <= segments; ++segment)
         {
             const float      angle = 2.0f * math::pi * static_cast<float>(segment) / static_cast<float>(segments);
-            const core::vec3 out { std::sin(angle), 0.0f, std::cos(angle) };
+            const core::vec3 out { math::sin(angle), 0.0f, math::cos(angle) };
 
             vertices.push_back(
             {

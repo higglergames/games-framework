@@ -1,6 +1,7 @@
 #include "shake.hpp"
 
 #include "math/constants.hpp"
+#include "math/functions.hpp"
 
 Shake::Shake(const settings& settings)
     : m_settings(settings)
@@ -31,7 +32,7 @@ float Shake::offset() const
 
     const auto left = 1.0f - m_elapsed / m_settings.duration;
 
-    return std::sin(m_elapsed.count() * m_settings.speed * 2.0f * math::pi) * m_settings.distance * left;
+    return math::sin(m_elapsed.count() * m_settings.speed * 2.0f * math::pi) * m_settings.distance * left;
 }
 
 bool Shake::finished() const

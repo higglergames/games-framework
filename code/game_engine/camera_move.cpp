@@ -1,6 +1,7 @@
 #include "camera_move.hpp"
 
 #include "math/constants.hpp"
+#include "math/functions.hpp"
 
 namespace
 {
@@ -69,12 +70,12 @@ camera_pose CameraMove::pose() const
     // By the same share each moment, so closing in looks as fast near the target as far away, and never gets to it.
     const float distance = m_from_orbit.distance * std::pow(m_to_orbit.distance / m_from_orbit.distance, amount);
 
-    const float      horizontal = distance * std::cos(pitch);
+    const float      horizontal = distance * math::cos(pitch);
     const core::vec3 target     = Blend::between(m_from.target, m_to.target, amount);
 
     return
     {
-        .position = target + core::vec3 { horizontal * std::sin(yaw), distance * std::sin(pitch), horizontal * std::cos(yaw) },
+        .position = target + core::vec3 { horizontal * math::sin(yaw), distance * math::sin(pitch), horizontal * math::cos(yaw) },
         .target   = target
     };
 }
