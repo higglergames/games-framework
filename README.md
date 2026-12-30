@@ -142,7 +142,9 @@ chooses, `SettingsFile::set_text` keeps their choice.
 | `graphics` | The OpenGL layer the engine draws through: its types, constants, functions and their loader, and the `Object`, `Buffer`, `VertexArray`, `Commands`, `Pipeline`, `Context`, `Sampler` and `Texture` classes |
 | `mathematics` | Basic maths types, such as `vec2` and `rgb`, and constants such as `math::pi` |
 | `utilities` | `utf8`, which turns UTF-8 text into characters or a path and back, `File`, which reads a whole file, and `Logger` |
-| `platforms`, `physics`, `resources` | Placeholders for later, not built yet |
+| `platforms` | The window's base class, and the part of it for Windows |
+| `physics`, `resources` | Placeholders for later, not built yet |
 
-The modules are header-only libraries, each with its own precompiled header for the standard library. The engine is
-moving its OpenGL code into the graphics module one part at a time, so some of it still lives in `code/game_engine`.
+The modules are header-only libraries, except `platforms`, which is a static library, each with its own precompiled
+header for the standard library. The engine is moving its OpenGL code into the graphics module one part at a time, so
+some of it still lives in `code/game_engine`.

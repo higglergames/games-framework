@@ -13,7 +13,7 @@ namespace platform
     public:
         struct settings
         {
-            std::wstring title;
+            std::string title;
 
             // The size of the client area at a display scale of 100%, without the title bar and borders: at a
             // scale of 150%, 1280 x 720 makes 1920 x 1080 of the monitor's pixels. It shrinks, keeping its shape,
@@ -42,7 +42,8 @@ namespace platform
 #endif
         };
 
-        explicit WindowManager(const settings& settings);
+         explicit WindowManager(const settings& settings);
+        ~WindowManager();
 
         // It owns a window and its context, which can't be copied.
         WindowManager(const WindowManager&)            = delete;
@@ -57,11 +58,15 @@ namespace platform
         [[nodiscard]] const WindowInput& input() const;
 
     private:
-        // Members are created in this order and destroyed in reverse: the context and events go before
-        // the input they write to and the window they are attached to.
-        Window        m_window;
-        WindowInput   m_input;
-        WindowEvents  m_events;
-        WindowContext m_context;
+        // Takes everything down in the order it needs: the context and the events first, as they use the window, which
+        // is closed last.
+        void destroy();
+
+        Window      m_window;
+        WindowInput m_input;
+
+        // Always there once the constructor is done. Optional so that destroy() can end them before the window.
+        std::optional<WindowEvents>  m_events;
+        std::optional<WindowContext> m_context;
     };
 }

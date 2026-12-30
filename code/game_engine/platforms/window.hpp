@@ -1,44 +1,47 @@
 #pragma once
 
+#include "platforms/windows/window.hpp"
+
 namespace platform
 {
-    // TODO extend from a base class that lives in the platforms module core folder
-    class Window
+    class Window final : public platforms::windows::Window
     {
     public:
-         Window(const std::wstring& title, int width, int height);
+         Window(std::string_view title, int width, int height);
         ~Window();
 
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
-        void show() const;
+        void  create() override;
+        void destroy() override;
 
         // Fullscreen fills the monitor the window is mostly on, without a title bar or borders (borderless
         // fullscreen), so switching is quick and other windows can still come in front. Leaving it puts the
         // window back where it was, at its size, maximized or not. The window gets a WM_SIZE with its new size.
         // If the monitor can't be found, it stays a window and says why: fullscreen() tells which it is.
-        void set_fullscreen(bool fullscreen);
+        void set_fullscreen(bool fullscreen) override;
 
         // While fullscreen, covers the monitor the window is mostly on again, such as after its resolution changed
         // or a monitor was unplugged. A window that isn't fullscreen is left as it is, since Windows keeps it on a
         // monitor itself.
         void fit_fullscreen_to_monitor() const;
 
-        [[nodiscard]] bool fullscreen() const;
+        [[nodiscard]] bool fullscreen() const override;
 
         [[nodiscard]] HWND handle() const;
 
     private:
-        // The whole of the monitor the window is mostly on, or nothing if Windows can't say which it is.
         [[nodiscard]] std::optional<RECT> monitor_area() const;
 
         static void make_process_dpi_aware();
 
-        void fit_to_monitor(int width, int height);
+        void fit_to_monitor() const;
+
+        int m_width  { };
+        int m_height { };
 
         HINSTANCE m_instance { };
-        HWND      m_handle   { };
 
         bool m_fullscreen { };
 

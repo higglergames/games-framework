@@ -94,8 +94,10 @@ namespace platform
         };
     }
 
-    Window::Window(const std::wstring& title, const int width, const int height)
-        : m_instance(GetModuleHandleW(nullptr))
+    Window::Window(const std::string_view title, const int width, const int height)
+        : m_width(width)
+        , m_height(height)
+        , m_instance(GetModuleHandleW(nullptr))
     {
         // Before anything is made, since a size of 0 or less would divide by 0 when fitting it to the monitor.
         if (width <= 0 || height <= 0)
@@ -103,38 +105,52 @@ namespace platform
             throw std::invalid_argument(std::format("A window needs a width and a height above 0, not {} x {}", width, height));
         }
 
-        make_process_dpi_aware();
-
-        WindowClass::ensure_registered(m_instance);
-
-        // The size comes after, once the window knows which monitor, and so which DPI, it is on.
-        m_handle = CreateWindowExW(0, WINDOW_CLASS_NAME, title.c_str(), WINDOW_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, m_instance, nullptr);
-
-        if (m_handle == nullptr)
-        {
-            throw std::runtime_error(std::format("Failed to create window (error {})", GetLastError()));
-        }
-
-        // The destructor doesn't run when the constructor throws, so the window is destroyed here.
-        try
-        {
-            fit_to_monitor(width, height);
-        }
-        catch (...)
-        {
-            DestroyWindow(m_handle);
-            throw;
-        }
+        create();
+        set_title(title);
     }
 
     Window::~Window()
     {
-        DestroyWindow(m_handle);
+        assert(_handle == nullptr);
     }
 
-    void Window::show() const
+    void Window::create()
     {
-        ShowWindow(m_handle, SW_SHOW);
+        assert(_handle == nullptr);
+
+        make_process_dpi_aware();
+
+        WindowClass::ensure_registered(m_instance);
+
+        _handle = CreateWindowExW(0, WINDOW_CLASS_NAME, L"", WINDOW_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, m_instance, nullptr);
+
+        if (_handle == nullptr)
+        {
+            throw std::runtime_error(std::format("Failed to create window (error {})", GetLastError()));
+        }
+
+        try
+        {
+            fit_to_monitor();
+        }
+        catch (...)
+        {
+            destroy();
+            throw;
+        }
+    }
+
+    void Window::destroy()
+    {
+        if (_handle == nullptr)
+        {
+            return;
+        }
+
+        DestroyWindow(_handle);
+
+        _handle     = nullptr;
+        m_fullscreen = false;
     }
 
     void Window::set_fullscreen(const bool fullscreen)
@@ -144,38 +160,38 @@ namespace platform
             return;
         }
 
-        const LONG_PTR style = GetWindowLongPtrW(m_handle, GWL_STYLE);
+        const LONG_PTR style = GetWindowLongPtrW(_handle, GWL_STYLE);
 
         if (fullscreen)
         {
             std::optional<RECT> area;
 
-            if (!GetWindowPlacement(m_handle, &m_windowed_placement) || !(area = monitor_area()))
+            if (!GetWindowPlacement(_handle, &m_windowed_placement) || !(area = monitor_area()))
             {
                 core::Logger::error("Couldn't find the monitor to go fullscreen on (error {})", GetLastError());
                 return;
             }
 
-            SetWindowLongPtrW(m_handle, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+            SetWindowLongPtrW(_handle, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
 
             // A maximized window is restored first, or it would stay maximized, and Windows fits maximized windows
             // to the work area whenever that changes, such as when the taskbar moves, which would leave a gap
             // beside it. The placement kept above still says maximized, so leaving fullscreen maximizes it again.
-            if (IsZoomed(m_handle))
+            if (IsZoomed(_handle))
             {
-                ShowWindow(m_handle, SW_SHOWNORMAL);
+                ShowWindow(_handle, SW_SHOWNORMAL);
             }
 
-            SetWindowPos(m_handle, HWND_TOP, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+            SetWindowPos(_handle, HWND_TOP, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
         }
         else
         {
-            SetWindowLongPtrW(m_handle, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+            SetWindowLongPtrW(_handle, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
 
             // Back as it was shown, maximized or not, or still hidden if it hasn't been shown yet.
-            WINDOWPLACEMENT placement = m_windowed_placement;
+            auto placement = m_windowed_placement;
 
-            if (!IsWindowVisible(m_handle))
+            if (!IsWindowVisible(_handle))
             {
                 placement.showCmd = SW_HIDE;
             }
@@ -184,8 +200,8 @@ namespace platform
                 placement.showCmd = SW_SHOWNORMAL;
             }
 
-            SetWindowPlacement(m_handle, &placement);
-            SetWindowPos(m_handle, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+            SetWindowPlacement(_handle, &placement);
+            SetWindowPos(_handle, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
         }
 
         m_fullscreen = fullscreen;
@@ -206,7 +222,7 @@ namespace platform
             return;
         }
 
-        SetWindowPos(m_handle, nullptr, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+        SetWindowPos(_handle, nullptr, area->left, area->top, area->right - area->left, area->bottom - area->top, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
     }
 
     bool Window::fullscreen() const
@@ -216,14 +232,14 @@ namespace platform
 
     HWND Window::handle() const
     {
-        return m_handle;
+        return _handle;
     }
 
     std::optional<RECT> Window::monitor_area() const
     {
         MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
 
-        if (!GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTONEAREST), &monitor))
+        if (!GetMonitorInfoW(MonitorFromWindow(_handle, MONITOR_DEFAULTTONEAREST), &monitor))
         {
             return std::nullopt;
         }
@@ -243,22 +259,22 @@ namespace platform
         }
     }
 
-    void Window::fit_to_monitor(const int width, const int height)
+    void Window::fit_to_monitor() const
     {
         MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
 
-        if (!GetMonitorInfoW(MonitorFromWindow(m_handle, MONITOR_DEFAULTTOPRIMARY), &monitor))
+        if (!GetMonitorInfoW(MonitorFromWindow(_handle, MONITOR_DEFAULTTOPRIMARY), &monitor))
         {
             throw std::runtime_error(std::format("Failed to find the window's monitor (error {})", GetLastError()));
         }
 
-        const UINT dpi = GetDpiForWindow(m_handle);
+        const UINT dpi = GetDpiForWindow(_handle);
 
         // From interface pixels to the monitor's.
         const double display_scale = static_cast<double>(dpi) / USER_DEFAULT_SCREEN_DPI;
 
-        const double client_width  = width * display_scale;
-        const double client_height = height * display_scale;
+        const double client_width  = m_width * display_scale;
+        const double client_height = m_height * display_scale;
 
         // The title bar and borders, at the monitor's DPI.
         RECT frame { };
@@ -279,7 +295,7 @@ namespace platform
         const int window_width  = static_cast<int>(client_width * scale) + frame_width;
         const int window_height = static_cast<int>(client_height * scale) + frame_height;
 
-        SetWindowPos(m_handle, nullptr,
+        SetWindowPos(_handle, nullptr,
                      work_area.left + (work_width - window_width) / 2, work_area.top + (work_height - window_height) / 2,
                      window_width, window_height, SWP_NOZORDER | SWP_NOACTIVATE);
     }

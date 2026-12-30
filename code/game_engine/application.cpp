@@ -99,7 +99,7 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     , m_window_manager
     {
         {
-            .title         = wide(settings.title.empty() ? settings.name : settings.title),
+            .title         = settings.title.empty() ? settings.name : settings.title,
             .width         = settings.width,
             .height        = settings.height,
             .design_width  = settings.design_width,

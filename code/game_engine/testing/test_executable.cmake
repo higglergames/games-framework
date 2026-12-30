@@ -15,7 +15,7 @@ function(add_test_executable name)
     # Built like the engine: its precompiled header, definitions, warnings and modules.
     target_precompile_headers(${name} PRIVATE ${engine_directory}/headers.hpp)
     target_compile_definitions(${name} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-    target_link_libraries(${name} PRIVATE graphics_module mathematics_module utilities_module)
+    target_link_libraries(${name} PRIVATE graphics_module platforms_module mathematics_module utilities_module)
 
     if(MSVC)
         target_compile_options(${name} PRIVATE /W4 /permissive- /utf-8)

@@ -12,4 +12,4 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE headers.hpp)
 # They change what the Windows headers declare.
 target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 ole32 shell32 avrt graphics_module mathematics_module utilities_module)
+target_link_libraries(${PROJECT_NAME} PRIVATE user32 gdi32 ole32 shell32 avrt graphics_module platforms_module mathematics_module utilities_module)
