@@ -37,9 +37,9 @@ namespace
 
 Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory, const std::filesystem::path& models_directory)
     : m_opengl(opengl)
-    , m_lit_program(opengl, shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag")
-    , m_shadow_program(opengl, shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag")
-    , m_instanced_program(opengl, shaders_directory / "blinn_phong_instanced.vert", shaders_directory / "blinn_phong.frag")
+    , m_lit_program(opengl)
+    , m_shadow_program(opengl)
+    , m_instanced_program(opengl)
     , m_house(models_directory / "house.obj")
     , m_wanderer_model(Wanderer::model())
     , m_scene(place(m_house, m_wanderer_model))
@@ -63,6 +63,35 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
 
     m_snow.set_position({ scene_bounds.centre().x, scene_bounds.maximum.y + 1.0f, scene_bounds.centre().z });
     m_snow.warm_up(SNOW_WARM_UP);
+
+    m_lit_program.create();
+    m_shadow_program.create();
+    m_instanced_program.create();
+
+    // The destructor doesn't run when the constructor throws.
+    try
+    {
+        m_lit_program.link(shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag");
+        m_shadow_program.link(shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag");
+        m_instanced_program.link(shaders_directory / "blinn_phong_instanced.vert", shaders_directory / "blinn_phong.frag");
+    }
+    catch (...)
+    {
+        destroy_programs();
+        throw;
+    }
+}
+
+Yard::~Yard()
+{
+    destroy_programs();
+}
+
+void Yard::destroy_programs()
+{
+    m_instanced_program.destroy();
+    m_shadow_program.destroy();
+    m_lit_program.destroy();
 }
 
 Scene& Yard::scene()
@@ -119,7 +148,6 @@ void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const
     graphics::opengl::Commands::clear(color_and_depth);
 
     m_lit_program.use();
-    m_shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
     renderer.draw_solid(m_scene);
 
     m_instanced_program.use();

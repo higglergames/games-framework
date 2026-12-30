@@ -8,8 +8,8 @@ layout(location = 1) in vec3 in_normal;
 
 #include "light.glsl"
 
-// The scene's depth seen from the light. Each read compares a depth with it: 1 if nothing is nearer to the
-// light there, 0 if something is.
+// The scene's depth seen from the light, only read when the light has shadows. Each read compares a depth with it:
+// 1 if nothing is nearer to the light there, 0 if something is.
 layout(binding = SHADOW_MAP_UNIT) uniform sampler2DShadow shadow_map;
 
 #include "material.glsl"
@@ -24,6 +24,11 @@ const float PI = 3.14159265;
 // How much of the light reaches the point, from 0 in full shadow to 1 fully lit.
 float light_reaching(vec3 normal)
 {
+    if (light.has_shadows == 0u)
+    {
+        return 1.0;
+    }
+
     vec3 position = in_position + normal * light.shadow_normal_offset;
 
     // An orthographic view has no perspective divide, so this is already from -1 to 1. Texture coordinates and

@@ -7,7 +7,6 @@
 
 namespace platform
 {
-    // Owns a window together with its input, events and OpenGL context.
     class WindowManager
     {
     public:
@@ -45,21 +44,18 @@ namespace platform
          explicit WindowManager(const settings& settings);
         ~WindowManager();
 
-        // It owns a window and its context, which can't be copied.
         WindowManager(const WindowManager&)            = delete;
         WindowManager& operator=(const WindowManager&) = delete;
 
-        [[nodiscard]] Window&        window();
-        [[nodiscard]] WindowInput&   input();
-        [[nodiscard]] WindowEvents&  events();
+        [[nodiscard]] Window&         window();
+        [[nodiscard]] WindowInput&     input();
+        [[nodiscard]] WindowEvents&   events();
         [[nodiscard]] WindowContext& context();
 
-        [[nodiscard]] const Window&      window() const;
+        [[nodiscard]] const Window&     window() const;
         [[nodiscard]] const WindowInput& input() const;
 
     private:
-        // Takes everything down in the order it needs: the context and the events first, as they use the window, which
-        // is closed last.
         void destroy();
 
         Window      m_window;

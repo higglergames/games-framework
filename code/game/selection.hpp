@@ -17,6 +17,11 @@ class Selection
 public:
     // Loads the outlines' shaders. The OpenGL functions must outlive it.
     Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory);
+    ~Selection();
+
+    // It owns its shader program.
+    Selection(const Selection&)            = delete;
+    Selection& operator=(const Selection&) = delete;
 
     // The gizmo's handles keep their size in pixels of a viewport this tall.
     void set_viewport_height(int height);

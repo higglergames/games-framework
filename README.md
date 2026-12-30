@@ -112,7 +112,8 @@ int main()
 
 The game's icon is `icon/icon.png`, of at least 256 x 256 pixels: the build puts it in the executable at every size Windows
 needs, and the window and the taskbar show it. Without one, as in the demo, they show Windows' default. Run
-`cmake --preset default` again after adding it.
+`cmake --preset default` again after adding it. `add_app_icon` in `code/CMakeLists.txt` takes a second picture for the
+sizes up to 32 pixels, where details blur: give it a plainer one, or the same one, as the demo does.
 
 ### An interface from a file
 
@@ -121,8 +122,9 @@ screens of controls. `InterfaceLayout` makes the controls, and the game finds th
 format is described at the top of `code/game_engine/files/interface_file.hpp`. The demo's own interface is still made
 in code.
 
-`ValuesFile` does the same for a game's own numbers, such as how long a piece takes to drop. In Debug builds, a
-`FileWatcher` can read either file again each time it is saved, so changes show while the game runs.
+`ValuesFile` does the same for a game's own numbers, such as how long a piece takes to drop, and can check them as it
+gives them: a number above 0, a share from 0 to 1, a time or a camera pose. In Debug builds, a `FileWatcher` can read
+either file again each time it is saved, so changes show while the game runs.
 
 ### Texts in other languages
 
@@ -132,8 +134,9 @@ where a language doesn't have it yet. An interface file names a text instead of 
 use, so the font file must have them. The files are described at the top of
 `code/game_engine/files/language_texts.hpp`.
 
-`platform::UserLanguage::code()` is the language Windows is in, such as `ro`, for the one a game starts in. Once the player
-chooses, `SettingsFile::set_text` keeps their choice.
+`Languages` handles the choice for a game, which gives it the folder with the files and the languages it has. It starts in
+the player's language, or else the one Windows is in, or else English. `next` changes to the next one and keeps it in the
+player's settings, and `reload` reads the files again when one is saved.
 
 ### Modules
 

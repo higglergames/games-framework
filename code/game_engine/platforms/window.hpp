@@ -7,13 +7,13 @@ namespace platform
     class Window final : public platforms::windows::Window
     {
     public:
-         Window(std::string_view title, int width, int height);
+         Window();
         ~Window();
 
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
-        void  create() override;
+        void  create(const core::window_settings& settings) override;
         void destroy() override;
 
         // Fullscreen fills the monitor the window is mostly on, without a title bar or borders (borderless
@@ -36,10 +36,7 @@ namespace platform
 
         static void make_process_dpi_aware();
 
-        void fit_to_monitor() const;
-
-        int m_width  { };
-        int m_height { };
+        void fit_to_monitor(int width, int height) const;
 
         HINSTANCE m_instance { };
 

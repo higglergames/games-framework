@@ -6,9 +6,9 @@ target_sources(${PROJECT_NAME} PRIVATE main.cpp)
 add_subdirectory(game)
 add_subdirectory(game_engine)
 
-# The game's own icon, if it has a picture for it.
+# The game's own icon, if it has a picture for it. The second picture is for the small sizes: the same one here.
 include(game_engine/icon/app_icon.cmake)
-add_app_icon(${PROJECT_NAME} ${PROJECT_SOURCE_DIR}/icon/icon.png)
+add_app_icon(${PROJECT_NAME} ${PROJECT_SOURCE_DIR}/icon/icon.png ${PROJECT_SOURCE_DIR}/icon/icon.png)
 
 # Debug is a console program, so its messages, such as the OpenGL version and failures to save the settings, show
 # in a console window next to the game. The other builds are Windows programs without one, for players, and show

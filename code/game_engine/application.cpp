@@ -109,12 +109,30 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     }
     , m_opengl(load_opengl())
     , m_debug_output(m_opengl)
-    , m_splash_program(m_opengl, folders.app() / "shaders" / "splash.vert", folders.app() / "shaders" / "splash.frag")
+    , m_splash_program(m_opengl)
     , m_overlay_pipeline(PipelineState::overlay_settings())
     , m_splash(folders.app() / "splash" / "logo.png", settings.splash)
     , m_debug_keys(folders.user() / "screenshots")
 {
     m_splash.set_viewport_size(m_window_manager.events().width(), m_window_manager.events().height());
+
+    m_splash_program.create();
+
+    // The destructor doesn't run when the constructor throws.
+    try
+    {
+        m_splash_program.link(folders.app() / "shaders" / "splash.vert", folders.app() / "shaders" / "splash.frag");
+    }
+    catch (...)
+    {
+        m_splash_program.destroy();
+        throw;
+    }
+}
+
+Application::~Application()
+{
+    m_splash_program.destroy();
 }
 
 const OpenGLFunctions& Application::opengl() const

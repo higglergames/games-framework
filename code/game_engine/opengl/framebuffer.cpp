@@ -63,16 +63,8 @@ namespace
 }
 
 Framebuffer::Framebuffer(const OpenGLFunctions& opengl)
-    : OpenGLObject(opengl)
+    : m_opengl(opengl)
 {
-    if (id() == 0)
-    {
-        throw std::runtime_error("Failed to create framebuffer");
-    }
-
-    // A new framebuffer draws into and reads from color attachment 0. Until a color is attached, it has none,
-    // as for a shadow map that only has depth.
-    update_draw_buffers();
 }
 
 void Framebuffer::attach_color(const graphics::opengl::GLuint index, const graphics::opengl::Texture& texture)
@@ -83,11 +75,11 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const graph
     }
 
     prepare_color(index, texture.width(), texture.height());
-    opengl().named_framebuffer_texture(id(), graphics::opengl::GL_COLOR_ATTACHMENT0 + index, texture.handle(), 0);
+    m_opengl.named_framebuffer_texture(_handle, graphics::opengl::GL_COLOR_ATTACHMENT0 + index, texture.handle(), 0);
     update_draw_buffers();
 }
 
-void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Renderbuffer& renderbuffer)
+void Framebuffer::attach_color(const graphics::opengl::GLuint index, const graphics::opengl::Renderbuffer& renderbuffer)
 {
     if (kind_of(renderbuffer.format()) != attachment_kind::color)
     {
@@ -95,7 +87,8 @@ void Framebuffer::attach_color(const graphics::opengl::GLuint index, const Rende
     }
 
     prepare_color(index, renderbuffer.width(), renderbuffer.height());
-    opengl().named_framebuffer_renderbuffer(id(), graphics::opengl::GL_COLOR_ATTACHMENT0 + index, graphics::opengl::GL_RENDERBUFFER, renderbuffer.id());
+
+    m_opengl.named_framebuffer_renderbuffer(_handle, graphics::opengl::GL_COLOR_ATTACHMENT0 + index, graphics::opengl::GL_RENDERBUFFER, renderbuffer.handle());
     update_draw_buffers();
 }
 
@@ -104,20 +97,21 @@ void Framebuffer::attach_depth(const graphics::opengl::Texture& texture)
     const graphics::opengl::GLenum attachment = depth_attachment(kind_of(texture.format()));
 
     prepare_size(texture.width(), texture.height());
-    opengl().named_framebuffer_texture(id(), attachment, texture.handle(), 0);
+    m_opengl.named_framebuffer_texture(_handle, attachment, texture.handle(), 0);
 }
 
-void Framebuffer::attach_depth(const Renderbuffer& renderbuffer)
+void Framebuffer::attach_depth(const graphics::opengl::Renderbuffer& renderbuffer)
 {
-    const graphics::opengl::GLenum attachment = depth_attachment(kind_of(renderbuffer.format()));
+    const auto attachment = depth_attachment(kind_of(renderbuffer.format()));
 
     prepare_size(renderbuffer.width(), renderbuffer.height());
-    opengl().named_framebuffer_renderbuffer(id(), attachment, graphics::opengl::GL_RENDERBUFFER, renderbuffer.id());
+
+    m_opengl.named_framebuffer_renderbuffer(_handle, attachment, graphics::opengl::GL_RENDERBUFFER, renderbuffer.handle());
 }
 
 void Framebuffer::check_complete() const
 {
-    const graphics::opengl::GLenum status = opengl().check_named_framebuffer_status(id(), graphics::opengl::GL_FRAMEBUFFER);
+    const auto status = m_opengl.check_named_framebuffer_status(_handle, graphics::opengl::GL_FRAMEBUFFER);
 
     if (status != graphics::opengl::GL_FRAMEBUFFER_COMPLETE)
     {
@@ -127,7 +121,7 @@ void Framebuffer::check_complete() const
 
 void Framebuffer::bind() const
 {
-    opengl().bind_framebuffer(graphics::opengl::GL_FRAMEBUFFER, id());
+    m_opengl.bind_framebuffer(graphics::opengl::GL_FRAMEBUFFER, _handle);
 
     graphics::opengl::Commands::viewport(0, 0, m_width, m_height);
 }
@@ -167,7 +161,7 @@ Image Framebuffer::read_window(const OpenGLFunctions& opengl, const graphics::op
 
 void Framebuffer::blit_to(const Framebuffer& target) const
 {
-    blit(target.id(), target.width(), target.height());
+    blit(target._handle, target.width(), target.height());
 }
 
 void Framebuffer::blit_to_window(const graphics::opengl::GLint width, const graphics::opengl::GLint height) const
@@ -185,17 +179,22 @@ graphics::opengl::GLint Framebuffer::height() const
     return m_height;
 }
 
-graphics::opengl::GLuint Framebuffer::create(const OpenGLFunctions& opengl)
+void Framebuffer::create_handle() noexcept
 {
-    graphics::opengl::GLuint id = 0;
-    opengl.create_framebuffers(1, &id);
+    graphics::opengl::glCreateFramebuffers(1, &_handle);
 
-    return id;
+    m_color_attached = { };
+    m_width          = 0;
+    m_height         = 0;
+
+    // A new framebuffer draws into and reads from color attachment 0. Until a color is attached, it has none,
+    // as for a shadow map that only has depth.
+    update_draw_buffers();
 }
 
-void Framebuffer::destroy(const OpenGLFunctions& opengl, const graphics::opengl::GLuint id)
+void Framebuffer::destroy_handle() const noexcept
 {
-    opengl.delete_framebuffers(1, &id);
+    graphics::opengl::glDeleteFramebuffers(1, &_handle);
 }
 
 void Framebuffer::prepare_color(const graphics::opengl::GLuint index, const graphics::opengl::GLint width, const graphics::opengl::GLint height)
@@ -206,6 +205,7 @@ void Framebuffer::prepare_color(const graphics::opengl::GLuint index, const grap
     }
 
     prepare_size(width, height);
+
     m_color_attached[index] = true;
 }
 
@@ -221,7 +221,7 @@ void Framebuffer::prepare_size(const graphics::opengl::GLint width, const graphi
     m_height = height;
 }
 
-void Framebuffer::update_draw_buffers()
+void Framebuffer::update_draw_buffers() const
 {
     // Output n of the fragment shader goes to draw buffer n, so the list runs up to the highest attachment,
     // with GL_NONE for the gaps.
@@ -245,15 +245,15 @@ void Framebuffer::update_draw_buffers()
     }
 
     // Without color, the one draw buffer is GL_NONE.
-    opengl().named_framebuffer_draw_buffers(id(), std::max(count, graphics::opengl::GLint { 1 }), draw_buffers.data());
-    opengl().named_framebuffer_read_buffer(id(), read_buffer);
+    m_opengl.named_framebuffer_draw_buffers(_handle, std::max(count, graphics::opengl::GLint { 1 }), draw_buffers.data());
+    m_opengl.named_framebuffer_read_buffer(_handle, read_buffer);
 }
 
 void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::opengl::GLint target_width, const graphics::opengl::GLint target_height) const
 {
     const bool same_size = target_width == m_width && target_height == m_height;
 
-    const graphics::opengl::GLint samples        = samples_of(id());
+    const graphics::opengl::GLint samples        = samples_of(_handle);
     const graphics::opengl::GLint target_samples = samples_of(target);
 
     // OpenGL would only report these as GL_INVALID_OPERATION and copy nothing.
@@ -275,14 +275,14 @@ void Framebuffer::blit(const graphics::opengl::GLuint target, const graphics::op
     // It only changes how sRGB images are read and written.
     graphics::opengl::Pipeline::enable(graphics::opengl::pipeline_option::framebuffer_srgb);
 
-    opengl().blit_named_framebuffer(id(), target, 0, 0, m_width, m_height, 0, 0, target_width, target_height,
+    m_opengl.blit_named_framebuffer(_handle, target, 0, 0, m_width, m_height, 0, 0, target_width, target_height,
                                     std::to_underlying(graphics::opengl::command_clear_buffer::color), std::to_underlying(filter));
 }
 
 graphics::opengl::GLint Framebuffer::samples_of(const graphics::opengl::GLuint framebuffer) const
 {
     graphics::opengl::GLint samples = 0;
-    opengl().get_named_framebuffer_parameter_iv(framebuffer, graphics::opengl::GL_SAMPLES, &samples);
+    m_opengl.get_named_framebuffer_parameter_iv(framebuffer, graphics::opengl::GL_SAMPLES, &samples);
 
     return samples;
 }

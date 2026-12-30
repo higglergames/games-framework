@@ -1,22 +1,36 @@
 #pragma once
 
 #include "opengl_functions.hpp"
-#include "opengl_object.hpp"
 #include "shader_stage.hpp"
 
-class ShaderProgram : public OpenGLObject<ShaderProgram>
+#include "graphics/opengl/shader_program_functions.hpp"
+
+class ShaderProgram final : public graphics::opengl::Object
 {
 public:
-    ShaderProgram(const OpenGLFunctions& opengl, const ShaderStage& vertex_stage, const ShaderStage& fragment_stage);
+    // The OpenGL functions must outlive it.
+    explicit ShaderProgram(const OpenGLFunctions& opengl);
 
-    // Compiles the two stages from their files, which are deleted again once the program is linked.
-    ShaderProgram(const OpenGLFunctions& opengl, const std::filesystem::path& vertex_path, const std::filesystem::path& fragment_path);
+    // Links the two shaders, which must be compiled, after create(). They can be destroyed after. Throws if they don't fit
+    // together.
+    void link(const ShaderStage<graphics::opengl::shader_stage_type::vertex>& vertex_shader, const ShaderStage<graphics::opengl::shader_stage_type::fragment>& fragment_shader) const;
+
+    // Compiles the two shaders from their files and links them, after create(). Throws if a file can't be read, or a
+    // shader has a mistake. The program must still be destroyed then.
+    void link(const std::filesystem::path& vertex_path, const std::filesystem::path& fragment_path) const;
 
     void use() const;
 
 private:
-    friend class OpenGLObject<ShaderProgram>;
+    void create_handle() noexcept override
+    {
+        _handle = graphics::opengl::glCreateProgram();
+    }
 
-    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
+    void destroy_handle() const noexcept override
+    {
+        graphics::opengl::glDeleteProgram(_handle);
+    }
+
+    const OpenGLFunctions& m_opengl;
 };

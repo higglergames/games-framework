@@ -20,6 +20,7 @@ public:
     // Loads the scene's shaders and the house from their folders. The OpenGL functions must outlive it. Throws if
     // a file can't be read, or the house has no House_Walls object, which the snow lands on.
     Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory, const std::filesystem::path& models_directory);
+    ~Yard();
 
     // The wanderer and the scene's objects refer to its models, so it stays where it is made.
     Yard(const Yard&)            = delete;
@@ -36,6 +37,8 @@ public:
     void draw(Renderer& renderer, const Camera& camera, int width, int height);
 
 private:
+    void destroy_programs();
+
     // The house's objects, each placed where the model file put it, which stands the house on the origin with its
     // door facing +z, and the wanderer.
     [[nodiscard]] static Scene place(const Model& house, const Model& wanderer);

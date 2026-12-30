@@ -88,25 +88,14 @@ namespace platform
         private:
             HINSTANCE m_instance { };
 
-            // In the taskbar and Alt+Tab, and in the window's title.
             AppIcon m_icon;
             AppIcon m_small_icon;
         };
     }
 
-    Window::Window(const std::string_view title, const int width, const int height)
-        : m_width(width)
-        , m_height(height)
-        , m_instance(GetModuleHandleW(nullptr))
+    Window::Window()
+        : m_instance(GetModuleHandleW(nullptr))
     {
-        // Before anything is made, since a size of 0 or less would divide by 0 when fitting it to the monitor.
-        if (width <= 0 || height <= 0)
-        {
-            throw std::invalid_argument(std::format("A window needs a width and a height above 0, not {} x {}", width, height));
-        }
-
-        create();
-        set_title(title);
     }
 
     Window::~Window()
@@ -114,9 +103,14 @@ namespace platform
         assert(_handle == nullptr);
     }
 
-    void Window::create()
+    void Window::create(const core::window_settings& settings)
     {
         assert(_handle == nullptr);
+
+        if (settings.width <= 0 || settings.height <= 0)
+        {
+            throw std::invalid_argument(std::format("A window needs a width and a height above 0, not {} x {}", settings.width, settings.height));
+        }
 
         make_process_dpi_aware();
 
@@ -131,13 +125,15 @@ namespace platform
 
         try
         {
-            fit_to_monitor();
+            fit_to_monitor(settings.width, settings.height);
         }
         catch (...)
         {
             destroy();
             throw;
         }
+
+        set_title(settings.title);
     }
 
     void Window::destroy()
@@ -259,7 +255,7 @@ namespace platform
         }
     }
 
-    void Window::fit_to_monitor() const
+    void Window::fit_to_monitor(const int width, const int height) const
     {
         MONITORINFO monitor { .cbSize = sizeof(MONITORINFO) };
 
@@ -268,13 +264,12 @@ namespace platform
             throw std::runtime_error(std::format("Failed to find the window's monitor (error {})", GetLastError()));
         }
 
-        const UINT dpi = GetDpiForWindow(_handle);
+        const auto dpi = GetDpiForWindow(_handle);
 
-        // From interface pixels to the monitor's.
-        const double display_scale = static_cast<double>(dpi) / USER_DEFAULT_SCREEN_DPI;
+        const auto display_scale = static_cast<double>(dpi) / USER_DEFAULT_SCREEN_DPI;
 
-        const double client_width  = m_width * display_scale;
-        const double client_height = m_height * display_scale;
+        const auto client_width  = width  * display_scale;
+        const auto client_height = height * display_scale;
 
         // The title bar and borders, at the monitor's DPI.
         RECT frame { };

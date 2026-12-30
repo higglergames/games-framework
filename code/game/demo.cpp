@@ -7,8 +7,8 @@ Demo::Demo(Application& application, const bool showcase)
     : m_application(application)
     , m_yard(application.opengl(), application.app_directory() / "shaders", application.app_directory() / "models")
     , m_selection(application.opengl(), application.app_directory() / "shaders")
-    , m_text_program(application.opengl(), application.app_directory() / "shaders" / "text.vert", application.app_directory() / "shaders" / "text.frag")
-    , m_sprite_program(application.opengl(), application.app_directory() / "shaders" / "sprite.vert", application.app_directory() / "shaders" / "sprite.frag")
+    , m_text_program(application.opengl())
+    , m_sprite_program(application.opengl())
     , m_overlay_pipeline(PipelineState::overlay_settings())
     , m_font(application.app_directory(), application.user_directory() / "cache", application.interface_scale())
     , m_sprite_atlas(application.app_directory() / "sprites", application.user_directory() / "cache" / "sprites.png", { })
@@ -68,7 +68,24 @@ Demo::Demo(Application& application, const bool showcase)
     }
     , m_camera_controller(m_camera, { })
 {
-    core::Logger::info("Loaded shaders from {}", core::utf8::to_string(application.app_directory() / "shaders"));
+    const std::filesystem::path shaders_directory = application.app_directory() / "shaders";
+
+    m_text_program.create();
+    m_sprite_program.create();
+
+    // The destructor doesn't run when the constructor throws.
+    try
+    {
+        m_text_program.link(shaders_directory / "text.vert", shaders_directory / "text.frag");
+        m_sprite_program.link(shaders_directory / "sprite.vert", shaders_directory / "sprite.frag");
+    }
+    catch (...)
+    {
+        destroy_programs();
+        throw;
+    }
+
+    core::Logger::info("Loaded shaders from {}", core::utf8::to_string(shaders_directory));
 
     if (m_sprite_atlas.loaded_from_cache())
     {
@@ -86,6 +103,17 @@ Demo::Demo(Application& application, const bool showcase)
 
         core::Logger::info("Playing the music {}", core::utf8::to_string(m_music->path()));
     }
+}
+
+Demo::~Demo()
+{
+    destroy_programs();
+}
+
+void Demo::destroy_programs()
+{
+    m_sprite_program.destroy();
+    m_text_program.destroy();
 }
 
 void Demo::resize(const int width, const int height, const float interface_scale)

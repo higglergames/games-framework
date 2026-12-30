@@ -6,6 +6,18 @@ Renderer::Renderer()
     , m_draw_blocks(ShaderBindings::MODEL_BLOCK, ShaderBindings::MATERIAL_BLOCK)
     , m_instances(ShaderBindings::INSTANCE_STORAGE)
 {
+    m_no_shadows.create();
+    m_no_shadows.allocate(1, 1, graphics::opengl::texture_format::depth32f, graphics::opengl::pixel_format::none, 1);
+
+    m_no_shadows_sampler.create();
+    m_no_shadows_sampler.filter(graphics::opengl::sampler_filter::nearest, graphics::opengl::sampler_filter::nearest);
+    m_no_shadows_sampler.depth(graphics::opengl::sampler_compare::less_equal);
+}
+
+Renderer::~Renderer()
+{
+    m_no_shadows_sampler.destroy();
+    m_no_shadows.destroy();
 }
 
 void Renderer::begin_frame()
@@ -21,16 +33,24 @@ void Renderer::set_camera(const Camera& camera)
 
 void Renderer::set_light(const directional_light& light, const ShadowMap& shadow_map)
 {
-    m_light_buffer.set(
-    {
-        .view_projection      = shadow_map.view_projection(),
-        .direction            = light.direction,
-        .intensity            = light.intensity,
-        .color                = light.color,
-        .ambient              = light.ambient,
-        .shadow_normal_offset = shadow_map.texel_size() * 1.5f,
-        .shadow_bias          = shadow_map.depth_bias()
-    });
+    light_block block = block_of(light);
+
+    block.view_projection      = shadow_map.view_projection();
+    block.shadow_normal_offset = shadow_map.texel_size() * 1.5f;
+    block.shadow_bias          = shadow_map.depth_bias();
+    block.has_shadows          = 1;
+
+    m_light_buffer.set(block);
+
+    shadow_map.bind(ShaderBindings::SHADOW_MAP_UNIT);
+}
+
+void Renderer::set_light(const directional_light& light)
+{
+    m_light_buffer.set(block_of(light));
+
+    m_no_shadows.bind(ShaderBindings::SHADOW_MAP_UNIT);
+    m_no_shadows_sampler.bind(ShaderBindings::SHADOW_MAP_UNIT);
 }
 
 void Renderer::draw(const Mesh& mesh, const material& material, const math::mat4& model)
@@ -136,6 +156,11 @@ void Renderer::draw_parts(const draw_pass pass, const std::deque<Model::part>& p
             draw(part.mesh, surface, block);
         }
     }
+}
+
+Renderer::light_block Renderer::block_of(const directional_light& light)
+{
+    return { .direction = light.direction, .intensity = light.intensity, .color = light.color, .ambient = light.ambient };
 }
 
 Renderer::material_block Renderer::block_of(const material& material)

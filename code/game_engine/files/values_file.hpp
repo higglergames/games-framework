@@ -1,6 +1,8 @@
 #pragma once
 
+#include "camera_pose.hpp"
 #include "text_file.hpp"
+
 #include "core/vec2.hpp"
 #include "core/vec3.hpp"
 
@@ -27,8 +29,22 @@ public:
     [[nodiscard]] core::vec2 vec2(std::string_view name) const;
     [[nodiscard]] core::vec3 vec3(std::string_view name) const;
 
+    // A number that must be above 0, such as a speed. Throws as number() does, and if it isn't.
+    [[nodiscard]] float positive(std::string_view name) const;
+
+    // A number that must be from 0 to 1, both included, such as an opacity. Throws as number() does, and if it isn't.
+    [[nodiscard]] float share(std::string_view name) const;
+
+    // A time in seconds, which must be above 0. Throws as positive() does.
+    [[nodiscard]] std::chrono::duration<float> time(std::string_view name) const;
+
+    // Where a camera is and what it looks at, from the 2 values with these names. Throws as vec3() does, and if both
+    // are the same place, as the camera would have nowhere to look.
+    [[nodiscard]] camera_pose pose(std::string_view position, std::string_view target) const;
+
     // Takes the values from the file, such as when it was saved again. Throws, keeping the old ones, if it has a
-    // mistake, or a value the game has asked for is gone or has another count of numbers.
+    // mistake, or a value the game has asked for is gone, has another count of numbers or no longer passes the checks of
+    // the functions it was asked for with.
     void reload(const TextFile& file);
 
 private:
@@ -38,6 +54,13 @@ private:
 
         // Whether the game has asked for it.
         mutable bool asked { };
+
+        // Whether it has asked for it with positive() or time(), and with share().
+        mutable bool asked_positive { };
+        mutable bool asked_share    { };
+
+        // The targets it has asked for in a pose() with this as the position.
+        mutable std::vector<std::string> pose_targets;
     };
 
     using values = std::map<std::string, value, std::less<>>;
@@ -46,6 +69,9 @@ private:
 
     // The value's numbers, which there must be count of.
     [[nodiscard]] const std::vector<float>& numbers_of(std::string_view name, std::size_t count) const;
+
+    // Throws unless the values pass every check the old ones were asked for with.
+    void check_as(const values& old_values) const;
 
     std::filesystem::path m_path;
     values                m_values;

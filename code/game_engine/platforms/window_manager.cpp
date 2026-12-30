@@ -3,8 +3,9 @@
 namespace platform
 {
     WindowManager::WindowManager(const settings& settings)
-        : m_window(settings.title, settings.width, settings.height)
     {
+        m_window.create({ .title = settings.title, .width = settings.width, .height = settings.height });
+
         // The destructor doesn't run when the constructor throws, so what was made is taken down here.
         try
         {

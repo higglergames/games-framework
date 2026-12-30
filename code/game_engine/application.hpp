@@ -61,6 +61,8 @@ public:
     // message box and logs.
     [[nodiscard]] static int run(const settings& settings, const game_maker& make_game);
 
+    ~Application();
+
     // It owns the window and everything drawn into it.
     Application(const Application&)            = delete;
     Application& operator=(const Application&) = delete;

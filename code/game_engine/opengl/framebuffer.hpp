@@ -2,33 +2,26 @@
 
 #include "image.hpp"
 #include "opengl_functions.hpp"
-#include "opengl_object.hpp"
-#include "renderbuffer.hpp"
 
+#include "graphics/opengl/framebuffer_functions.hpp"
+#include "graphics/opengl/object.hpp"
+#include "graphics/opengl/renderbuffer.hpp"
 #include "graphics/opengl/texture.hpp"
 
-// Somewhere to draw other than the window: textures that shaders can read afterwards (for post-processing or
-// shadow maps), or renderbuffers that are only copied on. Attach the images, check that it is complete, then
-// bind it to draw into it. Every attachment needs the same size, and the same number of samples.
-//
-// It doesn't own its attachments, which must outlive it.
-class Framebuffer : public OpenGLObject<Framebuffer>
+class Framebuffer final : public graphics::opengl::Object
 {
 public:
-    // OpenGL guarantees at least this many color attachments.
     static constexpr graphics::opengl::GLuint MAX_COLOR_ATTACHMENTS = 8;
 
     explicit Framebuffer(const OpenGLFunctions& opengl);
 
-    // Sends the fragment shader's output at layout(location = index) into this image. Throws for a depth format,
-    // or for an image of a different size than those already attached.
     void attach_color(graphics::opengl::GLuint index, const graphics::opengl::Texture& texture);
-    void attach_color(graphics::opengl::GLuint index, const Renderbuffer& renderbuffer);
+    void attach_color(graphics::opengl::GLuint index, const graphics::opengl::Renderbuffer& renderbuffer);
 
     // Uses this image as the depth buffer, and also as the stencil buffer for depth24_stencil8.
     // Throws for a color format, or for an image of a different size than those already attached.
     void attach_depth(const graphics::opengl::Texture& texture);
-    void attach_depth(const Renderbuffer& renderbuffer);
+    void attach_depth(const graphics::opengl::Renderbuffer& renderbuffer);
 
     // Throws, naming the problem, unless the framebuffer can be drawn into. Call it once everything is attached.
     void check_complete() const;
@@ -62,17 +55,15 @@ public:
     [[nodiscard]] graphics::opengl::GLint height() const;
 
 private:
-    friend class OpenGLObject<Framebuffer>;
-
-    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl);
-    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
+    void create_handle() noexcept override;
+    void destroy_handle() const noexcept override;
 
     // Checks the index and the size of the image, and remembers the size and that the index is used.
     void prepare_color(graphics::opengl::GLuint index, graphics::opengl::GLint width, graphics::opengl::GLint height);
     void prepare_size(graphics::opengl::GLint width, graphics::opengl::GLint height);
 
     // Points the fragment shader's outputs at the attached colors, and the blit source at the lowest one.
-    void update_draw_buffers();
+    void update_draw_buffers() const;
 
     void blit(graphics::opengl::GLuint target, graphics::opengl::GLint target_width, graphics::opengl::GLint target_height) const;
 
@@ -83,4 +74,6 @@ private:
 
     graphics::opengl::GLint m_width  { };
     graphics::opengl::GLint m_height { };
+
+    const OpenGLFunctions& m_opengl;
 };

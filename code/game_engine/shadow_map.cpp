@@ -17,12 +17,14 @@ ShadowMap::ShadowMap(const OpenGLFunctions& opengl, const settings& settings)
     m_sampler.wrap(graphics::opengl::sampler_wrap::clamp_to_edge);
     m_sampler.depth(graphics::opengl::sampler_compare::less_equal);
 
+    m_framebuffer.create();
     m_framebuffer.attach_depth(m_depth);
     m_framebuffer.check_complete();
 }
 
 ShadowMap::~ShadowMap()
 {
+    m_framebuffer.destroy();
     m_sampler.destroy();
     m_depth.destroy();
 }

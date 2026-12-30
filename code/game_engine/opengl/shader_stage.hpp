@@ -1,37 +1,55 @@
 #pragma once
 
 #include "opengl_functions.hpp"
-#include "opengl_object.hpp"
-#include "files/text_file.hpp"
 
+#include "graphics/opengl/object.hpp"
 #include "graphics/opengl/shader_stage_enums.hpp"
+#include "graphics/opengl/shader_stage_functions.hpp"
 
-// A compiled shader stage. Throws with the compiler's log if the source does not compile. The binding points and
-// texture units of ShaderBindings are defined after the source's #version line, for its layout(binding = ...).
-//
-// A line #include "file" is replaced with that file, from the shader's folder, such as the uniform blocks several
-// shaders share. The shader says so with #extension GL_GOOGLE_include_directive : require, which is left out here,
-// since drivers don't know it: the same source then compiles to SPIR-V with glslangValidator, which reads the
-// lines itself. An included file can't include another.
-class ShaderStage : public OpenGLObject<ShaderStage>
+template <graphics::opengl::shader_stage_type T>
+class ShaderStage final : public graphics::opengl::Object
 {
 public:
-    ShaderStage(const OpenGLFunctions& opengl, graphics::opengl::shader_stage_type type, const TextFile& source);
+    explicit ShaderStage(const OpenGLFunctions& opengl)
+        : m_opengl(opengl)
+    {
+    }
+
+    void compile(const std::string_view source) const
+    {
+        assert(_handle != 0);
+
+        const graphics::opengl::GLchar* const text   = source.data();
+        const auto                            length = static_cast<graphics::opengl::GLint>(source.size());
+
+        m_opengl.shader_source(_handle, 1, &text, &length);
+        m_opengl.compile_shader(_handle);
+
+        graphics::opengl::GLint compiled = graphics::opengl::GL_FALSE;
+        m_opengl.get_shader_iv(_handle, graphics::opengl::GL_COMPILE_STATUS, &compiled);
+
+        if (compiled == graphics::opengl::GL_FALSE)
+        {
+            graphics::opengl::GLint log_length = 0;
+            m_opengl.get_shader_iv(_handle, graphics::opengl::GL_INFO_LOG_LENGTH, &log_length);
+
+            std::string log(static_cast<std::size_t>(log_length), '\0');
+            m_opengl.get_shader_info_log(_handle, log_length, nullptr, log.data());
+
+            throw std::runtime_error(log.c_str());
+        }
+    }
 
 private:
-    friend class OpenGLObject<ShaderStage>;
-
-    // The source as the driver gets it, and the files it included, in order. The compiler's log numbers the
-    // shader's lines as source 0 and each included file's as 1, 2 and so on.
-    struct assembled
+    void create_handle() noexcept override
     {
-        std::string              text;
-        std::vector<std::string> included;
-    };
+        _handle = graphics::opengl::glCreateShader(std::to_underlying(T));
+    }
 
-    // Throws if there is no #version line, or an #include can't be read.
-    [[nodiscard]] static assembled assemble(const TextFile& source);
+    void destroy_handle() const noexcept override
+    {
+        graphics::opengl::glDeleteShader(_handle);
+    }
 
-    [[nodiscard]] static graphics::opengl::GLuint create(const OpenGLFunctions& opengl, graphics::opengl::shader_stage_type type);
-    static void                 destroy(const OpenGLFunctions& opengl, graphics::opengl::GLuint id);
+    const OpenGLFunctions& m_opengl;
 };

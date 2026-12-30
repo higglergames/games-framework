@@ -11,6 +11,8 @@
 #include "core/rgb.hpp"
 #include "core/vec3.hpp"
 #include "graphics/opengl/commands.hpp"
+#include "graphics/opengl/sampler.hpp"
+#include "graphics/opengl/texture.hpp"
 #include "mathematics/mat4.hpp"
 #include "opengl/storage_ring.hpp"
 #include "opengl/uniform_buffer.hpp"
@@ -41,7 +43,8 @@ public:
         float unused[3] { };
     };
 
-    Renderer();
+     Renderer();
+    ~Renderer();
 
     // It owns its uniform buffers, which can't be copied.
     Renderer(const Renderer&)            = delete;
@@ -54,8 +57,13 @@ public:
     // Uploads the camera's matrices and position, used by every draw until the camera is set again.
     void set_camera(const Camera& camera);
 
-    // Uploads the light and the shadow map's view of it, used by every draw until the light is set again.
+    // Uploads the light and the shadow map's view of it, and binds the shadow map, used by every draw until the light is
+    // set again. The shadow map must be drawn before the lit draws, and can be drawn after this.
     void set_light(const directional_light& light, const ShadowMap& shadow_map);
+
+    // Uploads a light that nothing blocks, used by every draw until the light is set again. No shadow map
+    // is needed.
+    void set_light(const directional_light& light);
 
     // Draws the mesh with the bound shader program and the given material, placed in the world by model. A
     // see-through material only shows through when the pipeline blends, and is best drawn after everything solid.
@@ -117,7 +125,10 @@ private:
         float      ambient              { };
         float      shadow_normal_offset { };
         float      shadow_bias          { };
-        float      unused[2]            { };
+
+        // 1 to read the shadow map, or 0 for no shadows.
+        std::uint32_t has_shadows { };
+        float         unused      { };
     };
 
     struct material_block
@@ -149,6 +160,7 @@ private:
     static_assert(offsetof(light_block, ambient)              ==  92);
     static_assert(offsetof(light_block, shadow_normal_offset) ==  96);
     static_assert(offsetof(light_block, shadow_bias)          == 100);
+    static_assert(offsetof(light_block, has_shadows)          == 104);
 
     static_assert(offsetof(material_block, diffuse)   ==  0);
     static_assert(offsetof(material_block, shininess) == 12);
@@ -165,11 +177,19 @@ private:
     // Draws the parts that belong to the pass with the look, all placed by placement.
     void draw_parts(draw_pass pass, const std::deque<Model::part>& parts, const math::mat4& placement, const model_look& look);
 
+    // The light block for a light without shadows, as the shaders read it.
+    [[nodiscard]] static light_block block_of(const directional_light& light);
+
     // The material block for a draw, as the shaders read it.
     [[nodiscard]] static material_block block_of(const material& material);
 
     UniformBuffer<camera_block> m_camera_buffer;
     UniformBuffer<light_block>  m_light_buffer;
+
+    // Bound for a light without shadows. The lit shaders don't read it then, but OpenGL needs a depth texture and a
+    // comparing sampler there all the same.
+    graphics::opengl::Texture m_no_shadows;
+    graphics::opengl::Sampler m_no_shadows_sampler;
 
     UniformRing<model_block, material_block> m_draw_blocks;
     StorageRing<instance>                    m_instances;

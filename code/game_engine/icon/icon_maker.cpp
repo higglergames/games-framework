@@ -2,18 +2,19 @@
 #include "files/icon_file.hpp"
 #include "files/png_file.hpp"
 
-// Makes an icon file from a PNG, for the build: see app_icon.cmake. Its arguments are the PNG's path and the icon's.
+// Makes an icon file from 2 PNGs, for the build: see app_icon.cmake. Its arguments are the paths of the PNG for the large
+// sizes, the one for the small sizes and the icon.
 int wmain(const int argc, wchar_t* argv[])
 {
-    if (argc != 3)
+    if (argc != 4)
     {
-        std::println(stderr, "The icon maker takes a PNG's path and an icon's");
+        std::println(stderr, "The icon maker takes the paths of 2 PNGs, for the large and the small sizes, and an icon's");
         return 1;
     }
 
     try
     {
-        IconFile::write(PngFile { BinaryFile { argv[1] } }.image(), argv[2]);
+        IconFile::write(PngFile { BinaryFile { argv[1] } }.image(), PngFile { BinaryFile { argv[2] } }.image(), argv[3]);
     }
     catch (const std::exception& exception)
     {

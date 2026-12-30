@@ -32,6 +32,11 @@ public:
     // folder, and starts the music, round and round, if there is any. The application must outlive it. Throws if a file
     // it needs can't be read.
     Demo(Application& application, bool showcase);
+    ~Demo() override;
+
+    // It owns its shader programs.
+    Demo(const Demo&)            = delete;
+    Demo& operator=(const Demo&) = delete;
 
     // The camera, the gizmo, the renderers, the interface's layout, and the font, made again for a new scale.
     void resize(int width, int height, float interface_scale) override;
@@ -42,6 +47,8 @@ public:
     void draw() override;
 
 private:
+    void destroy_programs();
+
     // Escape opens the options menu, or closes it when it is open, unless it takes the keyboard away from a text field.
     // The showcase has no menu, so there it quits.
     void use_escape(const platform::WindowInput& input);

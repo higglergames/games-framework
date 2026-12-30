@@ -5,12 +5,29 @@
 #include "math/colors.hpp"
 
 Selection::Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory)
-    : m_unlit_program(opengl, shaders_directory / "unlit.vert", shaders_directory / "unlit.frag")
+    : m_unlit_program(opengl)
     , m_outline_pipeline({ .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true })
     , m_gizmo_pipeline({ .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true })
     , m_box_edges(Geometry::box_edges())
     , m_gizmo(Gizmo::settings { })
 {
+    m_unlit_program.create();
+
+    // The destructor doesn't run when the constructor throws.
+    try
+    {
+        m_unlit_program.link(shaders_directory / "unlit.vert", shaders_directory / "unlit.frag");
+    }
+    catch (...)
+    {
+        m_unlit_program.destroy();
+        throw;
+    }
+}
+
+Selection::~Selection()
+{
+    m_unlit_program.destroy();
 }
 
 void Selection::set_viewport_height(const int height)

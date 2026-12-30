@@ -12,4 +12,7 @@ layout(std140, binding = LIGHT_BLOCK) uniform Light
     // it, so surfaces don't shadow themselves.
     float shadow_normal_offset;
     float shadow_bias;
+
+    // 1 to read the shadow map, or 0 when the light has none, so nothing blocks it.
+    uint has_shadows;
 } light;

@@ -70,12 +70,10 @@ namespace
     }
 }
 
-void IconFile::write(const Image& picture, const std::filesystem::path& path)
+void IconFile::write(const Image& picture, const Image& small_picture, const std::filesystem::path& path)
 {
-    if (std::max(picture.width(), picture.height()) < SIZES.front())
-    {
-        throw std::runtime_error(std::format("An icon is made from a picture of at least {} x {} pixels, not {} x {}", SIZES.front(), SIZES.front(), picture.width(), picture.height()));
-    }
+    check_size(picture, SIZES.front());
+    check_size(small_picture, LARGEST_SMALL_SIZE);
 
     std::string file;
     std::string bitmaps;
@@ -87,7 +85,7 @@ void IconFile::write(const Image& picture, const std::filesystem::path& path)
 
     for (const int size : SIZES)
     {
-        const std::string bitmap = bitmap_of(shrunk(picture, size), size);
+        const std::string bitmap = bitmap_of(shrunk(size > LARGEST_SMALL_SIZE ? picture : small_picture, size), size);
 
         // 256 doesn't fit in a byte, and is written as 0.
         append<std::uint8_t>(file, static_cast<std::uint8_t>(size % 256));
@@ -104,6 +102,14 @@ void IconFile::write(const Image& picture, const std::filesystem::path& path)
     }
 
     platform::FileReplacer { path }.replace(file + bitmaps);
+}
+
+void IconFile::check_size(const Image& picture, const int size)
+{
+    if (std::max(picture.width(), picture.height()) < size)
+    {
+        throw std::runtime_error(std::format("The icon's sizes up to {} pixels need a picture of at least {} x {} pixels, not {} x {}", size, size, size, picture.width(), picture.height()));
+    }
 }
 
 std::vector<std::uint8_t> IconFile::shrunk(const Image& picture, const int size)

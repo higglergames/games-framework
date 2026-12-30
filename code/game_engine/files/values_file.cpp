@@ -107,9 +107,61 @@ core::vec3 ValuesFile::vec3(const std::string_view name) const
     };
 }
 
+float ValuesFile::positive(const std::string_view name) const
+{
+    const float value = number(name);
+
+    if (value <= 0.0f)
+    {
+        throw std::runtime_error(std::format("'{}' in {} is {}, and must be above 0", name, core::utf8::to_string(m_path), value));
+    }
+
+    m_values.find(name)->second.asked_positive = true;
+
+    return value;
+}
+
+float ValuesFile::share(const std::string_view name) const
+{
+    const float value = number(name);
+
+    if (value < 0.0f || value > 1.0f)
+    {
+        throw std::runtime_error(std::format("'{}' in {} is {}, and must be from 0 to 1", name, core::utf8::to_string(m_path), value));
+    }
+
+    m_values.find(name)->second.asked_share = true;
+
+    return value;
+}
+
+std::chrono::duration<float> ValuesFile::time(const std::string_view name) const
+{
+    return std::chrono::duration<float> { positive(name) };
+}
+
+camera_pose ValuesFile::pose(const std::string_view position, const std::string_view target) const
+{
+    const camera_pose pose { .position = vec3(position), .target = vec3(target) };
+
+    if ((pose.position - pose.target).length() <= 0.0f)
+    {
+        throw std::runtime_error(std::format("'{}' and '{}' in {} are the same place, so the camera has nowhere to look", position, target, core::utf8::to_string(m_path)));
+    }
+
+    auto& targets = m_values.find(position)->second.pose_targets;
+
+    if (!std::ranges::contains(targets, target))
+    {
+        targets.emplace_back(target);
+    }
+
+    return pose;
+}
+
 void ValuesFile::reload(const TextFile& file)
 {
-    values read = Reader { file }.take_values();
+    ValuesFile read { file };
 
     for (const auto& [name, old] : m_values)
     {
@@ -118,9 +170,9 @@ void ValuesFile::reload(const TextFile& file)
             continue;
         }
 
-        const auto found = read.find(name);
+        const auto found = read.m_values.find(name);
 
-        if (found == read.end())
+        if (found == read.m_values.end())
         {
             throw std::runtime_error(std::format("{} no longer has the value '{}', which the game uses", core::utf8::to_string(m_path), name));
         }
@@ -133,7 +185,30 @@ void ValuesFile::reload(const TextFile& file)
         found->second.asked = true;
     }
 
-    m_values = std::move(read);
+    read.check_as(m_values);
+
+    m_values = std::move(read.m_values);
+}
+
+void ValuesFile::check_as(const values& old_values) const
+{
+    for (const auto& [name, old] : old_values)
+    {
+        if (old.asked_positive)
+        {
+            static_cast<void>(positive(name));
+        }
+
+        if (old.asked_share)
+        {
+            static_cast<void>(share(name));
+        }
+
+        for (const std::string& target : old.pose_targets)
+        {
+            static_cast<void>(pose(name, target));
+        }
+    }
 }
 
 const std::vector<float>& ValuesFile::numbers_of(const std::string_view name, const std::size_t count) const
