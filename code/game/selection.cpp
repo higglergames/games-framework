@@ -58,7 +58,7 @@ bool Selection::holds(const SceneObject& object) const
     return m_selected == &object && m_gizmo.dragging();
 }
 
-void Selection::update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, const bool interface_has_mouse, const bool interface_has_keyboard, const bool clicks)
+void Selection::update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, const bool interface_has_mouse, const bool interface_has_keyboard, const bool clicks, const use_function& use)
 {
     // The mode keys work wherever the mouse is, and with nothing selected, as the status line shows the mode. Not
     // while typing in a text field, nor with the menu open.
@@ -92,6 +92,12 @@ void Selection::update(const platform::WindowInput& input, const std::optional<m
 
     if (clicks && !gizmo_has_mouse && !interface_has_mouse && input.was_mouse_button_pressed(platform::MouseButton::Left))
     {
+        if (m_hovered && use(*m_hovered->object))
+        {
+            core::Logger::info("Used {}", m_hovered->object->name());
+            return;
+        }
+
         m_selected = m_hovered ? m_hovered->object : nullptr;
 
         if (m_selected != nullptr)

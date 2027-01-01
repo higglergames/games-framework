@@ -13,9 +13,10 @@ Model::part::part(const Geometry& geometry, const material& surface)
 {
 }
 
-Model::object::object(std::string name, const math::aabb& bounds)
+Model::object::object(std::string name, const math::aabb& bounds, const core::vec3& pivot)
     : name(std::move(name))
     , bounds(bounds)
+    , pivot(pivot)
 {
 }
 
@@ -61,7 +62,7 @@ Model::Model(const std::filesystem::path& path)
 
     for (const ObjFile::object& obj_object : obj.objects())
     {
-        object& model_object = m_objects.emplace_back(obj_object.name, obj_object.bounds);
+        object& model_object = m_objects.emplace_back(obj_object.name, obj_object.bounds, obj_object.pivot);
 
         for (const ObjFile::part& obj_part : obj_object.parts)
         {
@@ -89,7 +90,9 @@ Model::Model(std::string object_name, const std::span<const made_part> parts)
         }
     }
 
-    object& model_object = m_objects.emplace_back(std::move(object_name), bounds.value_or(math::aabb { .minimum = { }, .maximum = { } }));
+    const math::aabb box = bounds.value_or(math::aabb { .minimum = { }, .maximum = { } });
+
+    object& model_object = m_objects.emplace_back(std::move(object_name), box, box.centre());
 
     for (const made_part& made : parts)
     {

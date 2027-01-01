@@ -5,8 +5,9 @@
 #include "mathematics/mat4.hpp"
 #include "mathematics/ray.hpp"
 
-// One object of a model, placed in the world. It turns around the centre of its box, and its position is where
-// that centre is in the world, so it starts where the model file put it.
+// One object of a model, placed in the world. It turns around its pivot, which is the centre of its box unless the
+// model file gives another point, such as a door's hinge. Its position is where the pivot is in the world, so it
+// starts where the model file put it.
 class SceneObject
 {
 public:
@@ -19,17 +20,16 @@ public:
     // The box around the object, in the model's own space.
     [[nodiscard]] const math::aabb& bounds() const;
 
-    // Where the centre of its box is in the world.
+    // Where its pivot is in the world.
     [[nodiscard]] const core::vec3& position() const;
     void set_position(const core::vec3& position);
 
-    // How it is turned around the centre of its box, as a rotation matrix. It must be a pure rotation, with no
+    // How it is turned around its pivot, as a rotation matrix. It must be a pure rotation, with no
     // scaling or move, since inverse_transform() undoes it by transposing it.
     [[nodiscard]] const math::mat4& rotation() const;
     void set_rotation(const math::mat4& rotation);
 
-    // Places the model's object in the world: turns it around the centre of its box, then moves that centre to
-    // position.
+    // Places the model's object in the world: turns it around its pivot, then moves the pivot to position.
     [[nodiscard]] math::mat4 transform() const;
 
     // The matrix that undoes transform(), taking world points into the model's own space. It is built from the

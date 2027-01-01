@@ -191,9 +191,16 @@ namespace
         {
         }
 
-        void rename(std::string name)
+        // Starts over as another object, while this one has no faces. A pivot it was given belonged to the old one.
+        void restart(std::string name)
         {
             m_name = std::move(name);
+            m_pivot.reset();
+        }
+
+        void set_pivot(const core::vec3& pivot)
+        {
+            m_pivot = pivot;
         }
 
         // The part for faces with this material, started the first time the object uses the material.
@@ -232,7 +239,7 @@ namespace
 
         [[nodiscard]] ObjFile::object build()
         {
-            ObjFile::object object { .name = std::move(m_name), .bounds = m_bounds };
+            ObjFile::object object { .name = std::move(m_name), .bounds = m_bounds, .pivot = m_pivot.value_or(m_bounds.centre()) };
 
             // Normals that the file doesn't give are averaged over the whole object, so a smooth surface stays
             // smooth where it changes material.
@@ -260,6 +267,9 @@ namespace
         // Has no size until the first face, so it starts empty.
         math::aabb m_bounds;
         bool       m_empty { true };
+
+        // From the file's pivot, nothing if it has none for this object.
+        std::optional<core::vec3> m_pivot;
 
         // A deque, so a part handed out by part_for stays valid when more parts are added.
         std::deque<PartBuilder>                      m_parts;
@@ -328,6 +338,10 @@ namespace
             {
                 start_object(std::string { trim(line) });
             }
+            else if (keyword == "pivot")
+            {
+                read_pivot(line);
+            }
             else if (keyword == "s")
             {
                 read_smoothing_group(take_word(line));
@@ -354,6 +368,18 @@ namespace
             {
                 m_material_libraries.push_back(folder / core::utf8::to_path(name));
             }
+        }
+
+        // The point the current object turns around. Like a face, one before the first o goes to an object with an
+        // empty name.
+        void read_pivot(std::string_view line)
+        {
+            if (m_objects.empty())
+            {
+                start_object({ });
+            }
+
+            m_objects.back().set_pivot(take_vec3(line));
         }
 
         // s off and s 0 make the faces after it flat, and s and a number puts them in that smoothing group.
@@ -456,7 +482,7 @@ namespace
         {
             if (!m_objects.empty() && m_objects.back().empty())
             {
-                m_objects.back().rename(std::move(name));
+                m_objects.back().restart(std::move(name));
                 return;
             }
 

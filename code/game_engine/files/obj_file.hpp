@@ -13,7 +13,8 @@
 // works for convex faces. If corners have no normal, they are made from the object's faces around them, whatever
 // their material: smooth across the faces of the same smoothing group (s and a number), or flat for faces after s
 // off or s 0. A file without s smooths all its faces together. A corner whose faces' normals cancel out gets one of
-// theirs, and one whose faces all have no area points up. o starts a new object. usemtl picks the material for the
+// theirs, and one whose faces all have no area points up. o starts a new object, and pivot, a keyword of our own
+// that our 3D tools write after it, followed by x, y and z, gives the point that object turns around. usemtl picks the material for the
 // faces that follow, also in the objects after it, and mtllib names the MTL files that hold the materials: one or
 // more, apart by spaces, or one whose name has spaces if that file is there. Texture coordinates and groups are
 // skipped for now.
@@ -36,6 +37,10 @@ public:
 
         // The box around the object's faces, in the model's space.
         math::aabb bounds;
+
+        // The point the object turns around, in the model's space: a door's hinge, for example. The centre of its
+        // box unless the file has a pivot for it.
+        core::vec3 pivot;
 
         std::vector<part> parts;
     };

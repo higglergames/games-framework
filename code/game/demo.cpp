@@ -193,10 +193,10 @@ void Demo::update(platform::WindowInput& input, const std::chrono::duration<floa
 
     const std::optional<math::ray> ray = mouse_ray(input, interface_has_mouse);
 
-    m_selection.update(input, ray, m_camera, m_yard.scene(), interface_has_mouse, interface_has_keyboard, !m_showcase.playing());
+    m_selection.update(input, ray, m_camera, m_yard.scene(), interface_has_mouse, interface_has_keyboard, !m_showcase.playing(), [this](const SceneObject& object) { return m_yard.use(object); });
 
-    // The wanderer runs from where the mouse points on the ground, and stops while the gizmo drags it.
-    m_yard.update(elapsed, ray, m_selection.holds(m_yard.wanderer().object()));
+    // The wanderer runs from where the mouse points on the ground, and it and the door stop while the gizmo drags them.
+    m_yard.update(elapsed, ray, m_selection.holds(m_yard.wanderer().object()), m_selection.holds(m_yard.door().panel()));
 }
 
 void Demo::draw()

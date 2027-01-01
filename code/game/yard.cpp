@@ -41,6 +41,7 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
     , m_wanderer_model(Wanderer::model())
     , m_scene(place(m_house, m_wanderer_model))
     , m_wanderer(m_scene.objects().back())
+    , m_door(object_named(m_scene, "House_Door_Front"), object_named(m_scene, "House_DoorKnob_Front"))
     , m_snowflake(make_snowflake())
     , m_snow(m_snowflake, snow_settings(m_house, m_scene.bounds()), SNOW_SEED)
     , m_sun
@@ -120,7 +121,24 @@ const Wanderer& Yard::wanderer() const
     return m_wanderer;
 }
 
-void Yard::update(const std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, const bool wanderer_held)
+const Door& Yard::door() const
+{
+    return m_door;
+}
+
+bool Yard::use(const SceneObject& object)
+{
+    if (!m_door.has_knob(object))
+    {
+        return false;
+    }
+
+    m_door.use();
+
+    return true;
+}
+
+void Yard::update(const std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, const bool wanderer_held, const bool door_held)
 {
     std::optional<core::vec3> threat;
 
@@ -134,6 +152,8 @@ void Yard::update(const std::chrono::duration<float> elapsed, const std::optiona
 
     m_wanderer.set_threat(threat);
     m_wanderer.update(elapsed, wanderer_held);
+
+    m_door.update(elapsed, door_held);
 
     m_snow.update(elapsed);
 }
@@ -185,6 +205,18 @@ Scene Yard::place(const Model& house, const Model& wanderer)
     scene.add(wanderer);
 
     return scene;
+}
+
+SceneObject& Yard::object_named(Scene& scene, const std::string_view name)
+{
+    const auto found = std::ranges::find(scene.objects(), name, &SceneObject::name);
+
+    if (found == scene.objects().end())
+    {
+        throw std::runtime_error(std::format("The house model has no {} object", name));
+    }
+
+    return *found;
 }
 
 ParticleSystem::settings Yard::snow_settings(const Model& house, const math::aabb& scene_bounds)

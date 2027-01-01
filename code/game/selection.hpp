@@ -11,10 +11,14 @@
 #include "opengl/pipeline_state.hpp"
 
 // Picking objects in the scene with the mouse: the object under the mouse is outlined in yellow, a left click
-// selects it, outlined in white, and the gizmo then moves or turns the selected object.
+// selects it, outlined in white, and the gizmo then moves or turns the selected object. Objects that do something
+// when they are clicked, such as a door's knob, do that instead of being selected.
 class Selection
 {
 public:
+    // Given the object that was clicked. True if the click did something, so the object isn't selected.
+    using use_function = std::function<bool(const SceneObject&)>;
+
     // Loads the outlines' shaders.
     explicit Selection(const std::filesystem::path& shaders_directory);
     ~Selection();
@@ -36,8 +40,9 @@ public:
     // The gizmo follows the mouse ray and keys first, so grabbing a handle doesn't also select what is behind it.
     // Then the object under the mouse is found, and a left click selects it, when clicks is true. The interface
     // having the mouse or the keyboard leaves the gizmo alone, unless it is dragging. The mouse ray is nothing
-    // when the mouse is elsewhere, such as over the interface.
-    void update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, bool interface_has_mouse, bool interface_has_keyboard, bool clicks);
+    // when the mouse is elsewhere, such as over the interface. use is asked about a clicked object before it is
+    // selected, and what was selected stays so when it says yes.
+    void update(const platform::WindowInput& input, const std::optional<math::ray>& mouse_ray, const Camera& camera, Scene& scene, bool interface_has_mouse, bool interface_has_keyboard, bool clicks, const use_function& use);
 
     // The gizmo's mode, and the selected and hovered objects' names, one to a line, for the status text.
     [[nodiscard]] std::string status() const;

@@ -2,7 +2,7 @@
 
 SceneObject::SceneObject(const Model::object& object)
     : m_object(object)
-    , m_position(object.bounds.centre())
+    , m_position(object.pivot)
 {
 }
 
@@ -43,13 +43,13 @@ void SceneObject::set_rotation(const math::mat4& rotation)
 
 math::mat4 SceneObject::transform() const
 {
-    // Read from the right: move the box's centre to the origin, turn around it, then move it into place.
-    return math::mat4::translation(m_position) * m_rotation * math::mat4::translation(m_object.bounds.centre() * -1.0f);
+    // Read from the right: move the pivot to the origin, turn around it, then move it into place.
+    return math::mat4::translation(m_position) * m_rotation * math::mat4::translation(m_object.pivot * -1.0f);
 }
 
 math::mat4 SceneObject::inverse_transform() const
 {
-    // transform() is T(position) R T(-centre), so this takes the steps back in reverse: T(centre) R' T(-position),
+    // transform() is T(position) R T(-pivot), so this takes the steps back in reverse: T(pivot) R' T(-position),
     // where R' undoes the rotation. A rotation's inverse is its transpose.
     math::mat4 result;
 
@@ -61,8 +61,8 @@ math::mat4 SceneObject::inverse_transform() const
         }
     }
 
-    // Moving by -position, then turning back, then moving by centre.
-    const core::vec3 offset = result.transform_direction(m_position * -1.0f) + m_object.bounds.centre();
+    // Moving by -position, then turning back, then moving by the pivot.
+    const core::vec3 offset = result.transform_direction(m_position * -1.0f) + m_object.pivot;
 
     result[3, 0] = offset.x;
     result[3, 1] = offset.y;

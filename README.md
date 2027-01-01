@@ -54,6 +54,7 @@ Run the executable. After the splash screen, the scene shows with the demo inter
 | Shift + middle mouse drag | Moves the camera sideways |
 | Mouse wheel | Zooms in and out |
 | Left click | Selects the object under the mouse |
+| Left click on the front door's knob | Opens the door, or closes it |
 | Drag a gizmo handle | Moves or turns the selected object |
 | W / E | Switches the gizmo to moving / turning |
 | K | In Debug builds: adds the camera's place as a key at the end of the showcase |

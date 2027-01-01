@@ -22,7 +22,7 @@ public:
 
     struct object
     {
-        object(std::string name, const math::aabb& bounds);
+        object(std::string name, const math::aabb& bounds, const core::vec3& pivot);
 
         // Adds a part with the geometry's mesh, and its triangles to the object's.
         void add_part(const Geometry& geometry, const material& surface);
@@ -31,6 +31,10 @@ public:
 
         // The box around the object's faces, in the model's own space.
         math::aabb bounds;
+
+        // The point a SceneObject turns the object around, in the model's own space: the one the file gives, or
+        // else the centre of the box.
+        core::vec3 pivot;
 
         // A deque, because a Mesh can't be moved, which a growing vector would need.
         std::deque<part> parts;
@@ -50,7 +54,7 @@ public:
     explicit Model(const std::filesystem::path& path);
 
     // A model of one object made in code, from its parts, such as a character built from spheres. Its box is the
-    // one around all their vertices.
+    // one around all their vertices, and it turns around the box's centre.
     Model(std::string object_name, std::span<const made_part> parts);
 
     // It owns its meshes, which can't be copied.

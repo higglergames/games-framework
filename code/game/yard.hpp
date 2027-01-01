@@ -2,6 +2,7 @@
 
 #include "camera.hpp"
 #include "directional_light.hpp"
+#include "door.hpp"
 #include "model.hpp"
 #include "particle_system.hpp"
 #include "renderer.hpp"
@@ -13,13 +14,13 @@
 #include "opengl/opengl_functions.hpp"
 #include "opengl/pipeline_state.hpp"
 
-// The world the demo shows: the house in its yard, the wanderer walking around it, and snow falling over it all,
+// The world the demo shows: the house in its yard, whose front door opens, the wanderer walking around it, and snow falling over it all,
 // lit by the sun and shadowed.
 class Yard
 {
 public:
     // Loads the scene's shaders and the house from their folders. The OpenGL functions must outlive it. Throws if
-    // a file can't be read, or the house has no House_Walls object, which the snow lands on.
+    // a file can't be read, or the house lacks its walls, which the snow lands on, or its front door or the door's knob.
     Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory, const std::filesystem::path& models_directory);
     ~Yard();
 
@@ -29,10 +30,15 @@ public:
 
     [[nodiscard]] Scene&          scene();
     [[nodiscard]] const Wanderer& wanderer() const;
+    [[nodiscard]] const Door&     door() const;
 
-    // Moves the wanderer and the snow on by elapsed. The wanderer runs from where the mouse ray meets the ground,
-    // and stands still while held, such as while the gizmo drags it.
-    void update(std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, bool wanderer_held);
+    // Uses an object that was clicked: the door's knob opens or closes the door. False if clicking the object does
+    // nothing.
+    [[nodiscard]] bool use(const SceneObject& object);
+
+    // Moves the wanderer, the door and the snow on by elapsed. The wanderer runs from where the mouse ray meets the
+    // ground. It stands still while held, such as while the gizmo drags it, and the door stops swinging.
+    void update(std::chrono::duration<float> elapsed, const std::optional<math::ray>& mouse_ray, bool wanderer_held, bool door_held);
 
     // Draws the scene's shadows, then the scene into the window, of width by height pixels, cleared to the sky.
     void draw(Renderer& renderer, const Camera& camera, int width, int height);
@@ -43,6 +49,9 @@ private:
     // The house's objects, each placed where the model file put it, which stands the house on the origin with its
     // door facing +z, and the wanderer.
     [[nodiscard]] static Scene place(const Model& house, const Model& wanderer);
+
+    // The scene's object with the name. Throws if there is none.
+    [[nodiscard]] static SceneObject& object_named(Scene& scene, std::string_view name);
 
     // Snow over the whole scene, drifting a little, which melts away soon after it lands. Flakes over the house
     // land on top of its walls, under the roof, so none fall into the room behind the windows.
@@ -62,6 +71,8 @@ private:
 
     // A small character run by a behaviour tree, which patrols the yard and runs from the mouse.
     Wanderer m_wanderer;
+
+    Door m_door;
 
     // A small, flattened, low sphere, white and barely shiny.
     Model          m_snowflake;
