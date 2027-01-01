@@ -12,18 +12,6 @@ public:
     // OpenGL 1.1.
     const graphics::opengl::GLubyte* (APIENTRY *get_string)(graphics::opengl::GLenum name);
 
-    void   (APIENTRY *shader_source)(graphics::opengl::GLuint shader, graphics::opengl::GLint count, const graphics::opengl::GLchar* const* sources, const graphics::opengl::GLint* lengths);
-    void   (APIENTRY *compile_shader)(graphics::opengl::GLuint shader);
-    void   (APIENTRY *get_shader_iv)(graphics::opengl::GLuint shader, graphics::opengl::GLenum name, graphics::opengl::GLint* parameters);
-    void   (APIENTRY *get_shader_info_log)(graphics::opengl::GLuint shader, graphics::opengl::GLint size, graphics::opengl::GLint* length, graphics::opengl::GLchar* log);
-
-    void   (APIENTRY *attach_shader)(graphics::opengl::GLuint program, graphics::opengl::GLuint shader);
-    void   (APIENTRY *detach_shader)(graphics::opengl::GLuint program, graphics::opengl::GLuint shader);
-    void   (APIENTRY *link_program)(graphics::opengl::GLuint program);
-    void   (APIENTRY *get_program_iv)(graphics::opengl::GLuint program, graphics::opengl::GLenum name, graphics::opengl::GLint* parameters);
-    void   (APIENTRY *get_program_info_log)(graphics::opengl::GLuint program, graphics::opengl::GLint size, graphics::opengl::GLint* length, graphics::opengl::GLchar* log);
-    void   (APIENTRY *use_program)(graphics::opengl::GLuint program);
-
     void   (APIENTRY *named_framebuffer_texture)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum attachment, graphics::opengl::GLuint texture, graphics::opengl::GLint level);
     void   (APIENTRY *named_framebuffer_renderbuffer)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLenum attachment, graphics::opengl::GLenum renderbuffer_target, graphics::opengl::GLuint renderbuffer);
     void   (APIENTRY *named_framebuffer_draw_buffers)(graphics::opengl::GLuint framebuffer, graphics::opengl::GLint count, const graphics::opengl::GLenum* buffers);

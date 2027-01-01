@@ -4,12 +4,14 @@
 #include "window.hpp"
 #include "window_input.hpp"
 
+#include "core/base/window_events.hpp"
+
 namespace platform
 {
     // Receives and handles the messages for a window, and passes keyboard and mouse messages to its input.
     // It takes over the window's procedure while it exists, so it must be destroyed before the window. A fullscreen
     // window is fitted to its monitor again when the display changes.
-    class WindowEvents
+    class WindowEvents final : public core::base::WindowEvents
     {
     public:
         // design_width and design_height are the smallest size the interface fits in, in interface pixels, as in

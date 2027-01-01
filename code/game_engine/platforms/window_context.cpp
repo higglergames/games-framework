@@ -34,7 +34,7 @@ namespace platform
     // each one, and so never draws faster than the screen shows them.
     constexpr int SWAP_INTERVAL = 1;
 
-    WindowContext::WindowContext(const Window& window, const int major_version, const int minor_version, const int samples, const bool debug)
+    WindowContext::WindowContext(const Window& window, const int samples, const bool debug)
         : m_window(window.handle())
     {
         const wgl_functions wgl = load_wgl_functions();
@@ -50,7 +50,7 @@ namespace platform
         try
         {
             set_pixel_format(m_device_context, wgl, samples);
-            m_context = create_context(m_device_context, wgl, major_version, minor_version, debug);
+            m_context = create_context(m_device_context, wgl, debug);
         }
         catch (...)
         {
@@ -204,29 +204,29 @@ namespace platform
         }
     }
 
-    HGLRC WindowContext::create_context(const HDC device_context, const wgl_functions& wgl, const int major_version, const int minor_version, const bool debug)
+    HGLRC WindowContext::create_context(const HDC device_context, const wgl_functions& wgl, const bool debug)
     {
         const int attributes[]
         {
-            WGL_CONTEXT_MAJOR_VERSION_ARB, major_version,
-            WGL_CONTEXT_MINOR_VERSION_ARB, minor_version,
+            WGL_CONTEXT_MAJOR_VERSION_ARB, 4,
+            WGL_CONTEXT_MINOR_VERSION_ARB, 6,
             WGL_CONTEXT_PROFILE_MASK_ARB,  WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
             WGL_CONTEXT_FLAGS_ARB,         debug ? WGL_CONTEXT_DEBUG_BIT_ARB : 0,
             0
         };
 
-        const HGLRC context = wgl.create_context_attribs(device_context, nullptr, attributes);
+        const auto context = wgl.create_context_attribs(device_context, nullptr, attributes);
 
         if (context == nullptr || wglMakeCurrent(device_context, context) == FALSE)
         {
-            const DWORD error = GetLastError();
+            const auto error = GetLastError();
 
             if (context != nullptr)
             {
                 wglDeleteContext(context);
             }
 
-            throw std::runtime_error(std::format("Failed to create OpenGL {}.{} core {}context (error {})", major_version, minor_version, debug ? "debug " : "", error));
+            throw std::runtime_error(std::format("failed to create OpenGL 4.6 core {}context (error {})", debug ? "debug " : "", error));
         }
 
         return context;

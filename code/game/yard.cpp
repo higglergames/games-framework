@@ -1,7 +1,7 @@
 #include "yard.hpp"
 
 #include "opengl/framebuffer.hpp"
-#include "opengl/shader_bindings.hpp"
+#include "opengl/shader_source.hpp"
 
 #include "core/logger.hpp"
 #include "core/utf8.hpp"
@@ -37,9 +37,6 @@ namespace
 
 Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory, const std::filesystem::path& models_directory)
     : m_opengl(opengl)
-    , m_lit_program(opengl)
-    , m_shadow_program(opengl)
-    , m_instanced_program(opengl)
     , m_house(models_directory / "house.obj")
     , m_wanderer_model(Wanderer::model())
     , m_scene(place(m_house, m_wanderer_model))
@@ -68,18 +65,37 @@ Yard::Yard(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_d
     m_shadow_program.create();
     m_instanced_program.create();
 
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::vertex>   vertex_shader;
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::fragment> fragment_shader;
+
+    vertex_shader.create();
+    fragment_shader.create();
+
     // The destructor doesn't run when the constructor throws.
     try
     {
-        m_lit_program.link(shaders_directory / "blinn_phong.vert", shaders_directory / "blinn_phong.frag");
-        m_shadow_program.link(shaders_directory / "shadow_depth.vert", shaders_directory / "shadow_depth.frag");
-        m_instanced_program.link(shaders_directory / "blinn_phong_instanced.vert", shaders_directory / "blinn_phong.frag");
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "blinn_phong.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { shaders_directory / "blinn_phong.frag" } }.text());
+        m_lit_program.link(vertex_shader, fragment_shader);
+
+        // Lit by the same fragment shader.
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "blinn_phong_instanced.vert" } }.text());
+        m_instanced_program.link(vertex_shader, fragment_shader);
+
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "shadow_depth.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { shaders_directory / "shadow_depth.frag" } }.text());
+        m_shadow_program.link(vertex_shader, fragment_shader);
     }
     catch (...)
     {
+        fragment_shader.destroy();
+        vertex_shader.destroy();
         destroy_programs();
         throw;
     }
+
+    fragment_shader.destroy();
+    vertex_shader.destroy();
 }
 
 Yard::~Yard()
@@ -137,7 +153,7 @@ void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const
     // First the scene's depth as the sun sees it. See-through surfaces cast no shadow, and neither does the snow,
     // whose flakes are too small for their shadows to show.
     m_shadow_map.begin();
-    m_shadow_program.use();
+    m_shadow_program.bind();
     renderer.draw_solid(m_scene);
 
     // Then the scene from the camera, into the window, lit where the shadow map shows nothing in the way.
@@ -147,17 +163,17 @@ void Yard::draw(Renderer& renderer, const Camera& camera, const int width, const
     graphics::opengl::Commands::clear_color(0.434f, 0.554f, 0.729f, 1.0f);
     graphics::opengl::Commands::clear(color_and_depth);
 
-    m_lit_program.use();
+    m_lit_program.bind();
     renderer.draw_solid(m_scene);
 
-    m_instanced_program.use();
+    m_instanced_program.bind();
     m_snow.draw_solid(renderer);
 
     m_see_through_pipeline.apply();
-    m_lit_program.use();
+    m_lit_program.bind();
     renderer.draw_see_through(m_scene, camera);
 
-    m_instanced_program.use();
+    m_instanced_program.bind();
     m_snow.draw_see_through(renderer, camera);
 }
 

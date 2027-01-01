@@ -36,18 +36,6 @@ OpenGLFunctions::OpenGLFunctions()
 {
     load(get_string, "glGetString");
 
-    load(shader_source,        "glShaderSource");
-    load(compile_shader,       "glCompileShader");
-    load(get_shader_iv,        "glGetShaderiv");
-    load(get_shader_info_log,  "glGetShaderInfoLog");
-
-    load(attach_shader,        "glAttachShader");
-    load(detach_shader,        "glDetachShader");
-    load(link_program,         "glLinkProgram");
-    load(get_program_iv,       "glGetProgramiv");
-    load(get_program_info_log, "glGetProgramInfoLog");
-    load(use_program,          "glUseProgram");
-
     load(named_framebuffer_texture,          "glNamedFramebufferTexture");
     load(named_framebuffer_renderbuffer,     "glNamedFramebufferRenderbuffer");
     load(named_framebuffer_draw_buffers,     "glNamedFramebufferDrawBuffers");

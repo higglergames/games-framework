@@ -1,6 +1,7 @@
 #include "application.hpp"
 
 #include "opengl/framebuffer.hpp"
+#include "opengl/shader_source.hpp"
 #include "platforms/log_file.hpp"
 
 #include "core/logger.hpp"
@@ -109,7 +110,6 @@ Application::Application(const settings& settings, const platform::AppFolders& f
     }
     , m_opengl(load_opengl())
     , m_debug_output(m_opengl)
-    , m_splash_program(m_opengl)
     , m_overlay_pipeline(PipelineState::overlay_settings())
     , m_splash(folders.app() / "splash" / "logo.png", settings.splash)
     , m_debug_keys(folders.user() / "screenshots")
@@ -118,16 +118,29 @@ Application::Application(const settings& settings, const platform::AppFolders& f
 
     m_splash_program.create();
 
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::vertex>   vertex_shader;
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::fragment> fragment_shader;
+
+    vertex_shader.create();
+    fragment_shader.create();
+
     // The destructor doesn't run when the constructor throws.
     try
     {
-        m_splash_program.link(folders.app() / "shaders" / "splash.vert", folders.app() / "shaders" / "splash.frag");
+        vertex_shader.compile(ShaderSource { TextFile { folders.app() / "shaders" / "splash.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { folders.app() / "shaders" / "splash.frag" } }.text());
+        m_splash_program.link(vertex_shader, fragment_shader);
     }
     catch (...)
     {
+        fragment_shader.destroy();
+        vertex_shader.destroy();
         m_splash_program.destroy();
         throw;
     }
+
+    fragment_shader.destroy();
+    vertex_shader.destroy();
 }
 
 Application::~Application()
@@ -278,8 +291,8 @@ void Application::fade_in_frame()
 
 void Application::frame(Game& game)
 {
-    const platform::WindowEvents& events = m_window_manager.events();
-    platform::WindowInput&        input  = m_window_manager.input();
+    const auto& events = m_window_manager.events();
+    auto&       input  = m_window_manager.input();
 
     // Silent while another app's window is active, without changing the volumes the player chose.
     m_audio->set_muted(!events.active());
@@ -366,7 +379,7 @@ void Application::draw_splash()
     Framebuffer::bind_window(m_opengl, m_window_manager.events().width(), m_window_manager.events().height());
 
     m_overlay_pipeline.apply();
-    m_splash_program.use();
+    m_splash_program.bind();
     m_splash.draw();
 }
 

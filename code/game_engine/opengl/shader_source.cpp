@@ -1,5 +1,4 @@
 #include "shader_source.hpp"
-
 #include "shader_bindings.hpp"
 
 #include "core/utf8.hpp"
@@ -25,6 +24,9 @@ ShaderSource::ShaderSource(const TextFile& file)
     m_text += std::format("{}#line {} 0\n", ShaderBindings::glsl_definitions(), line + 1);
 
     std::string_view body = text.substr(version_end == std::string_view::npos ? text.size() : version_end + 1);
+
+    // The number #line gives the last included file. The shader itself is 0.
+    std::size_t source = 0;
 
     // The rest a line at a time. Each line is kept or replaced by one line, or by a file that #line numbers on
     // its own, so the shader's lines keep their numbers.
@@ -68,25 +70,11 @@ ShaderSource::ShaderSource(const TextFile& file)
             throw std::runtime_error(std::format("'{}', included by shader '{}', includes another file, which isn't supported", core::utf8::to_string(included.path()), core::utf8::to_string(file.path())));
         }
 
-        m_included.emplace_back(name);
-
-        m_text += std::format("#line 1 {}\n{}\n#line {} 0\n", m_included.size(), included.content(), line + 1);
+        m_text += std::format("#line 1 {}\n{}\n#line {} 0\n", ++source, included.content(), line + 1);
     }
 }
 
 const std::string& ShaderSource::text() const
 {
     return m_text;
-}
-
-std::string ShaderSource::numbering() const
-{
-    std::string numbering;
-
-    for (std::size_t index = 0; index < m_included.size(); ++index)
-    {
-        numbering += std::format("{}source {} is {}", index == 0 ? "The log's source 0 is the shader, " : ", ", index + 1, m_included[index]);
-    }
-
-    return numbering;
 }

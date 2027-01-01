@@ -16,8 +16,8 @@
 #include "status_text.hpp"
 #include "text_renderer.hpp"
 #include "yard.hpp"
+#include "graphics/opengl/shader_program.hpp"
 #include "opengl/pipeline_state.hpp"
-#include "opengl/shader_program.hpp"
 
 // What the framework's demo shows once it has loaded: the yard, which the mouse picks objects in and the gizmo
 // moves them, the camera, which the middle mouse button orbits, the star's demo of the interface, the status text,
@@ -74,8 +74,8 @@ private:
     Yard      m_yard;
     Selection m_selection;
 
-    ShaderProgram m_text_program;
-    ShaderProgram m_sprite_program;
+    graphics::opengl::ShaderProgram m_text_program;
+    graphics::opengl::ShaderProgram m_sprite_program;
     PipelineState m_overlay_pipeline;
 
     InterfaceFont m_font;

@@ -26,9 +26,6 @@ namespace platform
             int design_width  { };
             int design_height { };
 
-            int opengl_major_version { 4 };
-            int opengl_minor_version { 6 };
-
             // Multisample anti-aliasing samples per pixel. 1 turns it off.
             int samples { 1 };
 

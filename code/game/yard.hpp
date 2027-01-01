@@ -8,9 +8,10 @@
 #include "scene.hpp"
 #include "shadow_map.hpp"
 #include "wanderer.hpp"
+
+#include "graphics/opengl/shader_program.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/pipeline_state.hpp"
-#include "opengl/shader_program.hpp"
 
 // The world the demo shows: the house in its yard, the wanderer walking around it, and snow falling over it all,
 // lit by the sun and shadowed.
@@ -49,11 +50,11 @@ private:
 
     const OpenGLFunctions& m_opengl;
 
-    ShaderProgram m_lit_program;
-    ShaderProgram m_shadow_program;
+    graphics::opengl::ShaderProgram m_lit_program;
+    graphics::opengl::ShaderProgram m_shadow_program;
 
     // Lit as m_lit_program, for the snow, whose flakes are drawn instanced.
-    ShaderProgram m_instanced_program;
+    graphics::opengl::ShaderProgram m_instanced_program;
 
     Model m_house;
     Model m_wanderer_model;

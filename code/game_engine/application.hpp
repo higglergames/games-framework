@@ -5,10 +5,10 @@
 #include "game.hpp"
 #include "splash_screen.hpp"
 #include "files/settings_file.hpp"
+#include "graphics/opengl/shader_program.hpp"
 #include "opengl/opengl_debug_output.hpp"
 #include "opengl/opengl_functions.hpp"
 #include "opengl/pipeline_state.hpp"
-#include "opengl/shader_program.hpp"
 #include "platforms/app_folders.hpp"
 #include "platforms/window_manager.hpp"
 
@@ -145,7 +145,7 @@ private:
 
     // The splash screen goes up first, with only its own shaders and logo, so there is something to see while
     // everything else loads.
-    ShaderProgram m_splash_program;
+    graphics::opengl::ShaderProgram m_splash_program;
     PipelineState m_overlay_pipeline;
     SplashScreen  m_splash;
 

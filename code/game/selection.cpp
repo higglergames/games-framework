@@ -1,28 +1,41 @@
 #include "selection.hpp"
 
+#include "opengl/shader_source.hpp"
+
 #include "core/logger.hpp"
 #include "graphics/opengl/commands.hpp"
 #include "math/colors.hpp"
 
-Selection::Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory)
-    : m_unlit_program(opengl)
-    , m_outline_pipeline({ .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true })
+Selection::Selection(const std::filesystem::path& shaders_directory)
+    : m_outline_pipeline({ .depth_test = false, .cull_back_faces = false, .srgb_framebuffer = true })
     , m_gizmo_pipeline({ .depth_test = true, .cull_back_faces = false, .srgb_framebuffer = true })
     , m_box_edges(Geometry::box_edges())
     , m_gizmo(Gizmo::settings { })
 {
     m_unlit_program.create();
 
-    // The destructor doesn't run when the constructor throws.
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::vertex>   vertex_shader;
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::fragment> fragment_shader;
+
+    vertex_shader.create();
+    fragment_shader.create();
+
     try
     {
-        m_unlit_program.link(shaders_directory / "unlit.vert", shaders_directory / "unlit.frag");
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "unlit.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { shaders_directory / "unlit.frag" } }.text());
+        m_unlit_program.link(vertex_shader, fragment_shader);
     }
     catch (...)
     {
+        fragment_shader.destroy();
+        vertex_shader.destroy();
         m_unlit_program.destroy();
         throw;
     }
+
+    fragment_shader.destroy();
+    vertex_shader.destroy();
 }
 
 Selection::~Selection()
@@ -113,7 +126,7 @@ std::optional<Gizmo::drag_amount> Selection::dragged(const Camera& camera) const
 void Selection::draw(Renderer& renderer, const Camera& camera) const
 {
     m_outline_pipeline.apply();
-    m_unlit_program.use();
+    m_unlit_program.bind();
 
     if (m_selected != nullptr)
     {

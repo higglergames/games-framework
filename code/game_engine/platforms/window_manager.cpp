@@ -10,7 +10,7 @@ namespace platform
         try
         {
             m_events.emplace(m_window, m_input, settings.design_width, settings.design_height);
-            m_context.emplace(m_window, settings.opengl_major_version, settings.opengl_minor_version, settings.samples, settings.debug_context);
+            m_context.emplace(m_window, settings.samples, settings.debug_context);
         }
         catch (...)
         {

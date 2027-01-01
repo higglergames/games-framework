@@ -1,14 +1,14 @@
 #include "demo.hpp"
 
+#include "opengl/shader_source.hpp"
+
 #include "core/logger.hpp"
 #include "core/utf8.hpp"
 
 Demo::Demo(Application& application, const bool showcase)
     : m_application(application)
     , m_yard(application.opengl(), application.app_directory() / "shaders", application.app_directory() / "models")
-    , m_selection(application.opengl(), application.app_directory() / "shaders")
-    , m_text_program(application.opengl())
-    , m_sprite_program(application.opengl())
+    , m_selection(application.app_directory() / "shaders")
     , m_overlay_pipeline(PipelineState::overlay_settings())
     , m_font(application.app_directory(), application.user_directory() / "cache", application.interface_scale())
     , m_sprite_atlas(application.app_directory() / "sprites", application.user_directory() / "cache" / "sprites.png", { })
@@ -73,17 +73,33 @@ Demo::Demo(Application& application, const bool showcase)
     m_text_program.create();
     m_sprite_program.create();
 
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::vertex>   vertex_shader;
+    graphics::opengl::ShaderStage<graphics::opengl::shader_stage_type::fragment> fragment_shader;
+
+    vertex_shader.create();
+    fragment_shader.create();
+
     // The destructor doesn't run when the constructor throws.
     try
     {
-        m_text_program.link(shaders_directory / "text.vert", shaders_directory / "text.frag");
-        m_sprite_program.link(shaders_directory / "sprite.vert", shaders_directory / "sprite.frag");
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "text.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { shaders_directory / "text.frag" } }.text());
+        m_text_program.link(vertex_shader, fragment_shader);
+
+        vertex_shader.compile(ShaderSource { TextFile { shaders_directory / "sprite.vert" } }.text());
+        fragment_shader.compile(ShaderSource { TextFile { shaders_directory / "sprite.frag" } }.text());
+        m_sprite_program.link(vertex_shader, fragment_shader);
     }
     catch (...)
     {
+        fragment_shader.destroy();
+        vertex_shader.destroy();
         destroy_programs();
         throw;
     }
+
+    fragment_shader.destroy();
+    vertex_shader.destroy();
 
     core::Logger::info("Loaded shaders from {}", core::utf8::to_string(shaders_directory));
 
@@ -108,12 +124,6 @@ Demo::Demo(Application& application, const bool showcase)
 Demo::~Demo()
 {
     destroy_programs();
-}
-
-void Demo::destroy_programs()
-{
-    m_sprite_program.destroy();
-    m_text_program.destroy();
 }
 
 void Demo::resize(const int width, const int height, const float interface_scale)
@@ -207,13 +217,13 @@ void Demo::draw()
     }
 
     // The star's demo and its panel, in one draw call.
-    m_sprite_program.use();
+    m_sprite_program.bind();
     m_star_demo.draw_sprites(m_sprite_renderer);
     m_sprite_renderer.draw();
 
     if (m_font.atlas() != nullptr)
     {
-        m_text_program.use();
+        m_text_program.bind();
 
         add_status_text();
         m_star_demo.draw_text(m_text_renderer);
@@ -225,17 +235,23 @@ void Demo::draw()
     // The menu over everything, its sprites then its text.
     if (m_options_menu.is_open())
     {
-        m_sprite_program.use();
+        m_sprite_program.bind();
         m_options_menu.draw_sprites(m_sprite_renderer, m_interface_size);
         m_sprite_renderer.draw();
 
         if (m_font.atlas() != nullptr)
         {
-            m_text_program.use();
+            m_text_program.bind();
             m_options_menu.draw_text(m_text_renderer);
             m_text_renderer.draw();
         }
     }
+}
+
+void Demo::destroy_programs()
+{
+    m_sprite_program.destroy();
+    m_text_program.destroy();
 }
 
 void Demo::use_escape(const platform::WindowInput& input)

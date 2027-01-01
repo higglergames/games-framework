@@ -6,17 +6,17 @@
 #include "ray_hit.hpp"
 #include "renderer.hpp"
 #include "scene.hpp"
-#include "opengl/opengl_functions.hpp"
+
+#include "graphics/opengl/shader_program.hpp"
 #include "opengl/pipeline_state.hpp"
-#include "opengl/shader_program.hpp"
 
 // Picking objects in the scene with the mouse: the object under the mouse is outlined in yellow, a left click
 // selects it, outlined in white, and the gizmo then moves or turns the selected object.
 class Selection
 {
 public:
-    // Loads the outlines' shaders. The OpenGL functions must outlive it.
-    Selection(const OpenGLFunctions& opengl, const std::filesystem::path& shaders_directory);
+    // Loads the outlines' shaders.
+    explicit Selection(const std::filesystem::path& shaders_directory);
     ~Selection();
 
     // It owns its shader program.
@@ -53,7 +53,7 @@ private:
     // Draws the object's box as lines, turned and moved with the object.
     void draw_box(Renderer& renderer, const SceneObject& object, const core::rgb& color) const;
 
-    ShaderProgram m_unlit_program;
+    graphics::opengl::ShaderProgram m_unlit_program;
 
     // Outlines show through whatever is in front of them.
     PipelineState m_outline_pipeline;
